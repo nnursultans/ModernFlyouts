@@ -1,0 +1,13 @@
+# Build results
+bin/
+obj/
+Installer/obj/
+dist/
+
+# User-specific & IDE files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+*.pdb
