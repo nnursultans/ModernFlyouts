@@ -209,10 +209,10 @@ namespace ModernFlyouts.UI
 
             ShowStatusFlyout(
                 glyph: "\uE709",
-                title: "Режим «В самолёте»",
-                subtitle: isEnabled ? "Все беспроводные сети отключены" : "Беспроводные сети активны",
+                title: "Airplane Mode",
+                subtitle: isEnabled ? "All wireless networks are turned off" : "Wireless networks are active",
                 isActive: isEnabled,
-                pillText: isEnabled ? "ВКЛ" : "ВЫКЛ");
+                pillText: isEnabled ? "ON" : "OFF");
         }
 
         public void ShowLockKeyFlyout(LockKeyEventArgs args)
@@ -222,8 +222,8 @@ namespace ModernFlyouts.UI
 
             string glyph = args.KeyKind == LockKeyKind.Insert ? "\uE765" : "\uE72E";
             string pill = args.KeyKind == LockKeyKind.Insert
-                ? (args.IsActive ? "ЗАМ" : "ВСТ")
-                : (args.IsActive ? "ВКЛ" : "ВЫКЛ");
+                ? (args.IsActive ? "OVR" : "INS")
+                : (args.IsActive ? "ON" : "OFF");
 
             ShowStatusFlyout(glyph, args.Title, args.StatusText, args.IsActive, pill);
         }
@@ -336,7 +336,7 @@ namespace ModernFlyouts.UI
             try
             {
                 VolumeSlider.Value = percent;
-                VolumeValueText.Text = isMuted ? "Выкл" : percent.ToString();
+                VolumeValueText.Text = isMuted ? "Mute" : percent.ToString();
                 VolumeValueText.FontSize = isMuted ? 12 : 14;
                 VolumeGlyphText.Text = ResolveVolumeGlyph(percent, isMuted);
                 VolumeGlyphText.Foreground = isMuted
@@ -361,9 +361,9 @@ namespace ModernFlyouts.UI
         {
             if (snap == null || !snap.HasActiveSession)
             {
-                MediaSourceBadge.Text = "Медиаплеер";
-                MediaTitleText.Text = "Нет активного воспроизведения";
-                MediaArtistText.Text = "Запустите музыку или видео";
+                MediaSourceBadge.Text = "Media Player";
+                MediaTitleText.Text = "No active media session";
+                MediaArtistText.Text = "Play music or video to control it here";
                 AlbumArtBorder.Visibility = Visibility.Collapsed;
                 MediaFallbackIcon.Visibility = Visibility.Visible;
                 MediaTimelineBar.Visibility = Visibility.Collapsed;

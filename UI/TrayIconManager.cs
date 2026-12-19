@@ -24,14 +24,14 @@ namespace ModernFlyouts.UI
         {
             var menu = new ContextMenuStrip();
 
-            var showItem = new ToolStripMenuItem("Показать панель звука");
+            var showItem = new ToolStripMenuItem("Show Audio Flyout");
             showItem.Click += (s, e) => { var h = ShowFlyoutRequested; if (h != null) h(this, EventArgs.Empty); };
 
-            var settingsItem = new ToolStripMenuItem("Настройки...");
+            var settingsItem = new ToolStripMenuItem("Settings...");
             settingsItem.Font = new Font(settingsItem.Font, FontStyle.Bold);
             settingsItem.Click += (s, e) => { var h = OpenSettingsRequested; if (h != null) h(this, EventArgs.Empty); };
 
-            var resetPosItem = new ToolStripMenuItem("Сбросить позицию на экране");
+            var resetPosItem = new ToolStripMenuItem("Reset Screen Position");
             resetPosItem.Click += (s, e) =>
             {
                 AppSettings.Current.AlignmentPreset = "TopLeft";
@@ -40,7 +40,7 @@ namespace ModernFlyouts.UI
                 if (h != null) h(this, EventArgs.Empty);
             };
 
-            _pauseMenuItem = new ToolStripMenuItem("Приостановить индикаторы")
+            _pauseMenuItem = new ToolStripMenuItem("Pause Flyouts")
             {
                 Checked = AppSettings.Current.FlyoutsPaused
             };
@@ -50,7 +50,7 @@ namespace ModernFlyouts.UI
                 AppSettings.Current.Save(notify: true);
             };
 
-            var exitItem = new ToolStripMenuItem("Выход");
+            var exitItem = new ToolStripMenuItem("Exit");
             exitItem.Click += (s, e) => { var h = ExitRequested; if (h != null) h(this, EventArgs.Empty); };
 
             menu.Items.Add(showItem);

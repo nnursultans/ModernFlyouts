@@ -82,7 +82,7 @@ namespace ModernFlyouts.UI
 
                 SelectComboByTag(AlignmentCombo, s.AlignmentPreset);
                 TimeoutSlider.Value = s.HideTimeoutMs;
-                TimeoutValueText.Text = (s.HideTimeoutMs / 1000.0).ToString("0.0") + " сек";
+                TimeoutValueText.Text = (s.HideTimeoutMs / 1000.0).ToString("0.0") + " sec";
 
                 AudioModuleToggle.IsChecked = s.AudioModuleEnabled;
                 ShowMediaToggle.IsChecked = s.ShowMediaInAudioFlyout;
@@ -106,8 +106,8 @@ namespace ModernFlyouts.UI
                 PauseFlyoutsToggle.IsChecked = s.FlyoutsPaused;
 
                 BrightnessSupportLabel.Text = _brightness.IsHardwareSupported
-                    ? "Аппаратное управление подсветкой WMI активно"
-                    : "Внешний монитор без WMI-подсветки (доступен режим предпросмотра)";
+                    ? "Hardware WMI backlight control is active"
+                    : "External display without WMI backlight (preview mode available)";
             }
             finally
             {
@@ -191,7 +191,7 @@ namespace ModernFlyouts.UI
             int ms = (int)Math.Round(e.NewValue);
             if (TimeoutValueText != null)
             {
-                TimeoutValueText.Text = (ms / 1000.0).ToString("0.0") + " сек";
+                TimeoutValueText.Text = (ms / 1000.0).ToString("0.0") + " sec";
             }
             if (_loadingUi) return;
 
@@ -268,7 +268,7 @@ namespace ModernFlyouts.UI
                 KeyKind = LockKeyKind.CapsLock,
                 IsActive = capsActive,
                 Title = "Caps Lock",
-                StatusText = capsActive ? "Включён" : "Выключен"
+                StatusText = capsActive ? "Caps Lock is On" : "Caps Lock is Off"
             });
         }
 
@@ -284,8 +284,8 @@ namespace ModernFlyouts.UI
             {
                 KeyKind = LockKeyKind.Insert,
                 IsActive = insActive,
-                Title = "Режим ввода (Insert)",
-                StatusText = insActive ? "Замена текста (Overtype)" : "Вставка текста (Insert)"
+                Title = "Insert Mode",
+                StatusText = insActive ? "Overtype mode" : "Insert mode"
             });
         }
 

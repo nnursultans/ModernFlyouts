@@ -160,7 +160,7 @@ namespace ModernFlyouts.Modules
                 }
 
                 bool hasInfo = props != null && (!string.IsNullOrWhiteSpace(props.Title) || !string.IsNullOrWhiteSpace(props.Artist));
-                string title = (props == null || string.IsNullOrWhiteSpace(props.Title)) ? "Неизвестный трек" : props.Title;
+                string title = (props == null || string.IsNullOrWhiteSpace(props.Title)) ? "Unknown Track" : props.Title;
                 string artist = (props == null || string.IsNullOrWhiteSpace(props.Artist)) ? cleanSource : props.Artist;
 
                 bool isPlaying = playback != null && playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
@@ -196,7 +196,7 @@ namespace ModernFlyouts.Modules
 
         private static string FormatSourceAppName(string appId)
         {
-            if (string.IsNullOrWhiteSpace(appId)) return "Медиаплеер";
+            if (string.IsNullOrWhiteSpace(appId)) return "Media Player";
             string trimmed = appId;
             int bang = trimmed.IndexOf('!');
             if (bang > 0) trimmed = trimmed.Substring(0, bang);
@@ -209,7 +209,7 @@ namespace ModernFlyouts.Modules
 
             if (trimmed.Length > 0)
                 return char.ToUpper(trimmed[0]) + trimmed.Substring(1);
-            return "Медиаплеер";
+            return "Media Player";
         }
 
         private static async Task<BitmapImage> DecodeThumbnailAsync(IRandomAccessStreamReference streamRef)

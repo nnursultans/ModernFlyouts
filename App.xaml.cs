@@ -30,7 +30,7 @@ namespace ModernFlyouts
             if (!createdNew)
             {
                 MessageBox.Show(
-                    "ModernFlyouts уже запущен и работает в системном трее (рядом с часами).",
+                    "ModernFlyouts is already running in the system tray (near the clock).",
                     "ModernFlyouts",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);

@@ -10,7 +10,7 @@ using System.Windows.Media;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("ModernFlyouts Uninstaller")]
-[assembly: AssemblyDescription("Программа удаления ModernFlyouts")]
+[assembly: AssemblyDescription("ModernFlyouts Uninstaller")]
 [assembly: AssemblyProduct("ModernFlyouts")]
 [assembly: AssemblyVersion("1.0.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
@@ -116,7 +116,7 @@ namespace ModernFlyouts.Uninstaller
 
             var win = new Window
             {
-                Title = "Удаление ModernFlyouts",
+                Title = "Uninstall ModernFlyouts",
                 Width = 480,
                 Height = 295,
                 ResizeMode = ResizeMode.NoResize,
@@ -159,14 +159,14 @@ namespace ModernFlyouts.Uninstaller
             var titleStack = new StackPanel { Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             titleStack.Children.Add(new TextBlock
             {
-                Text = "Удалить ModernFlyouts?",
+                Text = "Uninstall ModernFlyouts?",
                 FontSize = 18,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = textPrimary
             });
             titleStack.Children.Add(new TextBlock
             {
-                Text = "Программа и ярлыки будут полностью удалены с компьютера",
+                Text = "The application and its shortcuts will be removed from your PC",
                 FontSize = 12.5,
                 Foreground = textSecondary,
                 Margin = new Thickness(0, 2, 0, 0)
@@ -179,7 +179,7 @@ namespace ModernFlyouts.Uninstaller
             // Body Card
             var removeSettingsCheck = new CheckBox
             {
-                Content = "Удалить также сохранённые настройки пользователя",
+                Content = "Also delete saved user configuration & settings",
                 Foreground = textPrimary,
                 FontSize = 13,
                 Margin = new Thickness(0, 10, 0, 0),
@@ -189,7 +189,7 @@ namespace ModernFlyouts.Uninstaller
             var bodyStack = new StackPanel();
             bodyStack.Children.Add(new TextBlock
             {
-                Text = "Папка установки:",
+                Text = "Installation Location:",
                 FontSize = 11.5,
                 Foreground = textSecondary
             });
@@ -226,7 +226,7 @@ namespace ModernFlyouts.Uninstaller
 
             var cancelBtn = new Button
             {
-                Content = "Отмена",
+                Content = "Cancel",
                 Width = 105,
                 Height = 34,
                 Margin = new Thickness(0, 0, 10, 0),
@@ -239,7 +239,7 @@ namespace ModernFlyouts.Uninstaller
 
             var uninstallBtn = new Button
             {
-                Content = "Удалить",
+                Content = "Uninstall",
                 Width = 125,
                 Height = 34,
                 FontWeight = FontWeights.SemiBold,
@@ -254,8 +254,8 @@ namespace ModernFlyouts.Uninstaller
                 PerformUninstall(removeSettingsCheck.IsChecked == true);
                 MessageBox.Show(
                     win,
-                    "ModernFlyouts успешно удалён с вашего компьютера.",
-                    "Удаление завершено",
+                    "ModernFlyouts has been successfully uninstalled from your computer.",
+                    "Uninstall Complete",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
                 win.Close();

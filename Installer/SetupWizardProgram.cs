@@ -13,7 +13,7 @@ using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("ModernFlyouts Setup")]
-[assembly: AssemblyDescription("Установщик программы ModernFlyouts (Fluent Design OSD)")]
+[assembly: AssemblyDescription("ModernFlyouts Setup Wizard (Fluent Design OSD)")]
 [assembly: AssemblyProduct("ModernFlyouts Installer")]
 [assembly: AssemblyCompany("ModernFlyouts Custom")]
 [assembly: AssemblyVersion("1.0.0.0")]
@@ -67,10 +67,10 @@ namespace ModernFlyouts.Setup
 
         public static void ExecuteInstall(InstallOptions opts, Action<int, string> progressCallback)
         {
-            Report(progressCallback, 8, "Проверка и остановка запущенной копии ModernFlyouts...");
+            Report(progressCallback, 8, "Stopping any running instance of ModernFlyouts...");
             StopRunningProcesses();
 
-            Report(progressCallback, 22, "Создание папки установки: " + opts.InstallDir);
+            Report(progressCallback, 22, "Preparing installation directory: " + opts.InstallDir);
             if (!Directory.Exists(opts.InstallDir))
             {
                 Directory.CreateDirectory(opts.InstallDir);
@@ -80,16 +80,16 @@ namespace ModernFlyouts.Setup
             string uninstallExePath = Path.Combine(opts.InstallDir, "Uninstall.exe");
             string iconPath = Path.Combine(opts.InstallDir, "ModernFlyouts.ico");
 
-            Report(progressCallback, 45, "Распаковка основного приложения ModernFlyouts.exe...");
+            Report(progressCallback, 45, "Extracting ModernFlyouts.exe...");
             ExtractCompressedResource("Payload.ModernFlyouts.exe.gz", appExePath);
 
-            Report(progressCallback, 65, "Распаковка ресурсов и программы удаления Uninstall.exe...");
+            Report(progressCallback, 65, "Extracting icon resources and Uninstall.exe...");
             ExtractCompressedResource("Payload.Uninstall.exe.gz", uninstallExePath);
             ExtractCompressedResource("Payload.ModernFlyouts.ico.gz", iconPath);
 
             if (opts.CreateStartMenuShortcut)
             {
-                Report(progressCallback, 78, "Создание ярлыков в меню «Пуск»...");
+                Report(progressCallback, 78, "Creating Start Menu shortcuts...");
                 string startMenuFolder = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.Programs),
                     "ModernFlyouts");
@@ -102,20 +102,20 @@ namespace ModernFlyouts.Setup
                     Path.Combine(startMenuFolder, "ModernFlyouts.lnk"),
                     appExePath,
                     opts.InstallDir,
-                    "ModernFlyouts — Всплывающие индикаторы Fluent Design",
+                    "ModernFlyouts — Fluent Design System Flyouts",
                     iconPath);
 
                 CreateWindowsShortcut(
-                    Path.Combine(startMenuFolder, "Удалить ModernFlyouts.lnk"),
+                    Path.Combine(startMenuFolder, "Uninstall ModernFlyouts.lnk"),
                     uninstallExePath,
                     opts.InstallDir,
-                    "Удалить ModernFlyouts с компьютера",
+                    "Uninstall ModernFlyouts from your computer",
                     uninstallExePath + ",0");
             }
 
             if (opts.CreateDesktopShortcut)
             {
-                Report(progressCallback, 86, "Создание ярлыка на Рабочем столе...");
+                Report(progressCallback, 86, "Creating Desktop shortcut...");
                 string desktopLnk = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
                     "ModernFlyouts.lnk");
@@ -123,17 +123,17 @@ namespace ModernFlyouts.Setup
                     desktopLnk,
                     appExePath,
                     opts.InstallDir,
-                    "ModernFlyouts — Всплывающие индикаторы Fluent Design",
+                    "ModernFlyouts — Fluent Design System Flyouts",
                     iconPath);
             }
 
-            Report(progressCallback, 93, "Регистрация в разделе «Установленные приложения» Windows...");
+            Report(progressCallback, 93, "Registering application in Windows Installed Apps...");
             RegisterUninstallerInWindows(opts.InstallDir, appExePath, uninstallExePath);
 
-            Report(progressCallback, 97, "Применение настроек автозапуска Windows...");
+            Report(progressCallback, 97, "Configuring Windows startup preferences...");
             ConfigureAutostart(opts.RunAtWindowsStartup, appExePath);
 
-            Report(progressCallback, 100, "Установка успешно завершена!");
+            Report(progressCallback, 100, "Installation completed successfully!");
         }
 
         private static void Report(Action<int, string> cb, int pct, string message)
@@ -165,7 +165,7 @@ namespace ModernFlyouts.Setup
             {
                 if (resStream == null)
                 {
-                    throw new InvalidOperationException("Не найден встроенный пакет установки: " + resourceName);
+                    throw new InvalidOperationException("Missing embedded installer payload: " + resourceName);
                 }
 
                 using (var gz = new GZipStream(resStream, CompressionMode.Decompress))
@@ -301,7 +301,7 @@ namespace ModernFlyouts.Setup
 
         public SetupWizardWindow()
         {
-            Title = "Установка ModernFlyouts " + InstallerEngine.AppVersion;
+            Title = "ModernFlyouts " + InstallerEngine.AppVersion + " Setup";
             Width = 630;
             Height = 475;
             ResizeMode = ResizeMode.CanMinimize;
@@ -355,14 +355,14 @@ namespace ModernFlyouts.Setup
             var bannerTitles = new StackPanel { Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             bannerTitles.Children.Add(new TextBlock
             {
-                Text = "Мастер установки ModernFlyouts",
+                Text = "ModernFlyouts Setup Wizard",
                 FontSize = 17.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = _textPrimary
             });
             _stepSubtitleText = new TextBlock
             {
-                Text = "Шаг 1 из 4 — Добро пожаловать",
+                Text = "Step 1 of 4 — Welcome",
                 FontSize = 12.5,
                 Foreground = _textSecondary,
                 Margin = new Thickness(0, 2, 0, 0)
@@ -399,16 +399,16 @@ namespace ModernFlyouts.Setup
             };
 
             var footerGrid = new Grid();
-            _cancelBtn = CreateSecondaryButton("Отмена", 100);
+            _cancelBtn = CreateSecondaryButton("Cancel", 100);
             _cancelBtn.HorizontalAlignment = HorizontalAlignment.Left;
             _cancelBtn.Click += (s, e) => Close();
 
             var rightBtns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            _backBtn = CreateSecondaryButton("← Назад", 105);
+            _backBtn = CreateSecondaryButton("← Back", 105);
             _backBtn.Margin = new Thickness(0, 0, 10, 0);
             _backBtn.Click += OnBackClicked;
 
-            _nextBtn = CreateAccentButton("Далее →", 135);
+            _nextBtn = CreateAccentButton("Next →", 135);
             _nextBtn.Click += OnNextClicked;
 
             rightBtns.Children.Add(_backBtn);
@@ -473,7 +473,7 @@ namespace ModernFlyouts.Setup
             var stack = new StackPanel();
             stack.Children.Add(new TextBlock
             {
-                Text = "Добро пожаловать в установщик ModernFlyouts " + InstallerEngine.AppVersion,
+                Text = "Welcome to ModernFlyouts " + InstallerEngine.AppVersion + " Setup",
                 FontSize = 16.5,
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 0, 8)
@@ -481,7 +481,7 @@ namespace ModernFlyouts.Setup
 
             stack.Children.Add(new TextBlock
             {
-                Text = "Программа заменяет стандартные системные индикаторы Windows на современные панели Fluent Design с размытием Acrylic и управлением мультимедиа.",
+                Text = "Replaces legacy Windows system hardware indicators with sleek Fluent Design OSD flyouts featuring DWM Acrylic blur and rich media transport controls.",
                 FontSize = 13,
                 Foreground = _textSecondary,
                 TextWrapping = TextWrapping.Wrap,
@@ -490,10 +490,10 @@ namespace ModernFlyouts.Setup
 
             var featuresCard = CreateCard();
             var featStack = new StackPanel();
-            featStack.Children.Add(CreateBulletRow("\uE995", "Звук и медиа (SMTC): громкость, обложка трека и кнопки управления плеером"));
-            featStack.Children.Add(CreateBulletRow("\uE706", "Индикаторы яркости экрана и беспроводного режима «В самолёте»"));
-            featStack.Children.Add(CreateBulletRow("\uE765", "Статусы клавиш Caps Lock, Num Lock, Scroll Lock и Insert"));
-            featStack.Children.Add(CreateBulletRow("\uE790", "Свободное перетаскивание, Acrylic, темы оформления и работа в трее"));
+            featStack.Children.Add(CreateBulletRow("\uE995", "Audio & Media (SMTC): volume slider, album artwork, and playback controls"));
+            featStack.Children.Add(CreateBulletRow("\uE706", "Display Brightness slider and wireless Airplane Mode notifications"));
+            featStack.Children.Add(CreateBulletRow("\uE765", "Keyboard indicators for Caps Lock, Num Lock, Scroll Lock, and Insert"));
+            featStack.Children.Add(CreateBulletRow("\uE790", "Free drag-and-drop placement, Acrylic blur, Dark/Light themes, and System Tray"));
             featuresCard.Child = featStack;
             stack.Children.Add(featuresCard);
 
@@ -509,7 +509,7 @@ namespace ModernFlyouts.Setup
                     Margin = new Thickness(0, 8, 0, 0),
                     Child = new TextBlock
                     {
-                        Text = "Обнаружена установленная версия (" + defaultDir + "). Файлы программы будут обновлены.",
+                        Text = "Existing installation detected (" + defaultDir + "). Setup will update the installed files.",
                         FontSize = 12,
                         Foreground = _accentBrush,
                         TextWrapping = TextWrapping.Wrap
@@ -555,7 +555,7 @@ namespace ModernFlyouts.Setup
             var dirStack = new StackPanel();
             dirStack.Children.Add(new TextBlock
             {
-                Text = "Папка установки",
+                Text = "Destination Folder",
                 FontSize = 13.5,
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 0, 8)
@@ -580,7 +580,7 @@ namespace ModernFlyouts.Setup
             _pathTextBox.TextChanged += (s, e) => RefreshDiskSpaceInfo();
             Grid.SetColumn(_pathTextBox, 0);
 
-            var browseBtn = CreateSecondaryButton("Обзор...", 95);
+            var browseBtn = CreateSecondaryButton("Browse...", 95);
             browseBtn.Height = 32;
             browseBtn.Margin = new Thickness(8, 0, 0, 0);
             browseBtn.Click += OnBrowseFolderClicked;
@@ -606,15 +606,15 @@ namespace ModernFlyouts.Setup
             var optsStack = new StackPanel();
             optsStack.Children.Add(new TextBlock
             {
-                Text = "Дополнительные параметры",
+                Text = "Additional Options",
                 FontSize = 13.5,
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 0, 10)
             });
 
-            _desktopShortcutCheck = CreateCheckBox("Создать ярлык на Рабочем столе", true);
-            _startMenuCheck = CreateCheckBox("Добавить ярлыки в меню «Пуск»", true);
-            _autostartCheck = CreateCheckBox("Запускать ModernFlyouts автоматически при входе в Windows", true);
+            _desktopShortcutCheck = CreateCheckBox("Create a Desktop shortcut", true);
+            _startMenuCheck = CreateCheckBox("Create Start Menu shortcuts", true);
+            _autostartCheck = CreateCheckBox("Launch ModernFlyouts automatically at Windows startup", true);
 
             optsStack.Children.Add(_desktopShortcutCheck);
             optsStack.Children.Add(_startMenuCheck);
@@ -641,7 +641,7 @@ namespace ModernFlyouts.Setup
         private void RefreshDiskSpaceInfo()
         {
             if (_diskSpaceText == null || _pathTextBox == null) return;
-            string freeStr = "неизвестно";
+            string freeStr = "unknown";
             try
             {
                 string root = Path.GetPathRoot(_pathTextBox.Text.Trim());
@@ -651,20 +651,20 @@ namespace ModernFlyouts.Setup
                     if (drive.IsReady)
                     {
                         double gb = drive.AvailableFreeSpace / (1024.0 * 1024.0 * 1024.0);
-                        freeStr = gb.ToString("0.0") + " ГБ";
+                        freeStr = gb.ToString("0.0") + " GB";
                     }
                 }
             }
             catch { }
 
-            _diskSpaceText.Text = "Требуется места на диске: ~0.4 МБ   |   Доступно: " + freeStr;
+            _diskSpaceText.Text = "Space required: ~0.4 MB   |   Space available: " + freeStr;
         }
 
         private void OnBrowseFolderClicked(object sender, RoutedEventArgs e)
         {
             using (var dlg = new System.Windows.Forms.FolderBrowserDialog())
             {
-                dlg.Description = "Выберите папку для установки ModernFlyouts";
+                dlg.Description = "Select destination folder for ModernFlyouts";
                 dlg.ShowNewFolderButton = true;
                 if (Directory.Exists(_pathTextBox.Text))
                 {
@@ -689,7 +689,7 @@ namespace ModernFlyouts.Setup
             var topRow = new Grid { Margin = new Thickness(0, 0, 0, 8) };
             topRow.Children.Add(new TextBlock
             {
-                Text = "Выполняется установка файлов и настройка окружения...",
+                Text = "Installing application files and configuring shortcuts...",
                 FontSize = 13.5,
                 FontWeight = FontWeights.SemiBold
             });
@@ -758,14 +758,14 @@ namespace ModernFlyouts.Setup
             var heroTexts = new StackPanel { Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             heroTexts.Children.Add(new TextBlock
             {
-                Text = "ModernFlyouts успешно установлен!",
+                Text = "ModernFlyouts has been installed!",
                 FontSize = 16,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = _textPrimary
             });
             heroTexts.Children.Add(new TextBlock
             {
-                Text = "Программа зарегистрирована в системе и готова к работе.",
+                Text = "The application is registered in Windows and ready to use.",
                 FontSize = 12.5,
                 Foreground = _textSecondary,
                 Margin = new Thickness(0, 2, 0, 0)
@@ -779,7 +779,7 @@ namespace ModernFlyouts.Setup
             var detailsStack = new StackPanel();
             detailsStack.Children.Add(new TextBlock
             {
-                Text = "Установлено в каталог:",
+                Text = "Installed location:",
                 FontSize = 11.5,
                 Foreground = _textSecondary
             });
@@ -794,7 +794,7 @@ namespace ModernFlyouts.Setup
             detailsStack.Children.Add(_finishPathLabel);
             detailsStack.Children.Add(new TextBlock
             {
-                Text = "Удалить программу в любой момент можно через «Параметры Windows → Приложения → Установленные приложения» или из меню «Пуск».",
+                Text = "You can uninstall ModernFlyouts anytime from Windows Settings → Apps → Installed apps or via the Start Menu.",
                 FontSize = 12,
                 Foreground = _textSecondary,
                 TextWrapping = TextWrapping.Wrap
@@ -802,7 +802,7 @@ namespace ModernFlyouts.Setup
             detailsCard.Child = detailsStack;
             stack.Children.Add(detailsCard);
 
-            _launchNowCheck = CreateCheckBox("Запустить ModernFlyouts сейчас", true);
+            _launchNowCheck = CreateCheckBox("Launch ModernFlyouts now", true);
             _launchNowCheck.FontWeight = FontWeights.SemiBold;
             stack.Children.Add(_launchNowCheck);
 
@@ -861,32 +861,32 @@ namespace ModernFlyouts.Setup
 
             if (step == 0)
             {
-                _stepSubtitleText.Text = "Шаг 1 из 4 — Добро пожаловать";
+                _stepSubtitleText.Text = "Step 1 of 4 — Welcome";
                 _backBtn.Visibility = Visibility.Collapsed;
-                _nextBtn.Content = "Далее →";
+                _nextBtn.Content = "Next →";
                 _cancelBtn.Visibility = Visibility.Visible;
             }
             else if (step == 1)
             {
-                _stepSubtitleText.Text = "Шаг 2 из 4 — Папка установки и ярлыки";
+                _stepSubtitleText.Text = "Step 2 of 4 — Destination & Shortcuts";
                 _backBtn.Visibility = Visibility.Visible;
-                _nextBtn.Content = "Установить";
+                _nextBtn.Content = "Install";
                 _cancelBtn.Visibility = Visibility.Visible;
             }
             else if (step == 2)
             {
-                _stepSubtitleText.Text = "Шаг 3 из 4 — Установка программы";
+                _stepSubtitleText.Text = "Step 3 of 4 — Installing";
                 _backBtn.Visibility = Visibility.Collapsed;
                 _nextBtn.IsEnabled = false;
                 _cancelBtn.IsEnabled = false;
             }
             else if (step == 3)
             {
-                _stepSubtitleText.Text = "Шаг 4 из 4 — Установка завершена";
+                _stepSubtitleText.Text = "Step 4 of 4 — Completed";
                 _backBtn.Visibility = Visibility.Collapsed;
                 _cancelBtn.Visibility = Visibility.Collapsed;
                 _nextBtn.IsEnabled = true;
-                _nextBtn.Content = "Готово";
+                _nextBtn.Content = "Finish";
             }
         }
 
@@ -906,7 +906,7 @@ namespace ModernFlyouts.Setup
                 string targetDir = _pathTextBox.Text.Trim();
                 if (string.IsNullOrWhiteSpace(targetDir))
                 {
-                    MessageBox.Show(this, "Укажите корректную папку установки.", "Установка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(this, "Please specify a valid destination directory.", "Setup", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
@@ -976,8 +976,8 @@ namespace ModernFlyouts.Setup
 
                 var res = MessageBox.Show(
                     this,
-                    "Для записи в выбранную системную папку требуются права администратора.\n\nПерезапустить установщик от имени администратора?",
-                    "Требуются права администратора",
+                    "Administrator privileges are required to install into the selected system folder.\n\nRestart Setup as Administrator?",
+                    "Administrator Privileges Required",
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Question);
 
@@ -1001,7 +1001,7 @@ namespace ModernFlyouts.Setup
                 _cancelBtn.IsEnabled = true;
                 _nextBtn.IsEnabled = true;
                 ShowStep(1);
-                MessageBox.Show(this, "Ошибка при установке:\n" + ex.Message, "Ошибка установки", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(this, "Installation failed:\n" + ex.Message, "Setup Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

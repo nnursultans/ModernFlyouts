@@ -1,44 +1,48 @@
 # ModernFlyouts (Fluent Design OSD)
 
-Нативная утилита для Windows 10 / 11 на **C# / WPF**, заменяющая стандартные системные всплывающие индикаторы (OSD) на современные панели в стиле **Fluent Design** с поддержкой аппаратного размытия **Acrylic** (`DWM`).
+A lightweight, native **C# / WPF** utility for **Windows 10 & Windows 11** that replaces legacy system hardware indicators (OSD) with modern **Fluent Design** flyouts featuring hardware-accelerated **DWM Acrylic blur** and rich media transport controls.
 
-## Возможности
+## Features
 
-- **Звук и мультимедиа (`SMTC`):**
-  - Ползунок системной громкости, кнопка `Mute` и регулировка колесом мыши над панелью.
-  - Интеграция с `GlobalSystemMediaTransportControlsSessionManager`: название трека, исполнитель, имя приложения-источника, обложка альбома, прогресс-бар и кнопки управления (`Play/Pause`, `Previous`, `Next`, `Shuffle`, `Repeat`).
-- **Системные индикаторы:**
-  - **Яркость экрана:** интерактивный ползунок и отслеживание изменений подсветки через `WMI`.
-  - **Режим «В самолёте»:** мониторинг радиомодулей Windows (`Wi-Fi`, `Bluetooth`, `MobileBroadband`).
-  - **Клавиши режимов (Lock Keys):** индикация `Caps Lock`, `Num Lock`, `Scroll Lock` и `Insert / Overtype` (с защитой от срабатывания при `Ctrl+Insert` / `Shift+Insert`).
-- **Fluent Design и удобство:**
-  - Аппаратное размытие **Acrylic** и скруглённые углы Windows 11.
-  - Режим без перехвата фокуса (`WS_EX_NOACTIVATE`) — управление звуком и плеером не сворачивает игры и полноэкранные приложения.
-  - Свободное перетаскивание панели мышью (`TopBar`) или привязка к 6 зонам экрана (`Сверху слева`, `Снизу по центру` в стиле Win 11 и др.).
-  - Автоматическая синхронизация со светлой/тёмной темой Windows, настройка прозрачности, таймера скрытия и отключение отдельных модулей.
-  - Работа в системном трее и окно настроек со встроенным блоком демонстрации индикаторов.
-- **Собственный установщик Windows (`ModernFlyouts_Setup.exe`):**
-  - Однофайловый пошаговый мастер установки с созданием ярлыков, автозапуском, поддержкой тихого режима (`/S`) и программой удаления `Uninstall.exe`, интегрированной в «Установленные приложения» Windows.
+- **Audio & Media (`SMTC`):**
+  - Interactive master volume slider, `Mute` toggle, and mouse-wheel volume adjustment directly over the flyout.
+  - Native Windows `GlobalSystemMediaTransportControlsSessionManager` integration: track title, artist, source media app badge, album artwork thumbnail, timeline progress bar, and playback controls (`Play/Pause`, `Previous`, `Next`, `Shuffle`, `Repeat`).
+- **System Hardware & Key Indicators:**
+  - **Display Brightness:** interactive brightness slider and live hardware backlight monitoring via `WMI`.
+  - **Airplane Mode:** monitors Windows wireless radios (`Wi-Fi`, `Bluetooth`, `MobileBroadband`) for Airplane Mode state changes.
+  - **Lock Keys:** non-intrusive indicators for `Caps Lock`, `Num Lock`, `Scroll Lock`, and `Insert / Overtype` (ignores `Ctrl+Insert` and `Shift+Insert` clipboard shortcuts).
+- **Fluent Design & Customization:**
+  - Native **Acrylic** backdrop blur (`DWM`) and Windows 11 rounded corners.
+  - **No-Activate OSD (`WS_EX_NOACTIVATE`):** clicking media controls or dragging sliders never steals focus from full-screen games or active windows.
+  - **TopBar & Placement:** freely drag the flyout anywhere on screen or snap to 6 alignment presets (`Top Left`, `Bottom Center` Windows 11 style, etc.).
+  - Automatic sync with Windows Light/Dark theme, adjustable tint opacity, customizable auto-hide timeout (pauses while hovering), and per-module toggles.
+  - System Tray integration and a full Settings window with one-click **Interactive Module Previews**.
+- **Windows Setup Installer (`ModernFlyouts_Setup.exe`):**
+  - Self-contained single-file Setup Wizard with Desktop & Start Menu shortcuts, optional Windows startup launch, silent install mode (`/S`), and a dedicated `Uninstall.exe` integrated into **Windows Settings → Installed Apps**.
 
-## Сборка из исходников
+## Download
 
-Для сборки не требуется установка сторонних SDK — используется встроенный в Windows компилятор `.NET Framework 4.8` (`MSBuild.exe` и `csc.exe`).
+Grab the ready-to-run Windows Installer (`ModernFlyouts_Setup.exe`) or Portable executable (`ModernFlyouts.exe`) from the [**Releases**](https://github.com/nnursultans/ModernFlyouts/releases) page.
 
-### Сборка приложения
+## Building from Source
+
+No external SDKs or NuGet packages are required — the project compiles out of the box using Windows's built-in `.NET Framework 4.8` toolchain (`MSBuild.exe` and `csc.exe`).
+
+### Build Application
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
-Готовый файл появится в `bin\Release\ModernFlyouts.exe`.
+Output executable: `bin\Release\ModernFlyouts.exe`
 
-### Сборка однофайлового установщика (`ModernFlyouts_Setup.exe`)
+### Build Single-File Setup Installer (`ModernFlyouts_Setup.exe`)
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Installer\build_installer.ps1
 ```
-Готовый установщик будет создан в `dist\ModernFlyouts_Setup.exe`.
+Output installer: `dist\ModernFlyouts_Setup.exe`
 
-## Структура проекта
+## Project Structure
 
-- `Core/` — настройки (`AppSettings`), управление темами (`ThemeManager`), Win32/DWM P/Invoke (`NativeMethods`) и мост `WinRT` (`WinRtBridge`).
-- `Modules/` — модули звука (`AudioModule`), медиа (`MediaModule`), яркости (`BrightnessModule`), режима полёта (`AirplaneModeModule`) и клавиш блокировки (`LockKeysModule`).
-- `UI/` — всплывающее окно (`FlyoutWindow`), окно настроек (`SettingsWindow`) и иконка системного трея (`TrayIconManager`).
-- `Installer/` — генератор многоразмерной иконки `.ico`, мастер установки `SetupWizardProgram.cs`, программа удаления `UninstallerProgram.cs` и скрипт упаковки установщика.
+- `Core/` — persistent configuration (`AppSettings`), dynamic Light/Dark theme resources (`ThemeManager`), Win32/DWM P/Invoke (`NativeMethods`), and `WinRT` async bridge (`WinRtBridge`).
+- `Modules/` — system modules for `AudioModule`, `MediaModule` (`SMTC`), `BrightnessModule` (`WMI`), `AirplaneModeModule` (`Radios`), and `LockKeysModule` (`WH_KEYBOARD_LL`).
+- `UI/` — `FlyoutWindow`, `SettingsWindow`, and `TrayIconManager`.
+- `Installer/` — multi-resolution `.ico` generator, `SetupWizardProgram.cs`, `UninstallerProgram.cs`, and packaging script.

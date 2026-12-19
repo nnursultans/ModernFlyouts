@@ -140,22 +140,22 @@ namespace ModernFlyouts.Modules
                 case LockKeyKind.CapsLock:
                     if (!settings.CapsLockEnabled) return;
                     title = "Caps Lock";
-                    status = isActive ? "Включён" : "Выключен";
+                    status = isActive ? "Caps Lock is On" : "Caps Lock is Off";
                     break;
                 case LockKeyKind.NumLock:
                     if (!settings.NumLockEnabled) return;
                     title = "Num Lock";
-                    status = isActive ? "Включён" : "Выключен";
+                    status = isActive ? "Num Lock is On" : "Num Lock is Off";
                     break;
                 case LockKeyKind.ScrollLock:
                     if (!settings.ScrollLockEnabled) return;
                     title = "Scroll Lock";
-                    status = isActive ? "Включён" : "Выключен";
+                    status = isActive ? "Scroll Lock is On" : "Scroll Lock is Off";
                     break;
                 case LockKeyKind.Insert:
                     if (!settings.InsertKeyEnabled) return;
-                    title = "Режим ввода (Insert)";
-                    status = isActive ? "Замена текста (Overtype)" : "Вставка текста (Insert)";
+                    title = "Insert Mode";
+                    status = isActive ? "Overtype mode" : "Insert mode";
                     break;
                 default:
                     return;

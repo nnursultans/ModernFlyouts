@@ -52,7 +52,7 @@
                 <Border Grid.Column="0"
                         Background="Transparent"
                         Cursor="SizeAll"
-                        ToolTip="Перетащите панель в любое место экрана"
+                        ToolTip="Drag flyout anywhere on screen"
                         MouseLeftButtonDown="OnDragBarMouseDown"
                         MouseMove="OnDragBarMouseMove"
                         MouseLeftButtonUp="OnDragBarMouseUp">
@@ -76,7 +76,7 @@
                         Width="24"
                         Height="22"
                         Style="{StaticResource FluentIconButtonStyle}"
-                        ToolTip="Закрепить верхнюю панель"
+                        ToolTip="Pin TopBar"
                         Click="OnPinTopBarClick">
                     <TextBlock x:Name="PinTopBarGlyph"
                                Text="&#xE718;"
@@ -90,7 +90,7 @@
                         Width="24"
                         Height="22"
                         Style="{StaticResource FluentIconButtonStyle}"
-                        ToolTip="Вернуть позицию по привязке"
+                        ToolTip="Reset to aligned position"
                         Click="OnResetPositionClick">
                     <TextBlock Text="&#xE81D;"
                                FontFamily="{StaticResource FluentIconsFont}"
@@ -103,7 +103,7 @@
                         Width="24"
                         Height="22"
                         Style="{StaticResource FluentIconButtonStyle}"
-                        ToolTip="Настройки"
+                        ToolTip="Open Settings"
                         Click="OnOpenSettingsClick">
                     <TextBlock Text="&#xE713;"
                                FontFamily="{StaticResource FluentIconsFont}"
@@ -116,7 +116,7 @@
                         Width="24"
                         Height="22"
                         Style="{StaticResource FluentIconButtonStyle}"
-                        ToolTip="Скрыть индикатор"
+                        ToolTip="Hide flyout"
                         Click="OnDismissClick">
                     <TextBlock Text="&#xE711;"
                                FontFamily="{StaticResource FluentIconsFont}"
@@ -141,7 +141,7 @@
                         Width="34"
                         Height="34"
                         Style="{StaticResource FluentIconButtonStyle}"
-                        ToolTip="Вкл/Выкл звук"
+                        ToolTip="Toggle Mute"
                         Click="OnMuteButtonClick">
                     <TextBlock x:Name="VolumeGlyphText"
                                Text="&#xE995;"
@@ -196,20 +196,20 @@
 
                         <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
                             <TextBlock x:Name="MediaSourceBadge"
-                                       Text="Медиаплеер"
+                                       Text="Media Player"
                                        FontSize="10.5"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource AccentBrush}"
                                        Margin="0,0,0,2"
                                        TextTrimming="CharacterEllipsis" />
                             <TextBlock x:Name="MediaTitleText"
-                                       Text="Название трека"
+                                       Text="Track Title"
                                        FontSize="13.5"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource PrimaryTextBrush}"
                                        TextTrimming="CharacterEllipsis" />
                             <TextBlock x:Name="MediaArtistText"
-                                       Text="Исполнитель"
+                                       Text="Artist"
                                        FontSize="12"
                                        Foreground="{DynamicResource SecondaryTextBrush}"
                                        Margin="0,2,0,0"
@@ -269,7 +269,7 @@
                                 Height="30"
                                 HorizontalAlignment="Left"
                                 Style="{StaticResource FluentIconButtonStyle}"
-                                ToolTip="Перемешать"
+                                ToolTip="Shuffle"
                                 Click="OnShuffleClick">
                             <TextBlock x:Name="ShuffleGlyph"
                                        Text="&#xE8B1;"
@@ -285,7 +285,7 @@
                                 Height="32"
                                 Margin="4,0"
                                 Style="{StaticResource FluentIconButtonStyle}"
-                                ToolTip="Предыдущий трек"
+                                ToolTip="Previous Track"
                                 Click="OnPrevTrackClick">
                             <TextBlock Text="&#xE892;"
                                        FontFamily="{StaticResource FluentIconsFont}"
@@ -299,7 +299,7 @@
                                 Height="34"
                                 Margin="4,0"
                                 Style="{StaticResource FluentIconButtonStyle}"
-                                ToolTip="Воспроизведение / Пауза"
+                                ToolTip="Play / Pause"
                                 Click="OnPlayPauseClick">
                             <TextBlock x:Name="PlayPauseGlyph"
                                        Text="&#xE768;"
@@ -314,7 +314,7 @@
                                 Height="32"
                                 Margin="4,0"
                                 Style="{StaticResource FluentIconButtonStyle}"
-                                ToolTip="Следующий трек"
+                                ToolTip="Next Track"
                                 Click="OnNextTrackClick">
                             <TextBlock Text="&#xE893;"
                                        FontFamily="{StaticResource FluentIconsFont}"
@@ -328,7 +328,7 @@
                                 Height="30"
                                 HorizontalAlignment="Right"
                                 Style="{StaticResource FluentIconButtonStyle}"
-                                ToolTip="Режим повтора"
+                                ToolTip="Repeat Mode"
                                 Click="OnRepeatClick">
                             <TextBlock x:Name="RepeatGlyph"
                                        Text="&#xE8EE;"
@@ -417,7 +417,7 @@
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource PrimaryTextBrush}" />
                     <TextBlock x:Name="StatusSubtitleText"
-                               Text="Включён"
+                               Text="Caps Lock is On"
                                FontSize="12"
                                Foreground="{DynamicResource SecondaryTextBrush}" />
                 </StackPanel>
@@ -429,7 +429,7 @@
                         VerticalAlignment="Center"
                         Background="{DynamicResource AccentBrush}">
                     <TextBlock x:Name="StatusPillLabel"
-                               Text="ВКЛ"
+                               Text="ON"
                                FontSize="10.5"
                                FontWeight="Bold"
                                Foreground="{DynamicResource OnAccentBrush}" />

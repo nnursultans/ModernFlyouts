@@ -1,7 +1,7 @@
 <Window x:Class="ModernFlyouts.UI.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="ModernFlyouts — Настройки"
+        Title="ModernFlyouts — Settings"
         Width="780"
         Height="560"
         MinWidth="680"
@@ -108,11 +108,11 @@
 
                 <!-- Footer Quick Preview Button -->
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-                    <Button Content="Показать индикатор"
+                    <Button Content="Show Flyout"
                             Style="{StaticResource FluentAccentButtonStyle}"
                             HorizontalAlignment="Stretch"
                             Click="OnTestAudioClick" />
-                    <TextBlock Text="Работает в системном трее"
+                    <TextBlock Text="Running in System Tray"
                                FontSize="11"
                                Foreground="{DynamicResource MutedTextBrush}"
                                HorizontalAlignment="Center"
@@ -127,7 +127,7 @@
                                  Checked="OnNavTabChecked">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE790;" FontFamily="{StaticResource FluentIconsFont}" FontSize="15" VerticalAlignment="Center" Margin="0,0,10,0" />
-                            <TextBlock Text="Внешний вид" VerticalAlignment="Center" />
+                            <TextBlock Text="Appearance" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
 
@@ -136,7 +136,7 @@
                                  Checked="OnNavTabChecked">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE81D;" FontFamily="{StaticResource FluentIconsFont}" FontSize="15" VerticalAlignment="Center" Margin="0,0,10,0" />
-                            <TextBlock Text="Позиция и время" VerticalAlignment="Center" />
+                            <TextBlock Text="Position &amp; Timing" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
 
@@ -145,7 +145,7 @@
                                  Checked="OnNavTabChecked">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE71D;" FontFamily="{StaticResource FluentIconsFont}" FontSize="15" VerticalAlignment="Center" Margin="0,0,10,0" />
-                            <TextBlock Text="Модули" VerticalAlignment="Center" />
+                            <TextBlock Text="Modules" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
 
@@ -154,7 +154,7 @@
                                  Checked="OnNavTabChecked">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE713;" FontFamily="{StaticResource FluentIconsFont}" FontSize="15" VerticalAlignment="Center" Margin="0,0,10,0" />
-                            <TextBlock Text="Общие и тест" VerticalAlignment="Center" />
+                            <TextBlock Text="General &amp; Preview" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
                 </StackPanel>
@@ -168,7 +168,7 @@
             <Grid>
                 <!-- PAGE 1: APPEARANCE -->
                 <StackPanel x:Name="PageAppearance" Visibility="Visible">
-                    <TextBlock Text="Персонализация и стиль"
+                    <TextBlock Text="Appearance &amp; Personalization"
                                FontSize="21"
                                FontWeight="SemiBold"
                                Margin="0,0,0,16" />
@@ -181,8 +181,8 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="Цветовая тема панели" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock Text="Автоматическая синхронизация с Windows или ручной выбор"
+                                <TextBlock Text="Flyout Color Theme" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock Text="Automatically match Windows theme or override manually"
                                            FontSize="12"
                                            Foreground="{DynamicResource SecondaryTextBrush}"
                                            Margin="0,2,0,0" />
@@ -193,9 +193,9 @@
                                       Height="30"
                                       VerticalContentAlignment="Center"
                                       SelectionChanged="OnThemeComboChanged">
-                                <ComboBoxItem Tag="System" Content="Системная Windows" />
-                                <ComboBoxItem Tag="Dark" Content="Тёмная (Dark)" />
-                                <ComboBoxItem Tag="Light" Content="Светлая (Light)" />
+                                <ComboBoxItem Tag="System" Content="Windows Default" />
+                                <ComboBoxItem Tag="Dark" Content="Dark" />
+                                <ComboBoxItem Tag="Light" Content="Light" />
                             </ComboBox>
                         </Grid>
                     </Border>
@@ -208,8 +208,8 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="Эффект размытия Acrylic" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock Text="Полупрозрачный фон с аппаратным размытием DWM в стиле Fluent Design"
+                                <TextBlock Text="Acrylic Blur Effect" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock Text="Translucent Fluent Design surface with hardware DWM backdrop blur"
                                            FontSize="12"
                                            Foreground="{DynamicResource SecondaryTextBrush}"
                                            Margin="0,2,0,0" />
@@ -226,8 +226,8 @@
                         <StackPanel>
                             <Grid Margin="0,0,0,10">
                                 <StackPanel>
-                                    <TextBlock Text="Непрозрачность фона" FontSize="14" FontWeight="SemiBold" />
-                                    <TextBlock Text="Интенсивность тонировки поверх размытия Acrylic"
+                                    <TextBlock Text="Background Opacity" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="Adjust tint intensity over the Acrylic blur backdrop"
                                                FontSize="12"
                                                Foreground="{DynamicResource SecondaryTextBrush}"
                                                Margin="0,2,0,0" />
@@ -258,8 +258,8 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="Верхняя панель управления (TopBar)" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock Text="Панель для перетаскивания, закрепления и быстрого скрытия"
+                                <TextBlock Text="Top Control Bar (TopBar)" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock Text="Header bar for dragging, pinning, position reset, and dismissing"
                                            FontSize="12"
                                            Foreground="{DynamicResource SecondaryTextBrush}"
                                            Margin="0,2,0,0" />
@@ -270,9 +270,9 @@
                                       Height="30"
                                       VerticalContentAlignment="Center"
                                       SelectionChanged="OnTopBarComboChanged">
-                                <ComboBoxItem Tag="Hover" Content="При наведении мыши" />
-                                <ComboBoxItem Tag="Always" Content="Всегда показывать" />
-                                <ComboBoxItem Tag="Hidden" Content="Скрыть панель" />
+                                <ComboBoxItem Tag="Hover" Content="Show on Hover" />
+                                <ComboBoxItem Tag="Always" Content="Always Visible" />
+                                <ComboBoxItem Tag="Hidden" Content="Hidden" />
                             </ComboBox>
                         </Grid>
                     </Border>
@@ -280,7 +280,7 @@
 
                 <!-- PAGE 2: POSITION & TIMEOUT -->
                 <StackPanel x:Name="PageLayout" Visibility="Collapsed">
-                    <TextBlock Text="Расположение и время показа"
+                    <TextBlock Text="Position &amp; Auto-Hide Timing"
                                FontSize="21"
                                FontWeight="SemiBold"
                                Margin="0,0,0,16" />
@@ -293,8 +293,8 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                <TextBlock Text="Позиция на экране" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock Text="Выберите зону привязки или свободно перетащите саму панель мышью за верхний край"
+                                <TextBlock Text="Screen Placement" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock Text="Pick an alignment anchor or freely drag the flyout anywhere via its top bar"
                                            FontSize="12"
                                            TextWrapping="Wrap"
                                            Foreground="{DynamicResource SecondaryTextBrush}"
@@ -307,13 +307,13 @@
                                       VerticalAlignment="Center"
                                       VerticalContentAlignment="Center"
                                       SelectionChanged="OnAlignmentComboChanged">
-                                <ComboBoxItem Tag="TopLeft" Content="Сверху слева (Классика)" />
-                                <ComboBoxItem Tag="TopCenter" Content="Сверху по центру" />
-                                <ComboBoxItem Tag="TopRight" Content="Сверху справа" />
-                                <ComboBoxItem Tag="BottomCenter" Content="Снизу по центру (Win 11)" />
-                                <ComboBoxItem Tag="BottomLeft" Content="Снизу слева" />
-                                <ComboBoxItem Tag="BottomRight" Content="Снизу справа" />
-                                <ComboBoxItem Tag="Custom" Content="Свободная (вручную)" />
+                                <ComboBoxItem Tag="TopLeft" Content="Top Left (Classic)" />
+                                <ComboBoxItem Tag="TopCenter" Content="Top Center" />
+                                <ComboBoxItem Tag="TopRight" Content="Top Right" />
+                                <ComboBoxItem Tag="BottomCenter" Content="Bottom Center (Win 11)" />
+                                <ComboBoxItem Tag="BottomLeft" Content="Bottom Left" />
+                                <ComboBoxItem Tag="BottomRight" Content="Bottom Right" />
+                                <ComboBoxItem Tag="Custom" Content="Custom (Free Drag)" />
                             </ComboBox>
                         </Grid>
                     </Border>
@@ -326,14 +326,14 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="Сброс координат" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock Text="Вернуть индикатор в стандартный верхний левый угол экрана"
+                                <TextBlock Text="Reset Coordinates" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock Text="Snap the flyout back to the default top-left corner of the screen"
                                            FontSize="12"
                                            Foreground="{DynamicResource SecondaryTextBrush}"
                                            Margin="0,2,0,0" />
                             </StackPanel>
                             <Button Grid.Column="1"
-                                    Content="Сбросить позицию"
+                                    Content="Reset Position"
                                     Style="{StaticResource FluentSecondaryButtonStyle}"
                                     Click="OnResetDefaultPosClick" />
                         </Grid>
@@ -344,14 +344,14 @@
                         <StackPanel>
                             <Grid Margin="0,0,0,10">
                                 <StackPanel>
-                                    <TextBlock Text="Время до автоматического скрытия" FontSize="14" FontWeight="SemiBold" />
-                                    <TextBlock Text="Таймер автоматически ставится на паузу, пока курсор наведён на панель"
+                                    <TextBlock Text="Auto-Hide Timeout" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="Countdown automatically pauses while your mouse cursor hovers over the flyout"
                                                FontSize="12"
                                                Foreground="{DynamicResource SecondaryTextBrush}"
                                                Margin="0,2,0,0" />
                                 </StackPanel>
                                 <TextBlock x:Name="TimeoutValueText"
-                                           Text="3.0 сек"
+                                           Text="3.0 sec"
                                            FontSize="14"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource AccentBrush}"
@@ -371,7 +371,7 @@
 
                 <!-- PAGE 3: MODULES -->
                 <StackPanel x:Name="PageModules" Visibility="Collapsed">
-                    <TextBlock Text="Модули индикаторов"
+                    <TextBlock Text="Flyout Modules"
                                FontSize="21"
                                FontWeight="SemiBold"
                                Margin="0,0,0,16" />
@@ -385,8 +385,8 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Модуль звука и мультимедиа" FontSize="14" FontWeight="SemiBold" />
-                                    <TextBlock Text="Ползунок системной громкости и управление текущим плеером через SMTC"
+                                    <TextBlock Text="Audio &amp; Media Module" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="System volume slider and active media session controls via Windows SMTC"
                                                FontSize="12"
                                                Foreground="{DynamicResource SecondaryTextBrush}"
                                                Margin="0,2,0,0" />
@@ -400,13 +400,13 @@
                             <Border Height="1" Background="{DynamicResource SettingsCardBorderBrush}" Margin="0,12" />
 
                             <CheckBox x:Name="ShowMediaToggle"
-                                      Content="Показывать карточку активного плеера (обложка, название, кнопки)"
+                                      Content="Show active media player card (album art, track title, playback controls)"
                                       Style="{StaticResource FluentToggleSwitchStyle}"
                                       Margin="0,0,0,10"
                                       Click="OnControlToggled" />
 
                             <CheckBox x:Name="ShowVolOnMediaKeysToggle"
-                                      Content="Отображать ползунок громкости при нажатии клавиш Play/Next/Prev"
+                                      Content="Show volume slider when pressing Play/Pause, Next, or Previous keys"
                                       Style="{StaticResource FluentToggleSwitchStyle}"
                                       Click="OnControlToggled" />
                         </StackPanel>
@@ -420,9 +420,9 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="Модуль яркости экрана" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock Text="Display Brightness Module" FontSize="14" FontWeight="SemiBold" />
                                 <TextBlock x:Name="BrightnessSupportLabel"
-                                           Text="Индикатор и интерактивный ползунок изменения яркости подсветки"
+                                           Text="Interactive slider and hardware display backlight OSD indicator"
                                            FontSize="12"
                                            Foreground="{DynamicResource SecondaryTextBrush}"
                                            Margin="0,2,0,0" />
@@ -442,8 +442,8 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="Модуль режима «В самолёте»" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock Text="Уведомление при включении или отключении беспроводных интерфейсов"
+                                <TextBlock Text="Airplane Mode Module" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock Text="Shows a flyout notification when wireless radios are toggled on or off"
                                            FontSize="12"
                                            Foreground="{DynamicResource SecondaryTextBrush}"
                                            Margin="0,2,0,0" />
@@ -464,8 +464,8 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Индикация клавиш режимов (Lock Keys)" FontSize="14" FontWeight="SemiBold" />
-                                    <TextBlock Text="Всплывающие статусы для клавиш клавиатуры без перехвата фокуса"
+                                    <TextBlock Text="Lock Keys Module" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="Non-intrusive status indicators for keyboard toggle keys"
                                                FontSize="12"
                                                Foreground="{DynamicResource SecondaryTextBrush}"
                                                Margin="0,2,0,0" />
@@ -506,7 +506,7 @@
 
                 <!-- PAGE 4: GENERAL & TEST -->
                 <StackPanel x:Name="PageGeneral" Visibility="Collapsed">
-                    <TextBlock Text="Системные параметры и проверка"
+                    <TextBlock Text="General Behavior &amp; Live Preview"
                                FontSize="21"
                                FontWeight="SemiBold"
                                Margin="0,0,0,16" />
@@ -519,8 +519,8 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="Скрывать устаревший системный индикатор Windows" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock Text="Автоматически подавляет стандартное окно NativeHWNDHost и восстанавливает при выходе"
+                                <TextBlock Text="Hide Legacy Windows System OSD" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock Text="Automatically suppresses the default NativeHWNDHost banner and restores it on exit"
                                            FontSize="12"
                                            TextWrapping="Wrap"
                                            Foreground="{DynamicResource SecondaryTextBrush}"
@@ -541,8 +541,8 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="Автозапуск вместе с Windows" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock Text="Запускать программу свернутой в системный трей при входе в систему"
+                                <TextBlock Text="Launch at Windows Startup" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock Text="Start minimized in the system tray automatically when you sign in"
                                            FontSize="12"
                                            Foreground="{DynamicResource SecondaryTextBrush}"
                                            Margin="0,2,0,0" />
@@ -562,8 +562,8 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="Временно приостановить всплывающие панели" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock Text="Отключает показ всех индикаторов без закрытия приложения"
+                                <TextBlock Text="Temporarily Pause Flyouts" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock Text="Suppresses all ModernFlyouts popups without closing the background app"
                                            FontSize="12"
                                            Foreground="{DynamicResource SecondaryTextBrush}"
                                            Margin="0,2,0,0" />
@@ -578,22 +578,22 @@
                     <!-- Interactive Demo / Test Suite -->
                     <Border Style="{StaticResource SettingCardStyle}">
                         <StackPanel>
-                            <TextBlock Text="Демонстрация и проверка модулей" FontSize="14" FontWeight="SemiBold" />
-                            <TextBlock Text="Нажмите любую кнопку ниже, чтобы сразу увидеть соответствующий индикатор на экране:"
+                            <TextBlock Text="Interactive Module Preview" FontSize="14" FontWeight="SemiBold" />
+                            <TextBlock Text="Click any button below to test and preview that flyout module immediately:"
                                        FontSize="12"
                                        Foreground="{DynamicResource SecondaryTextBrush}"
                                        Margin="0,2,0,12" />
 
                             <WrapPanel>
-                                <Button Content="Звук и Медиа"
+                                <Button Content="Audio &amp; Media"
                                         Style="{StaticResource FluentSecondaryButtonStyle}"
                                         Margin="0,0,8,8"
                                         Click="OnTestAudioClick" />
-                                <Button Content="Яркость экрана"
+                                <Button Content="Brightness"
                                         Style="{StaticResource FluentSecondaryButtonStyle}"
                                         Margin="0,0,8,8"
                                         Click="OnTestBrightnessClick" />
-                                <Button Content="Режим «В самолёте»"
+                                <Button Content="Airplane Mode"
                                         Style="{StaticResource FluentSecondaryButtonStyle}"
                                         Margin="0,0,8,8"
                                         Click="OnTestAirplaneClick" />
