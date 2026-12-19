@@ -22,6 +22,10 @@ A lightweight, native **C# / WPF** utility for **Windows 10 & Windows 11** that 
   - **Flyout Scale (`85%`–`125%`)**, customizable opacity, smooth animations toggle, free drag-and-drop (`TopBar`), and 6 alignment presets (`Top Left`, `Bottom Center` Win 11 style, etc.).
   - **No-Activate OSD (`WS_EX_NOACTIVATE`):** clicking controls or dragging sliders never steals focus from full-screen games or active windows.
   - **Quick Summon Shortcut (`Ctrl + Alt + F`):** reveal the Audio & Media flyout anytime without changing system volume.
+  - **Presets & Windows Default Apps Integration (`.mflyout` & `modernflyouts://`):**
+    - Export and import theme/layout configuration presets as `.mflyout` files.
+    - Supports `modernflyouts://settings`, `modernflyouts://show`, `modernflyouts://brightness`, `modernflyouts://pause`, and `modernflyouts://resume` protocol links.
+    - Automatically registers in **Windows Settings → Apps → Default apps** (`RegisteredApplications`).
 - **Windows Setup Installer (`ModernFlyouts_Setup.exe`):**
   - Self-contained single-file Setup Wizard (with `English` / `Русский` / `Қазақша` selector), Desktop & Start Menu shortcuts, optional Windows startup launch, silent install mode (`/S`), and `Uninstall.exe` integrated into **Windows Settings → Installed Apps**.
 

@@ -110,6 +110,7 @@
     <Compile Include="Core\AppSettings.cs" />
     <Compile Include="Core\LocalizationManager.cs" />
     <Compile Include="Core\NativeMethods.cs" />
+    <Compile Include="Core\ShellRegistration.cs" />
     <Compile Include="Core\ThemeManager.cs" />
     <Compile Include="Core\WinRtBridge.cs" />
     <Compile Include="Modules\AudioModule.cs" />

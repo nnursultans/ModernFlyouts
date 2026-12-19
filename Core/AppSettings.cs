@@ -165,6 +165,44 @@ namespace ModernFlyouts.Core
             }
         }
 
+        public void ExportPreset(string filePath)
+        {
+            ClampValues();
+            var serializer = new XmlSerializer(typeof(AppSettings));
+            using (var stream = new FileStream(filePath, FileMode.Create, FileAccess.Write))
+            {
+                serializer.Serialize(stream, this);
+            }
+        }
+
+        public static bool ImportPreset(string filePath)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) return false;
+                var serializer = new XmlSerializer(typeof(AppSettings));
+                using (var stream = File.OpenRead(filePath))
+                {
+                    var imported = serializer.Deserialize(stream) as AppSettings;
+                    if (imported == null) return false;
+
+                    // Preserve system startup choice while applying theme/layout/module preset
+                    bool prevStartup = Current.RunAtStartup;
+                    imported.RunAtStartup = prevStartup;
+                    imported.ClampValues();
+                    Current = imported;
+                    LocalizationManager.ApplyLanguage(Current.Language);
+                    ThemeManager.ApplyCurrentTheme();
+                    Current.Save(notify: true);
+                    return true;
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private void ClampValues()
         {
             if (string.IsNullOrWhiteSpace(Language)) Language = "Auto";

@@ -18,8 +18,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("ModernFlyouts Setup Wizard (Fluent Design OSD)")]
 [assembly: AssemblyProduct("ModernFlyouts Installer")]
 [assembly: AssemblyCompany("ModernFlyouts Custom")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace ModernFlyouts.Setup
 {
@@ -27,6 +27,9 @@ namespace ModernFlyouts.Setup
     {
         [DllImport("dwmapi.dll")]
         public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+        [DllImport("shell32.dll")]
+        public static extern void SHChangeNotify(int wEventId, int uFlags, IntPtr dwItem1, IntPtr dwItem2);
     }
 
     internal static class SetupLocale
@@ -43,13 +46,13 @@ namespace ModernFlyouts.Setup
         private static readonly Dictionary<string, string[]> Table = new Dictionary<string, string[]>
         {
             // key -> [en, ru, kk]
-            { "WinTitle", new[] { "ModernFlyouts 1.1.0 Setup", "Установка ModernFlyouts 1.1.0", "ModernFlyouts 1.1.0 орнату" } },
+            { "WinTitle", new[] { "ModernFlyouts 1.2.0 Setup", "Установка ModernFlyouts 1.2.0", "ModernFlyouts 1.2.0 орнату" } },
             { "BannerTitle", new[] { "ModernFlyouts Setup Wizard", "Мастер установки ModernFlyouts", "ModernFlyouts орнату шебері" } },
             { "Step1", new[] { "Step 1 of 4 — Welcome", "Шаг 1 из 4 — Добро пожаловать", "1/4 қадам — Қош келдіңіз" } },
             { "Step2", new[] { "Step 2 of 4 — Destination & Shortcuts", "Шаг 2 из 4 — Папка установки и ярлыки", "2/4 қадам — Орнату қалтасы және таңбашалар" } },
             { "Step3", new[] { "Step 3 of 4 — Installing", "Шаг 3 из 4 — Установка программы", "3/4 қадам — Орнатылуда" } },
             { "Step4", new[] { "Step 4 of 4 — Completed", "Шаг 4 из 4 — Установка завершена", "4/4 қадам — Орнату аяқталды" } },
-            { "WelcomeTitle", new[] { "Welcome to ModernFlyouts 1.1.0 Setup", "Добро пожаловать в установщик ModernFlyouts 1.1.0", "ModernFlyouts 1.1.0 орнатушысына қош келдіңіз" } },
+            { "WelcomeTitle", new[] { "Welcome to ModernFlyouts 1.2.0 Setup", "Добро пожаловать в установщик ModernFlyouts 1.2.0", "ModernFlyouts 1.2.0 орнатушысына қош келдіңіз" } },
             { "WelcomeDesc", new[] { "Replaces legacy Windows hardware indicators with Fluent Design OSD flyouts featuring DWM Acrylic blur, 9 languages, multi-session SMTC media controls, and multi-monitor support.", "Заменяет стандартные системные индикаторы Windows на панели Fluent Design с размытием Acrylic, 9 языками, управлением несколькими плеерами SMTC и поддержкой нескольких мониторов.", "Windows стандартты индикаторларын Acrylic бұлыңғырлығы, 9 тіл, SMTC медиа ойнатқышы және бірнеше монитор қолдауы бар Fluent Design панельдеріне ауыстырады." } },
             { "Bullet1", new[] { "Audio & Media (SMTC): device name, artwork, interactive seekbar & session switcher", "Звук и медиа (SMTC): имя устройства, обложка, перемотка и выбор плеера", "Дыбыс және медиа (SMTC): құрылғы атауы, мұқаба, айналдыру және ойнатқыш ауыстыру" } },
             { "Bullet2", new[] { "Display Brightness, Airplane Mode, and Caps / Num / Scroll Lock / Insert indicators", "Яркость экрана, режим «В самолёте» и индикаторы Caps / Num / Scroll / Insert", "Экран жарықтығы, Ұшақ режимі және Caps / Num / Scroll / Insert индикаторлары" } },
@@ -64,7 +67,7 @@ namespace ModernFlyouts.Setup
             { "OptStart", new[] { "Create Start Menu shortcuts", "Добавить ярлыки в меню «Пуск»", "«Іске қосу» мәзіріне таңбаша қосу" } },
             { "OptStartup", new[] { "Launch ModernFlyouts automatically at Windows startup", "Запускать ModernFlyouts автоматически при входе в Windows", "Windows қосылғанда автоматты іске қосу" } },
             { "InstallingHeader", new[] { "Installing application files and configuring shortcuts...", "Выполняется установка файлов и настройка ярлыков...", "Файлдар орнатылып, таңбашалар бапталуда..." } },
-            { "FinishTitle", new[] { "ModernFlyouts 1.1.0 has been installed!", "ModernFlyouts 1.1.0 успешно установлен!", "ModernFlyouts 1.1.0 сәтті орнатылды!" } },
+            { "FinishTitle", new[] { "ModernFlyouts 1.2.0 has been installed!", "ModernFlyouts 1.2.0 успешно установлен!", "ModernFlyouts 1.2.0 сәтті орнатылды!" } },
             { "FinishSub", new[] { "The application is registered in Windows and ready to use.", "Программа зарегистрирована в системе и готова к работе.", "Бағдарлама жүйеде тіркелді және жұмысқа дайын." } },
             { "FinishLoc", new[] { "Installed location:", "Установлено в каталог:", "Орнатылған мекенжайы:" } },
             { "FinishUninstHint", new[] { "You can uninstall ModernFlyouts anytime from Windows Settings → Apps → Installed apps or via the Start Menu.", "Удалить программу можно в любой момент через «Параметры Windows → Приложения → Установленные приложения» или из меню «Пуск».", "Бағдарламаны кез келген уақытта Windows баптауларынан немесе «Іске қосу» мәзірінен жоюға болады." } },
@@ -96,7 +99,7 @@ namespace ModernFlyouts.Setup
 
     internal static class InstallerEngine
     {
-        public const string AppVersion = "1.1.0";
+        public const string AppVersion = "1.2.0";
         public const string UninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ModernFlyouts";
         public const string RunRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -186,8 +189,9 @@ namespace ModernFlyouts.Setup
                     iconPath);
             }
 
-            Report(progressCallback, 93, "Registering application in Windows Installed Apps...");
-            RegisterUninstallerInWindows(opts.InstallDir, appExePath, uninstallExePath);
+            Report(progressCallback, 92, "Registering application in Windows Installed Apps & Default Apps...");
+            RegisterUninstallerInWindows(opts.InstallDir, appExePath, uninstallExePath, iconPath);
+            RegisterDefaultAppsAndAssociations(appExePath, iconPath);
 
             Report(progressCallback, 97, "Configuring Windows startup preferences...");
             ConfigureAutostart(opts.RunAtWindowsStartup, appExePath);
@@ -269,7 +273,7 @@ namespace ModernFlyouts.Setup
             }
         }
 
-        private static void RegisterUninstallerInWindows(string installDir, string appExePath, string uninstallExePath)
+        private static void RegisterUninstallerInWindows(string installDir, string appExePath, string uninstallExePath, string iconPath)
         {
             try
             {
@@ -282,10 +286,12 @@ namespace ModernFlyouts.Setup
                     if (File.Exists(uninstallExePath)) totalBytes += new FileInfo(uninstallExePath).Length;
                     int sizeKb = Math.Max(150, (int)(totalBytes / 1024));
 
+                    string displayIcon = File.Exists(iconPath) ? iconPath : (appExePath + ",0");
+
                     key.SetValue("DisplayName", "ModernFlyouts");
                     key.SetValue("DisplayVersion", AppVersion);
                     key.SetValue("Publisher", "ModernFlyouts Custom");
-                    key.SetValue("DisplayIcon", "\"" + appExePath + "\",0");
+                    key.SetValue("DisplayIcon", displayIcon);
                     key.SetValue("InstallLocation", installDir);
                     key.SetValue("InstallDate", DateTime.Now.ToString("yyyyMMdd"));
                     key.SetValue("UninstallString", "\"" + uninstallExePath + "\"");
@@ -296,6 +302,88 @@ namespace ModernFlyouts.Setup
                 }
             }
             catch { }
+        }
+
+        private static void RegisterDefaultAppsAndAssociations(string appExePath, string iconPath)
+        {
+            try
+            {
+                string effectiveIcon = File.Exists(iconPath) ? iconPath : (appExePath + ",0");
+                string openCmd = "\"" + appExePath + "\" \"%1\"";
+
+                using (var capKey = Registry.CurrentUser.CreateSubKey(@"Software\ModernFlyouts\Capabilities"))
+                {
+                    if (capKey != null)
+                    {
+                        capKey.SetValue("ApplicationName", "ModernFlyouts");
+                        capKey.SetValue("ApplicationDescription", "Modern Fluent Design System Flyouts (OSD) for Windows");
+                        capKey.SetValue("ApplicationIcon", effectiveIcon);
+                    }
+                }
+                using (var fa = Registry.CurrentUser.CreateSubKey(@"Software\ModernFlyouts\Capabilities\FileAssociations"))
+                {
+                    if (fa != null) fa.SetValue(".mflyout", "ModernFlyouts.Preset");
+                }
+                using (var ua = Registry.CurrentUser.CreateSubKey(@"Software\ModernFlyouts\Capabilities\URLAssociations"))
+                {
+                    if (ua != null) ua.SetValue("modernflyouts", "ModernFlyouts.Protocol");
+                }
+                using (var ra = Registry.CurrentUser.CreateSubKey(@"Software\RegisteredApplications"))
+                {
+                    if (ra != null) ra.SetValue("ModernFlyouts", @"Software\ModernFlyouts\Capabilities");
+                }
+
+                using (var ext = Registry.CurrentUser.CreateSubKey(@"Software\Classes\.mflyout"))
+                {
+                    if (ext != null) ext.SetValue("", "ModernFlyouts.Preset");
+                }
+                using (var owp = Registry.CurrentUser.CreateSubKey(@"Software\Classes\.mflyout\OpenWithProgids"))
+                {
+                    if (owp != null) owp.SetValue("ModernFlyouts.Preset", "");
+                }
+
+                CreateProgId(@"Software\Classes\ModernFlyouts.Preset", "ModernFlyouts Theme & Layout Preset", effectiveIcon, openCmd, false);
+                CreateProgId(@"Software\Classes\ModernFlyouts.Protocol", "URL:ModernFlyouts Protocol", effectiveIcon, openCmd, true);
+                CreateProgId(@"Software\Classes\modernflyouts", "URL:ModernFlyouts Protocol", effectiveIcon, openCmd, true);
+
+                using (var appK = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\ModernFlyouts.exe"))
+                {
+                    if (appK != null) appK.SetValue("FriendlyAppName", "ModernFlyouts");
+                }
+                using (var appIco = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\ModernFlyouts.exe\DefaultIcon"))
+                {
+                    if (appIco != null) appIco.SetValue("", effectiveIcon);
+                }
+                using (var sup = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\ModernFlyouts.exe\SupportedTypes"))
+                {
+                    if (sup != null) sup.SetValue(".mflyout", "");
+                }
+                using (var appCmd = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\ModernFlyouts.exe\shell\open\command"))
+                {
+                    if (appCmd != null) appCmd.SetValue("", openCmd);
+                }
+
+                SetupNative.SHChangeNotify(0x08000000, 0x0000, IntPtr.Zero, IntPtr.Zero);
+            }
+            catch { }
+        }
+
+        private static void CreateProgId(string subKey, string desc, string icon, string cmd, bool isProto)
+        {
+            using (var k = Registry.CurrentUser.CreateSubKey(subKey))
+            {
+                if (k == null) return;
+                k.SetValue("", desc);
+                if (isProto) k.SetValue("URL Protocol", "");
+            }
+            using (var ik = Registry.CurrentUser.CreateSubKey(subKey + @"\DefaultIcon"))
+            {
+                if (ik != null) ik.SetValue("", icon);
+            }
+            using (var ck = Registry.CurrentUser.CreateSubKey(subKey + @"\shell\open\command"))
+            {
+                if (ck != null) ck.SetValue("", cmd);
+            }
         }
 
         private static void ConfigureAutostart(bool enable, string appExePath)

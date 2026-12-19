@@ -1,6 +1,10 @@
 using System;
+using System.IO;
+using System.IO.Pipes;
 using System.Linq;
+using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using ModernFlyouts.Core;
 using ModernFlyouts.Modules;
@@ -10,7 +14,10 @@ namespace ModernFlyouts
 {
     public partial class App : Application
     {
+        private const string PipeName = "ModernFlyouts_IPC_Pipe_v1";
+
         private Mutex _singleInstanceMutex;
+        private bool _ipcRunning;
         private AudioModule _audioModule;
         private MediaModule _mediaModule;
         private BrightnessModule _brightnessModule;
@@ -28,19 +35,20 @@ namespace ModernFlyouts
             AppSettings.Load();
             LocalizationManager.ApplyLanguage(AppSettings.Current.Language);
 
+            string launchPayload = ExtractLaunchPayload(e.Args);
+
             bool createdNew;
             _singleInstanceMutex = new Mutex(true, @"Local\ModernFlyouts_FluentOSD_SingleInstance", out createdNew);
             if (!createdNew)
             {
-                MessageBox.Show(
-                    LocalizationManager.Get("AlreadyRunning"),
-                    "ModernFlyouts",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                // Forward command (.mflyout file, modernflyouts:// URL, or open settings) to running tray instance
+                string messageToSend = string.IsNullOrWhiteSpace(launchPayload) ? "OPEN_SETTINGS" : launchPayload;
+                TrySendIpcMessage(messageToSend);
                 Shutdown();
                 return;
             }
 
+            ShellRegistration.RegisterDefaultAppCapabilities(null, null);
             ThemeManager.Initialize();
 
             _audioModule = new AudioModule();
@@ -62,6 +70,7 @@ namespace ModernFlyouts
             _trayManager.ExitRequested += (s, args) => ExitApplication();
 
             WireModuleEvents();
+            StartIpcServer();
 
             if (AppSettings.Current.HideDefaultWindowsOSD)
             {
@@ -71,10 +80,145 @@ namespace ModernFlyouts
             bool startMinimized = e.Args != null && e.Args.Any(a =>
                 string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase));
 
-            if (!startMinimized)
+            if (!string.IsNullOrWhiteSpace(launchPayload))
+            {
+                HandleIncomingPayload(launchPayload);
+            }
+            else if (!startMinimized)
             {
                 ShowSettingsWindow();
                 _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted);
+            }
+        }
+
+        private static string ExtractLaunchPayload(string[] args)
+        {
+            if (args == null || args.Length == 0) return string.Empty;
+            foreach (string arg in args)
+            {
+                if (string.IsNullOrWhiteSpace(arg)) continue;
+                if (string.Equals(arg, "--minimized", StringComparison.OrdinalIgnoreCase)) continue;
+                return arg.Trim();
+            }
+            return string.Empty;
+        }
+
+        private static void TrySendIpcMessage(string payload)
+        {
+            try
+            {
+                using (var client = new NamedPipeClientStream(".", PipeName, PipeDirection.Out))
+                {
+                    client.Connect(800);
+                    byte[] bytes = Encoding.UTF8.GetBytes(payload);
+                    client.Write(bytes, 0, bytes.Length);
+                    client.Flush();
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private void StartIpcServer()
+        {
+            _ipcRunning = true;
+            var ipcTask = Task.Run(async () =>
+            {
+                while (_ipcRunning)
+                {
+                    bool hadError = false;
+                    try
+                    {
+                        using (var server = new NamedPipeServerStream(PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous))
+                        {
+                            await Task.Factory.FromAsync(server.BeginWaitForConnection, server.EndWaitForConnection, null).ConfigureAwait(false);
+                            if (!_ipcRunning) break;
+
+                            using (var ms = new MemoryStream())
+                            {
+                                byte[] buf = new byte[1024];
+                                int read;
+                                while ((read = server.Read(buf, 0, buf.Length)) > 0)
+                                {
+                                    ms.Write(buf, 0, read);
+                                }
+                                string msg = Encoding.UTF8.GetString(ms.ToArray()).Trim();
+                                if (!string.IsNullOrWhiteSpace(msg))
+                                {
+                                    var disp = Dispatcher.BeginInvoke(new Action(() => HandleIncomingPayload(msg)));
+                                }
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        hadError = true;
+                    }
+
+                    if (hadError && _ipcRunning)
+                    {
+                        await Task.Delay(300).ConfigureAwait(false);
+                    }
+                }
+            });
+        }
+
+        private void HandleIncomingPayload(string payload)
+        {
+            if (string.IsNullOrWhiteSpace(payload)) return;
+
+            if (string.Equals(payload, "OPEN_SETTINGS", StringComparison.OrdinalIgnoreCase))
+            {
+                ShowSettingsWindow();
+                return;
+            }
+
+            // Handle modernflyouts:// protocol links
+            if (payload.StartsWith("modernflyouts://", StringComparison.OrdinalIgnoreCase))
+            {
+                string action = payload.Substring("modernflyouts://".Length).Trim('/').ToLowerInvariant();
+                if (action == "show" || action == "audio" || action == "flyout")
+                {
+                    _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted);
+                }
+                else if (action == "brightness")
+                {
+                    _flyoutWindow.ShowBrightnessFlyout(_brightnessModule.CurrentBrightness);
+                }
+                else if (action == "pause")
+                {
+                    AppSettings.Current.FlyoutsPaused = true;
+                    AppSettings.Current.Save(notify: true);
+                }
+                else if (action == "resume")
+                {
+                    AppSettings.Current.FlyoutsPaused = false;
+                    AppSettings.Current.Save(notify: true);
+                    _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted);
+                }
+                else
+                {
+                    ShowSettingsWindow();
+                }
+                return;
+            }
+
+            // Handle .mflyout preset file open
+            string cleanPath = payload.Trim('"');
+            if (File.Exists(cleanPath) && cleanPath.EndsWith(".mflyout", StringComparison.OrdinalIgnoreCase))
+            {
+                if (AppSettings.ImportPreset(cleanPath))
+                {
+                    ShowSettingsWindow();
+                    _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted);
+                    MessageBox.Show(
+                        _settingsWindow,
+                        LocalizationManager.Get("PresetImportedOk"),
+                        "ModernFlyouts",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+                }
             }
         }
 
@@ -152,6 +296,7 @@ namespace ModernFlyouts
         {
             try
             {
+                _ipcRunning = false;
                 NativeMethods.SuppressLegacyNativeOsd(false);
                 ThemeManager.Shutdown();
 

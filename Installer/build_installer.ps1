@@ -7,7 +7,9 @@ $csc = "$fwDir\csc.exe"
 
 # 1. Generate Icon & Build ModernFlyouts.exe
 powershell -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "generate_icon.ps1")
+if ($LASTEXITCODE -ne 0) { throw "Icon generation failed" }
 powershell -ExecutionPolicy Bypass -File (Join-Path $projectRoot "build.ps1")
+if ($LASTEXITCODE -ne 0) { throw "ModernFlyouts build failed" }
 
 $iconFile = Join-Path $projectRoot "ModernFlyouts.ico"
 $manifestFile = Join-Path $projectRoot "app.manifest"

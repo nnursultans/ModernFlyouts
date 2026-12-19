@@ -764,6 +764,36 @@
                         </Grid>
                     </Border>
 
+                    <!-- Preset Export / Import (.mflyout) -->
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="PresetTitleText" Text="Configuration Presets (.mflyout)" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock x:Name="PresetDescText"
+                                           Text="Export or import theme, position, and module presets (registered in Windows Default Apps)"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                           Margin="0,2,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="BtnExportPreset"
+                                        Content="Export Preset..."
+                                        Style="{StaticResource FluentSecondaryButtonStyle}"
+                                        Margin="0,0,8,0"
+                                        Click="OnExportPresetClick" />
+                                <Button x:Name="BtnImportPreset"
+                                        Content="Import Preset..."
+                                        Style="{StaticResource FluentSecondaryButtonStyle}"
+                                        Click="OnImportPresetClick" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
                     <!-- Interactive Demo / Test Suite -->
                     <Border Style="{StaticResource SettingCardStyle}">
                         <StackPanel>

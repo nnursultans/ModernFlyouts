@@ -232,6 +232,11 @@ namespace ModernFlyouts.Core
                 { "BtnPreviewAir", "Airplane Mode" },
                 { "BtnPreviewCaps", "Caps Lock" },
                 { "BtnPreviewInsert", "Insert / Overtype" },
+                { "PresetTitle", "Configuration Presets (.mflyout)" },
+                { "PresetDesc", "Export or import theme, position, and module presets (registered in Windows Default Apps)" },
+                { "BtnExportPreset", "Export Preset..." },
+                { "BtnImportPreset", "Import Preset..." },
+                { "PresetImportedOk", "Preset (.mflyout) applied successfully!" },
 
                 // Tray Menu
                 { "TrayShow", "Show Audio & Media Flyout" },
@@ -376,6 +381,11 @@ namespace ModernFlyouts.Core
                 { "BtnPreviewAir", "Режим полёта" },
                 { "BtnPreviewCaps", "Caps Lock" },
                 { "BtnPreviewInsert", "Insert / Замена" },
+                { "PresetTitle", "Пресеты настроек (.mflyout)" },
+                { "PresetDesc", "Экспорт и импорт файлов тем и расположения (интеграция с «Приложения по умолчанию» Windows)" },
+                { "BtnExportPreset", "Экспорт пресета..." },
+                { "BtnImportPreset", "Импорт пресета..." },
+                { "PresetImportedOk", "Пресет (.mflyout) успешно применён!" },
 
                 { "TrayShow", "Показать панель звука и медиа" },
                 { "TraySettings", "Настройки..." },
@@ -519,6 +529,11 @@ namespace ModernFlyouts.Core
                 { "BtnPreviewAir", "Ұшақ режимі" },
                 { "BtnPreviewCaps", "Caps Lock" },
                 { "BtnPreviewInsert", "Insert / Ауыстыру" },
+                { "PresetTitle", "Баптау пресеттері (.mflyout)" },
+                { "PresetDesc", "Тақырып пен орналасу пресеттерін экспорттау және импорттау (Әдепкі қолданбалар)" },
+                { "BtnExportPreset", "Экспорттау..." },
+                { "BtnImportPreset", "Импорттау..." },
+                { "PresetImportedOk", "Пресет (.mflyout) сәтті қолданылды!" },
 
                 { "TrayShow", "Дыбыс және медиа панелін ашу" },
                 { "TraySettings", "Баптаулар..." },

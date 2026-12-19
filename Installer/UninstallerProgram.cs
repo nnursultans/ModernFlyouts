@@ -14,8 +14,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("ModernFlyouts Uninstaller")]
 [assembly: AssemblyDescription("ModernFlyouts Uninstaller")]
 [assembly: AssemblyProduct("ModernFlyouts")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace ModernFlyouts.Uninstaller
 {
@@ -23,6 +23,9 @@ namespace ModernFlyouts.Uninstaller
     {
         [DllImport("dwmapi.dll")]
         public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+        [DllImport("shell32.dll")]
+        public static extern void SHChangeNotify(int wEventId, int uFlags, IntPtr dwItem1, IntPtr dwItem2);
 
         [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
         public static extern IntPtr FindWindowEx(IntPtr hwndParent, IntPtr hwndChildAfter, string lpszClass, string lpszWindow);
@@ -358,6 +361,26 @@ namespace ModernFlyouts.Uninstaller
             try
             {
                 Registry.CurrentUser.DeleteSubKeyTree(UninstallRegPath, false);
+            }
+            catch { }
+
+            // Remove Default Apps & .mflyout / modernflyouts:// registrations
+            try
+            {
+                using (var ra = Registry.CurrentUser.OpenSubKey(@"Software\RegisteredApplications", true))
+                {
+                    if (ra != null && ra.GetValue("ModernFlyouts") != null)
+                    {
+                        ra.DeleteValue("ModernFlyouts", false);
+                    }
+                }
+                Registry.CurrentUser.DeleteSubKeyTree(@"Software\ModernFlyouts", false);
+                Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\.mflyout", false);
+                Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\ModernFlyouts.Preset", false);
+                Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\ModernFlyouts.Protocol", false);
+                Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\modernflyouts", false);
+                Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\Applications\ModernFlyouts.exe", false);
+                UninstallerNative.SHChangeNotify(0x08000000, 0x0000, IntPtr.Zero, IntPtr.Zero);
             }
             catch { }
 

@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using Microsoft.Win32;
 using ModernFlyouts.Core;
 using ModernFlyouts.Modules;
 
@@ -197,6 +198,10 @@ namespace ModernFlyouts.UI
                 PauseDescText.Text = LocalizationManager.Get("PauseDesc");
                 PreviewTitleText.Text = LocalizationManager.Get("PreviewTitle");
                 PreviewDescText.Text = LocalizationManager.Get("PreviewDesc");
+                PresetTitleText.Text = LocalizationManager.Get("PresetTitle");
+                PresetDescText.Text = LocalizationManager.Get("PresetDesc");
+                BtnExportPreset.Content = LocalizationManager.Get("BtnExportPreset");
+                BtnImportPreset.Content = LocalizationManager.Get("BtnImportPreset");
                 BtnPreviewAudio.Content = LocalizationManager.Get("BtnPreviewAudio");
                 BtnPreviewBright.Content = LocalizationManager.Get("BtnPreviewBright");
                 BtnPreviewAir.Content = LocalizationManager.Get("BtnPreviewAir");
@@ -458,6 +463,49 @@ namespace ModernFlyouts.UI
             AppSettings.Current.CustomTop = 24;
             AppSettings.Current.Save(notify: true);
             _flyout.ShowAudioAndMediaFlyout(_audio.CurrentVolumePercent, _audio.IsMuted);
+        }
+
+        private void OnExportPresetClick(object sender, RoutedEventArgs e)
+        {
+            var dlg = new SaveFileDialog
+            {
+                Title = LocalizationManager.Get("PresetTitle"),
+                Filter = "ModernFlyouts Preset (*.mflyout)|*.mflyout",
+                DefaultExt = ".mflyout",
+                FileName = "MyModernFlyouts.mflyout"
+            };
+            if (dlg.ShowDialog(this) == true)
+            {
+                try
+                {
+                    AppSettings.Current.ExportPreset(dlg.FileName);
+                }
+                catch { }
+            }
+        }
+
+        private void OnImportPresetClick(object sender, RoutedEventArgs e)
+        {
+            var dlg = new OpenFileDialog
+            {
+                Title = LocalizationManager.Get("PresetTitle"),
+                Filter = "ModernFlyouts Preset (*.mflyout)|*.mflyout",
+                DefaultExt = ".mflyout"
+            };
+            if (dlg.ShowDialog(this) == true)
+            {
+                if (AppSettings.ImportPreset(dlg.FileName))
+                {
+                    LoadValuesFromSettings();
+                    _flyout.ShowAudioAndMediaFlyout(_audio.CurrentVolumePercent, _audio.IsMuted);
+                    MessageBox.Show(
+                        this,
+                        LocalizationManager.Get("PresetImportedOk"),
+                        "ModernFlyouts",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+                }
+            }
         }
 
         // --- Interactive Demo / Preview Handlers ---

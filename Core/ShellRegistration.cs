@@ -1,0 +1,140 @@
+using System;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using Microsoft.Win32;
+
+namespace ModernFlyouts.Core
+{
+    public static class ShellRegistration
+    {
+        private const int SHCNE_ASSOCCHANGED = 0x08000000;
+        private const int SHCNF_IDLIST = 0x0000;
+
+        [DllImport("shell32.dll")]
+        private static extern void SHChangeNotify(int wEventId, int uFlags, IntPtr dwItem1, IntPtr dwItem2);
+
+        public static void RegisterDefaultAppCapabilities(string exePath, string iconPath)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(exePath))
+                {
+                    exePath = Assembly.GetExecutingAssembly().Location;
+                }
+                if (string.IsNullOrWhiteSpace(iconPath) || !File.Exists(iconPath))
+                {
+                    string candidateIco = Path.Combine(Path.GetDirectoryName(exePath) ?? string.Empty, "ModernFlyouts.ico");
+                    iconPath = File.Exists(candidateIco) ? candidateIco : (exePath + ",0");
+                }
+
+                string openCommand = "\"" + exePath + "\" \"%1\"";
+
+                // 1. Capabilities key for Windows Settings -> Apps -> Default apps
+                using (var capKey = Registry.CurrentUser.CreateSubKey(@"Software\ModernFlyouts\Capabilities"))
+                {
+                    if (capKey != null)
+                    {
+                        capKey.SetValue("ApplicationName", "ModernFlyouts");
+                        capKey.SetValue("ApplicationDescription", "Modern Fluent Design System Flyouts (OSD) for Windows");
+                        capKey.SetValue("ApplicationIcon", iconPath);
+                    }
+                }
+
+                using (var fileAssoc = Registry.CurrentUser.CreateSubKey(@"Software\ModernFlyouts\Capabilities\FileAssociations"))
+                {
+                    if (fileAssoc != null)
+                    {
+                        fileAssoc.SetValue(".mflyout", "ModernFlyouts.Preset");
+                    }
+                }
+
+                using (var urlAssoc = Registry.CurrentUser.CreateSubKey(@"Software\ModernFlyouts\Capabilities\URLAssociations"))
+                {
+                    if (urlAssoc != null)
+                    {
+                        urlAssoc.SetValue("modernflyouts", "ModernFlyouts.Protocol");
+                    }
+                }
+
+                // 2. Register under HKCU\Software\RegisteredApplications
+                using (var regApps = Registry.CurrentUser.CreateSubKey(@"Software\RegisteredApplications"))
+                {
+                    if (regApps != null)
+                    {
+                        regApps.SetValue("ModernFlyouts", @"Software\ModernFlyouts\Capabilities");
+                    }
+                }
+
+                // 3. ProgID for .mflyout preset files
+                using (var extKey = Registry.CurrentUser.CreateSubKey(@"Software\Classes\.mflyout"))
+                {
+                    if (extKey != null)
+                    {
+                        extKey.SetValue("", "ModernFlyouts.Preset");
+                    }
+                }
+                using (var owp = Registry.CurrentUser.CreateSubKey(@"Software\Classes\.mflyout\OpenWithProgids"))
+                {
+                    if (owp != null)
+                    {
+                        owp.SetValue("ModernFlyouts.Preset", "");
+                    }
+                }
+
+                RegisterProgId(@"Software\Classes\ModernFlyouts.Preset", "ModernFlyouts Theme & Layout Preset", iconPath, openCommand, isProtocol: false);
+
+                // 4. ProgID & direct handler for modernflyouts:// URL protocol
+                RegisterProgId(@"Software\Classes\ModernFlyouts.Protocol", "URL:ModernFlyouts Protocol", iconPath, openCommand, isProtocol: true);
+                RegisterProgId(@"Software\Classes\modernflyouts", "URL:ModernFlyouts Protocol", iconPath, openCommand, isProtocol: true);
+
+                // 5. Applications\ModernFlyouts.exe entry
+                using (var appKey = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\ModernFlyouts.exe"))
+                {
+                    if (appKey != null)
+                    {
+                        appKey.SetValue("FriendlyAppName", "ModernFlyouts");
+                    }
+                }
+                using (var appIcon = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\ModernFlyouts.exe\DefaultIcon"))
+                {
+                    if (appIcon != null) appIcon.SetValue("", iconPath);
+                }
+                using (var sup = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\ModernFlyouts.exe\SupportedTypes"))
+                {
+                    if (sup != null) sup.SetValue(".mflyout", "");
+                }
+                using (var appCmd = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\ModernFlyouts.exe\shell\open\command"))
+                {
+                    if (appCmd != null) appCmd.SetValue("", openCommand);
+                }
+
+                SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, IntPtr.Zero, IntPtr.Zero);
+            }
+            catch
+            {
+            }
+        }
+
+        private static void RegisterProgId(string subKeyPath, string description, string iconPath, string openCommand, bool isProtocol)
+        {
+            using (var key = Registry.CurrentUser.CreateSubKey(subKeyPath))
+            {
+                if (key == null) return;
+                key.SetValue("", description);
+                if (isProtocol)
+                {
+                    key.SetValue("URL Protocol", "");
+                }
+            }
+            using (var iconKey = Registry.CurrentUser.CreateSubKey(subKeyPath + @"\DefaultIcon"))
+            {
+                if (iconKey != null) iconKey.SetValue("", iconPath);
+            }
+            using (var cmdKey = Registry.CurrentUser.CreateSubKey(subKeyPath + @"\shell\open\command"))
+            {
+                if (cmdKey != null) cmdKey.SetValue("", openCommand);
+            }
+        }
+    }
+}
