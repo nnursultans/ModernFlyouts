@@ -25,12 +25,15 @@ namespace ModernFlyouts
         {
             base.OnStartup(e);
 
+            AppSettings.Load();
+            LocalizationManager.ApplyLanguage(AppSettings.Current.Language);
+
             bool createdNew;
             _singleInstanceMutex = new Mutex(true, @"Local\ModernFlyouts_FluentOSD_SingleInstance", out createdNew);
             if (!createdNew)
             {
                 MessageBox.Show(
-                    "ModernFlyouts is already running in the system tray (near the clock).",
+                    LocalizationManager.Get("AlreadyRunning"),
                     "ModernFlyouts",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
@@ -38,7 +41,6 @@ namespace ModernFlyouts
                 return;
             }
 
-            AppSettings.Load();
             ThemeManager.Initialize();
 
             _audioModule = new AudioModule();
@@ -123,6 +125,12 @@ namespace ModernFlyouts
                 await _mediaModule.RefreshSnapshotAsync();
                 bool includeVolume = AppSettings.Current.ShowVolumeOnMediaKeys;
                 _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted, includeVolume);
+            };
+
+            _lockKeysModule.QuickSummonTriggered += async (s, args) =>
+            {
+                await _mediaModule.RefreshSnapshotAsync();
+                _audioModule.RefreshAndNotify(triggerFlyout: true);
             };
         }
 

@@ -59,6 +59,88 @@ namespace ModernFlyouts.Core
             return true;
         }
 
+        private static Color DetectWindowsAccentColor(bool isDark)
+        {
+            try
+            {
+                using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\DWM"))
+                {
+                    if (key != null)
+                    {
+                        object raw = key.GetValue("AccentColor");
+                        if (raw is int)
+                        {
+                            uint abgr = unchecked((uint)(int)raw);
+                            byte r = (byte)(abgr & 0xFF);
+                            byte g = (byte)((abgr >> 8) & 0xFF);
+                            byte b = (byte)((abgr >> 16) & 0xFF);
+                            return AdjustAccentForContrast(Color.FromRgb(r, g, b), isDark);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return isDark ? Color.FromRgb(96, 205, 255) : Color.FromRgb(0, 103, 192);
+        }
+
+        private static Color AdjustAccentForContrast(Color c, bool isDark)
+        {
+            double lum = (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255.0;
+            if (isDark && lum < 0.45)
+            {
+                // Lighten dark accent so it pops cleanly on dark Fluent surfaces
+                double boost = 0.42;
+                return Color.FromRgb(
+                    (byte)Math.Min(255, (int)(c.R + (255 - c.R) * boost)),
+                    (byte)Math.Min(255, (int)(c.G + (255 - c.G) * boost)),
+                    (byte)Math.Min(255, (int)(c.B + (255 - c.B) * boost)));
+            }
+            if (!isDark && lum > 0.68)
+            {
+                // Deepen bright accent so it remains readable on light Fluent surfaces
+                double factor = 0.68;
+                return Color.FromRgb(
+                    (byte)(c.R * factor),
+                    (byte)(c.G * factor),
+                    (byte)(c.B * factor));
+            }
+            return c;
+        }
+
+        private static Color ResolveAccentColor(string mode, bool isDark)
+        {
+            if (string.Equals(mode, "Blue", StringComparison.OrdinalIgnoreCase))
+                return isDark ? Color.FromRgb(96, 205, 255) : Color.FromRgb(0, 103, 192);
+            if (string.Equals(mode, "Emerald", StringComparison.OrdinalIgnoreCase))
+                return isDark ? Color.FromRgb(52, 211, 153) : Color.FromRgb(5, 150, 105);
+            if (string.Equals(mode, "Violet", StringComparison.OrdinalIgnoreCase))
+                return isDark ? Color.FromRgb(167, 139, 250) : Color.FromRgb(109, 40, 217);
+            if (string.Equals(mode, "Rose", StringComparison.OrdinalIgnoreCase))
+                return isDark ? Color.FromRgb(251, 113, 133) : Color.FromRgb(225, 29, 72);
+            if (string.Equals(mode, "Amber", StringComparison.OrdinalIgnoreCase))
+                return isDark ? Color.FromRgb(251, 191, 36) : Color.FromRgb(217, 119, 6);
+            if (string.Equals(mode, "Teal", StringComparison.OrdinalIgnoreCase))
+                return isDark ? Color.FromRgb(45, 212, 191) : Color.FromRgb(13, 148, 136);
+
+            return DetectWindowsAccentColor(isDark);
+        }
+
+        private static Color ComputeOnAccentColor(Color accent)
+        {
+            double lum = (0.299 * accent.R + 0.587 * accent.G + 0.114 * accent.B) / 255.0;
+            return lum > 0.58 ? Color.FromRgb(14, 20, 28) : Color.FromRgb(255, 255, 255);
+        }
+
+        private static Color Lighten(Color c, double amount)
+        {
+            return Color.FromRgb(
+                (byte)Math.Min(255, (int)(c.R + (255 - c.R) * amount)),
+                (byte)Math.Min(255, (int)(c.G + (255 - c.G) * amount)),
+                (byte)Math.Min(255, (int)(c.B + (255 - c.B) * amount)));
+        }
+
         public static void ApplyCurrentTheme()
         {
             if (Application.Current == null) return;
@@ -77,7 +159,16 @@ namespace ModernFlyouts.Core
             double opacity = settings.UseAcrylicBlur ? settings.FlyoutOpacity : 1.0;
             byte alpha = (byte)Math.Max(60, Math.Min(255, (int)Math.Round(opacity * 255.0)));
 
+            Color accent = ResolveAccentColor(settings.AccentColorMode, isDark);
+            Color accentHover = Lighten(accent, 0.16);
+            Color onAccent = ComputeOnAccentColor(accent);
+
             var res = Application.Current.Resources;
+
+            res["AccentBrush"] = CreateBrush(accent);
+            res["AccentHoverBrush"] = CreateBrush(accentHover);
+            res["OnAccentBrush"] = CreateBrush(onAccent);
+            res["AccentSubtleBrush"] = CreateBrush(Color.FromArgb(40, accent.R, accent.G, accent.B));
 
             if (isDark)
             {
@@ -90,34 +181,34 @@ namespace ModernFlyouts.Core
                 res["MutedTextBrush"] = CreateBrush(Color.FromRgb(130, 138, 150));
                 res["SubtleHoverBrush"] = CreateBrush(Color.FromArgb(32, 255, 255, 255));
                 res["SubtlePressedBrush"] = CreateBrush(Color.FromArgb(18, 255, 255, 255));
-                res["AccentBrush"] = CreateBrush(Color.FromRgb(96, 205, 255));
-                res["AccentHoverBrush"] = CreateBrush(Color.FromRgb(124, 215, 255));
-                res["OnAccentBrush"] = CreateBrush(Color.FromRgb(12, 20, 28));
                 res["SliderTrackBrush"] = CreateBrush(Color.FromArgb(75, 255, 255, 255));
+                res["SliderThumbBgBrush"] = CreateBrush(Color.FromRgb(43, 46, 54));
                 res["SettingsBgBrush"] = CreateBrush(Color.FromRgb(24, 25, 28));
                 res["SettingsSidebarBrush"] = CreateBrush(Color.FromRgb(31, 33, 38));
                 res["SettingsCardBrush"] = CreateBrush(Color.FromRgb(39, 42, 48));
                 res["SettingsCardBorderBrush"] = CreateBrush(Color.FromArgb(30, 255, 255, 255));
+                res["ComboBoxBgBrush"] = CreateBrush(Color.FromRgb(48, 52, 60));
+                res["ComboBoxPopupBrush"] = CreateBrush(Color.FromRgb(36, 39, 46));
             }
             else
             {
                 res["FlyoutSurfaceBrush"] = CreateBrush(Color.FromArgb(alpha, 245, 247, 250));
                 res["FlyoutBorderBrush"] = CreateBrush(Color.FromArgb(45, 0, 0, 0));
-                res["CardSurfaceBrush"] = CreateBrush(Color.FromArgb(170, 255, 255, 255));
+                res["CardSurfaceBrush"] = CreateBrush(Color.FromArgb(175, 255, 255, 255));
                 res["CardBorderBrush"] = CreateBrush(Color.FromArgb(22, 0, 0, 0));
                 res["PrimaryTextBrush"] = CreateBrush(Color.FromRgb(24, 26, 31));
                 res["SecondaryTextBrush"] = CreateBrush(Color.FromRgb(92, 99, 112));
                 res["MutedTextBrush"] = CreateBrush(Color.FromRgb(132, 140, 152));
                 res["SubtleHoverBrush"] = CreateBrush(Color.FromArgb(18, 0, 0, 0));
                 res["SubtlePressedBrush"] = CreateBrush(Color.FromArgb(30, 0, 0, 0));
-                res["AccentBrush"] = CreateBrush(Color.FromRgb(0, 103, 192));
-                res["AccentHoverBrush"] = CreateBrush(Color.FromRgb(20, 118, 208));
-                res["OnAccentBrush"] = CreateBrush(Color.FromRgb(255, 255, 255));
                 res["SliderTrackBrush"] = CreateBrush(Color.FromArgb(55, 0, 0, 0));
+                res["SliderThumbBgBrush"] = CreateBrush(Color.FromRgb(255, 255, 255));
                 res["SettingsBgBrush"] = CreateBrush(Color.FromRgb(243, 244, 246));
                 res["SettingsSidebarBrush"] = CreateBrush(Color.FromRgb(234, 237, 241));
                 res["SettingsCardBrush"] = CreateBrush(Color.FromRgb(255, 255, 255));
                 res["SettingsCardBorderBrush"] = CreateBrush(Color.FromArgb(22, 0, 0, 0));
+                res["ComboBoxBgBrush"] = CreateBrush(Color.FromRgb(250, 251, 253));
+                res["ComboBoxPopupBrush"] = CreateBrush(Color.FromRgb(255, 255, 255));
             }
 
             var handler = ThemeUpdated;

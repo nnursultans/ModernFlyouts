@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
@@ -16,8 +18,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("ModernFlyouts Setup Wizard (Fluent Design OSD)")]
 [assembly: AssemblyProduct("ModernFlyouts Installer")]
 [assembly: AssemblyCompany("ModernFlyouts Custom")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace ModernFlyouts.Setup
 {
@@ -25,6 +27,63 @@ namespace ModernFlyouts.Setup
     {
         [DllImport("dwmapi.dll")]
         public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+    }
+
+    internal static class SetupLocale
+    {
+        public static string CurrentLang = DetectInitialLang();
+
+        private static string DetectInitialLang()
+        {
+            string iso = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLowerInvariant();
+            if (iso == "ru" || iso == "kk") return iso;
+            return "en";
+        }
+
+        private static readonly Dictionary<string, string[]> Table = new Dictionary<string, string[]>
+        {
+            // key -> [en, ru, kk]
+            { "WinTitle", new[] { "ModernFlyouts 1.1.0 Setup", "Установка ModernFlyouts 1.1.0", "ModernFlyouts 1.1.0 орнату" } },
+            { "BannerTitle", new[] { "ModernFlyouts Setup Wizard", "Мастер установки ModernFlyouts", "ModernFlyouts орнату шебері" } },
+            { "Step1", new[] { "Step 1 of 4 — Welcome", "Шаг 1 из 4 — Добро пожаловать", "1/4 қадам — Қош келдіңіз" } },
+            { "Step2", new[] { "Step 2 of 4 — Destination & Shortcuts", "Шаг 2 из 4 — Папка установки и ярлыки", "2/4 қадам — Орнату қалтасы және таңбашалар" } },
+            { "Step3", new[] { "Step 3 of 4 — Installing", "Шаг 3 из 4 — Установка программы", "3/4 қадам — Орнатылуда" } },
+            { "Step4", new[] { "Step 4 of 4 — Completed", "Шаг 4 из 4 — Установка завершена", "4/4 қадам — Орнату аяқталды" } },
+            { "WelcomeTitle", new[] { "Welcome to ModernFlyouts 1.1.0 Setup", "Добро пожаловать в установщик ModernFlyouts 1.1.0", "ModernFlyouts 1.1.0 орнатушысына қош келдіңіз" } },
+            { "WelcomeDesc", new[] { "Replaces legacy Windows hardware indicators with Fluent Design OSD flyouts featuring DWM Acrylic blur, 9 languages, multi-session SMTC media controls, and multi-monitor support.", "Заменяет стандартные системные индикаторы Windows на панели Fluent Design с размытием Acrylic, 9 языками, управлением несколькими плеерами SMTC и поддержкой нескольких мониторов.", "Windows стандартты индикаторларын Acrylic бұлыңғырлығы, 9 тіл, SMTC медиа ойнатқышы және бірнеше монитор қолдауы бар Fluent Design панельдеріне ауыстырады." } },
+            { "Bullet1", new[] { "Audio & Media (SMTC): device name, artwork, interactive seekbar & session switcher", "Звук и медиа (SMTC): имя устройства, обложка, перемотка и выбор плеера", "Дыбыс және медиа (SMTC): құрылғы атауы, мұқаба, айналдыру және ойнатқыш ауыстыру" } },
+            { "Bullet2", new[] { "Display Brightness, Airplane Mode, and Caps / Num / Scroll Lock / Insert indicators", "Яркость экрана, режим «В самолёте» и индикаторы Caps / Num / Scroll / Insert", "Экран жарықтығы, Ұшақ режимі және Caps / Num / Scroll / Insert индикаторлары" } },
+            { "Bullet3", new[] { "9 built-in UI languages, Windows Accent sync, Flyout scale & multi-monitor placement", "9 языков интерфейса, синхронизация акцента Windows, масштаб и выбор монитора", "9 интерфейс тілі, Windows акцент түсі, масштаб және монитор таңдау" } },
+            { "Bullet4", new[] { "Non-activating overlay (never steals game focus) + Quick Summon (Ctrl + Alt + F)", "Работа без перехвата фокуса в играх + быстрый вызов по Ctrl + Alt + F", "Ойындарда фокусты алмайтын режим + жылдам шақыру (Ctrl + Alt + F)" } },
+            { "ExistingFmt", new[] { "Existing installation detected ({0}). Setup will upgrade the installed files.", "Обнаружена установленная версия ({0}). Мастер обновит файлы программы.", "Орнатылған нұсқа табылды ({0}). Бағдарлама файлдары жаңартылады." } },
+            { "DestTitle", new[] { "Destination Folder", "Папка установки", "Орнату қалтасы" } },
+            { "Browse", new[] { "Browse...", "Обзор...", "Шолу..." } },
+            { "SpaceFmt", new[] { "Space required: ~0.5 MB   |   Space available: {0}", "Требуется на диске: ~0.5 МБ   |   Доступно: {0}", "Қажетті орын: ~0.5 МБ   |   Қолжетімді: {0}" } },
+            { "OptsTitle", new[] { "Additional Options", "Дополнительные параметры", "Қосымша параметрлер" } },
+            { "OptDesktop", new[] { "Create a Desktop shortcut", "Создать ярлык на Рабочем столе", "Жұмыс үстелінде таңбаша жасау" } },
+            { "OptStart", new[] { "Create Start Menu shortcuts", "Добавить ярлыки в меню «Пуск»", "«Іске қосу» мәзіріне таңбаша қосу" } },
+            { "OptStartup", new[] { "Launch ModernFlyouts automatically at Windows startup", "Запускать ModernFlyouts автоматически при входе в Windows", "Windows қосылғанда автоматты іске қосу" } },
+            { "InstallingHeader", new[] { "Installing application files and configuring shortcuts...", "Выполняется установка файлов и настройка ярлыков...", "Файлдар орнатылып, таңбашалар бапталуда..." } },
+            { "FinishTitle", new[] { "ModernFlyouts 1.1.0 has been installed!", "ModernFlyouts 1.1.0 успешно установлен!", "ModernFlyouts 1.1.0 сәтті орнатылды!" } },
+            { "FinishSub", new[] { "The application is registered in Windows and ready to use.", "Программа зарегистрирована в системе и готова к работе.", "Бағдарлама жүйеде тіркелді және жұмысқа дайын." } },
+            { "FinishLoc", new[] { "Installed location:", "Установлено в каталог:", "Орнатылған мекенжайы:" } },
+            { "FinishUninstHint", new[] { "You can uninstall ModernFlyouts anytime from Windows Settings → Apps → Installed apps or via the Start Menu.", "Удалить программу можно в любой момент через «Параметры Windows → Приложения → Установленные приложения» или из меню «Пуск».", "Бағдарламаны кез келген уақытта Windows баптауларынан немесе «Іске қосу» мәзірінен жоюға болады." } },
+            { "LaunchNow", new[] { "Launch ModernFlyouts now", "Запустить ModernFlyouts сейчас", "ModernFlyouts бағдарламасын қазір іске қосу" } },
+            { "Cancel", new[] { "Cancel", "Отмена", "Болдырмау" } },
+            { "Back", new[] { "← Back", "← Назад", "← Артқа" } },
+            { "Next", new[] { "Next →", "Далее →", "Келесі →" } },
+            { "Install", new[] { "Install", "Установить", "Орнату" } },
+            { "Finish", new[] { "Finish", "Готово", "Дайын" } }
+        };
+
+        public static string Get(string key)
+        {
+            string[] arr;
+            if (!Table.TryGetValue(key, out arr)) return key;
+            if (CurrentLang == "ru") return arr[1];
+            if (CurrentLang == "kk") return arr[2];
+            return arr[0];
+        }
     }
 
     internal sealed class InstallOptions
@@ -37,7 +96,7 @@ namespace ModernFlyouts.Setup
 
     internal static class InstallerEngine
     {
-        public const string AppVersion = "1.0.0";
+        public const string AppVersion = "1.1.0";
         public const string UninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ModernFlyouts";
         public const string RunRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -80,7 +139,7 @@ namespace ModernFlyouts.Setup
             string uninstallExePath = Path.Combine(opts.InstallDir, "Uninstall.exe");
             string iconPath = Path.Combine(opts.InstallDir, "ModernFlyouts.ico");
 
-            Report(progressCallback, 45, "Extracting ModernFlyouts.exe...");
+            Report(progressCallback, 45, "Extracting ModernFlyouts.exe (v" + AppVersion + ")...");
             ExtractCompressedResource("Payload.ModernFlyouts.exe.gz", appExePath);
 
             Report(progressCallback, 65, "Extracting icon resources and Uninstall.exe...");
@@ -221,7 +280,7 @@ namespace ModernFlyouts.Setup
                     long totalBytes = 0;
                     if (File.Exists(appExePath)) totalBytes += new FileInfo(appExePath).Length;
                     if (File.Exists(uninstallExePath)) totalBytes += new FileInfo(uninstallExePath).Length;
-                    int sizeKb = Math.Max(120, (int)(totalBytes / 1024));
+                    int sizeKb = Math.Max(150, (int)(totalBytes / 1024));
 
                     key.SetValue("DisplayName", "ModernFlyouts");
                     key.SetValue("DisplayVersion", AppVersion);
@@ -272,27 +331,47 @@ namespace ModernFlyouts.Setup
         private readonly SolidColorBrush _onAccentBrush = new SolidColorBrush(Color.FromRgb(12, 20, 28));
         private readonly SolidColorBrush _successBrush = new SolidColorBrush(Color.FromRgb(74, 222, 128));
 
-        private int _currentStep = 0; // 0: Welcome, 1: Options, 2: Progress, 3: Finish
+        private int _currentStep = 0;
         private bool _isInstalling;
+        private bool _existingDetected;
+        private string _detectedDir = string.Empty;
 
+        private TextBlock _bannerTitleText;
         private TextBlock _stepSubtitleText;
+        private ComboBox _langPicker;
         private Grid _pagesHost;
         private FrameworkElement _pageWelcome;
         private FrameworkElement _pageOptions;
         private FrameworkElement _pageProgress;
         private FrameworkElement _pageFinish;
 
+        private TextBlock _welcomeTitleText;
+        private TextBlock _welcomeDescText;
+        private TextBlock _bullet1Text;
+        private TextBlock _bullet2Text;
+        private TextBlock _bullet3Text;
+        private TextBlock _bullet4Text;
+        private TextBlock _existingNoteText;
+
+        private TextBlock _destTitleText;
         private TextBox _pathTextBox;
+        private Button _browseBtn;
         private TextBlock _diskSpaceText;
+        private TextBlock _optsTitleText;
         private CheckBox _desktopShortcutCheck;
         private CheckBox _startMenuCheck;
         private CheckBox _autostartCheck;
 
+        private TextBlock _installingHeaderText;
         private ProgressBar _installProgressBar;
         private TextBlock _progressPercentText;
         private ListBox _installLogList;
 
+        private TextBlock _finishTitleText;
+        private TextBlock _finishSubText;
+        private TextBlock _finishLocTitleText;
         private TextBlock _finishPathLabel;
+        private TextBlock _finishUninstHintText;
         private CheckBox _launchNowCheck;
 
         private Button _backBtn;
@@ -301,9 +380,10 @@ namespace ModernFlyouts.Setup
 
         public SetupWizardWindow()
         {
-            Title = "ModernFlyouts " + InstallerEngine.AppVersion + " Setup";
-            Width = 630;
-            Height = 475;
+            _detectedDir = InstallerEngine.GetDefaultInstallDir(out _existingDetected);
+
+            Width = 650;
+            Height = 495;
             ResizeMode = ResizeMode.CanMinimize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Background = _bgBrush;
@@ -323,6 +403,7 @@ namespace ModernFlyouts.Setup
             };
 
             BuildLayout();
+            ApplyLocale();
             ShowStep(0);
         }
 
@@ -333,14 +414,18 @@ namespace ModernFlyouts.Setup
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-            // Top Banner
+            // Top Banner with Language Switcher
             var banner = new Border
             {
                 Background = _headerBrush,
                 BorderBrush = _borderBrush,
                 BorderThickness = new Thickness(0, 0, 0, 1),
-                Padding = new Thickness(26, 18, 26, 18)
+                Padding = new Thickness(26, 16, 26, 16)
             };
+
+            var bannerGrid = new Grid();
+            bannerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            bannerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var bannerRow = new StackPanel { Orientation = Orientation.Horizontal };
             var logoBorder = new Border
@@ -353,25 +438,57 @@ namespace ModernFlyouts.Setup
             };
 
             var bannerTitles = new StackPanel { Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            bannerTitles.Children.Add(new TextBlock
+            _bannerTitleText = new TextBlock
             {
-                Text = "ModernFlyouts Setup Wizard",
-                FontSize = 17.5,
+                FontSize = 17,
                 FontWeight = FontWeights.Bold,
                 Foreground = _textPrimary
-            });
+            };
             _stepSubtitleText = new TextBlock
             {
-                Text = "Step 1 of 4 — Welcome",
                 FontSize = 12.5,
                 Foreground = _textSecondary,
                 Margin = new Thickness(0, 2, 0, 0)
             };
+            bannerTitles.Children.Add(_bannerTitleText);
             bannerTitles.Children.Add(_stepSubtitleText);
 
             bannerRow.Children.Add(logoBorder);
             bannerRow.Children.Add(bannerTitles);
-            banner.Child = bannerRow;
+            Grid.SetColumn(bannerRow, 0);
+
+            _langPicker = new ComboBox
+            {
+                Width = 112,
+                Height = 28,
+                VerticalAlignment = VerticalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center
+            };
+            _langPicker.Items.Add(new ComboBoxItem { Tag = "en", Content = "English" });
+            _langPicker.Items.Add(new ComboBoxItem { Tag = "ru", Content = "Русский" });
+            _langPicker.Items.Add(new ComboBoxItem { Tag = "kk", Content = "Қазақша" });
+            foreach (ComboBoxItem ci in _langPicker.Items)
+            {
+                if (string.Equals(ci.Tag as string, SetupLocale.CurrentLang, StringComparison.OrdinalIgnoreCase))
+                {
+                    _langPicker.SelectedItem = ci;
+                    break;
+                }
+            }
+            _langPicker.SelectionChanged += (s, e) =>
+            {
+                var item = _langPicker.SelectedItem as ComboBoxItem;
+                if (item != null && item.Tag is string)
+                {
+                    SetupLocale.CurrentLang = (string)item.Tag;
+                    ApplyLocale();
+                }
+            };
+            Grid.SetColumn(_langPicker, 1);
+
+            bannerGrid.Children.Add(bannerRow);
+            bannerGrid.Children.Add(_langPicker);
+            banner.Child = bannerGrid;
             Grid.SetRow(banner, 0);
             root.Children.Add(banner);
 
@@ -389,7 +506,7 @@ namespace ModernFlyouts.Setup
             Grid.SetRow(_pagesHost, 1);
             root.Children.Add(_pagesHost);
 
-            // Bottom Action Bar
+            // Footer
             var footer = new Border
             {
                 Background = _headerBrush,
@@ -399,7 +516,7 @@ namespace ModernFlyouts.Setup
             };
 
             var footerGrid = new Grid();
-            _cancelBtn = CreateSecondaryButton("Cancel", 100);
+            _cancelBtn = CreateSecondaryButton("Cancel", 105);
             _cancelBtn.HorizontalAlignment = HorizontalAlignment.Left;
             _cancelBtn.Click += (s, e) => Close();
 
@@ -421,6 +538,41 @@ namespace ModernFlyouts.Setup
             root.Children.Add(footer);
 
             Content = root;
+        }
+
+        private void ApplyLocale()
+        {
+            Title = SetupLocale.Get("WinTitle");
+            _bannerTitleText.Text = SetupLocale.Get("BannerTitle");
+            _welcomeTitleText.Text = SetupLocale.Get("WelcomeTitle");
+            _welcomeDescText.Text = SetupLocale.Get("WelcomeDesc");
+            _bullet1Text.Text = SetupLocale.Get("Bullet1");
+            _bullet2Text.Text = SetupLocale.Get("Bullet2");
+            _bullet3Text.Text = SetupLocale.Get("Bullet3");
+            _bullet4Text.Text = SetupLocale.Get("Bullet4");
+            if (_existingNoteText != null)
+            {
+                _existingNoteText.Text = string.Format(SetupLocale.Get("ExistingFmt"), _detectedDir);
+            }
+
+            _destTitleText.Text = SetupLocale.Get("DestTitle");
+            _browseBtn.Content = SetupLocale.Get("Browse");
+            _optsTitleText.Text = SetupLocale.Get("OptsTitle");
+            _desktopShortcutCheck.Content = SetupLocale.Get("OptDesktop");
+            _startMenuCheck.Content = SetupLocale.Get("OptStart");
+            _autostartCheck.Content = SetupLocale.Get("OptStartup");
+
+            _installingHeaderText.Text = SetupLocale.Get("InstallingHeader");
+            _finishTitleText.Text = SetupLocale.Get("FinishTitle");
+            _finishSubText.Text = SetupLocale.Get("FinishSub");
+            _finishLocTitleText.Text = SetupLocale.Get("FinishLoc");
+            _finishUninstHintText.Text = SetupLocale.Get("FinishUninstHint");
+            _launchNowCheck.Content = SetupLocale.Get("LaunchNow");
+
+            _cancelBtn.Content = SetupLocale.Get("Cancel");
+            _backBtn.Content = SetupLocale.Get("Back");
+            RefreshDiskSpaceInfo();
+            UpdateStepLabels();
         }
 
         private UIElement LoadEmbeddedLogoOrGlyph()
@@ -467,38 +619,41 @@ namespace ModernFlyouts.Setup
 
         private FrameworkElement CreateWelcomePage()
         {
-            bool existing;
-            string defaultDir = InstallerEngine.GetDefaultInstallDir(out existing);
-
             var stack = new StackPanel();
-            stack.Children.Add(new TextBlock
+            _welcomeTitleText = new TextBlock
             {
-                Text = "Welcome to ModernFlyouts " + InstallerEngine.AppVersion + " Setup",
                 FontSize = 16.5,
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 0, 8)
-            });
+            };
+            stack.Children.Add(_welcomeTitleText);
 
-            stack.Children.Add(new TextBlock
+            _welcomeDescText = new TextBlock
             {
-                Text = "Replaces legacy Windows system hardware indicators with sleek Fluent Design OSD flyouts featuring DWM Acrylic blur and rich media transport controls.",
-                FontSize = 13,
+                FontSize = 12.8,
                 Foreground = _textSecondary,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 14)
-            });
+            };
+            stack.Children.Add(_welcomeDescText);
 
             var featuresCard = CreateCard();
             var featStack = new StackPanel();
-            featStack.Children.Add(CreateBulletRow("\uE995", "Audio & Media (SMTC): volume slider, album artwork, and playback controls"));
-            featStack.Children.Add(CreateBulletRow("\uE706", "Display Brightness slider and wireless Airplane Mode notifications"));
-            featStack.Children.Add(CreateBulletRow("\uE765", "Keyboard indicators for Caps Lock, Num Lock, Scroll Lock, and Insert"));
-            featStack.Children.Add(CreateBulletRow("\uE790", "Free drag-and-drop placement, Acrylic blur, Dark/Light themes, and System Tray"));
+            featStack.Children.Add(CreateBulletRow("\uE995", out _bullet1Text));
+            featStack.Children.Add(CreateBulletRow("\uE706", out _bullet2Text));
+            featStack.Children.Add(CreateBulletRow("\uE774", out _bullet3Text));
+            featStack.Children.Add(CreateBulletRow("\uE790", out _bullet4Text));
             featuresCard.Child = featStack;
             stack.Children.Add(featuresCard);
 
-            if (existing)
+            if (_existingDetected)
             {
+                _existingNoteText = new TextBlock
+                {
+                    FontSize = 12,
+                    Foreground = _accentBrush,
+                    TextWrapping = TextWrapping.Wrap
+                };
                 var updateNote = new Border
                 {
                     Background = new SolidColorBrush(Color.FromArgb(30, 96, 205, 255)),
@@ -507,13 +662,7 @@ namespace ModernFlyouts.Setup
                     CornerRadius = new CornerRadius(7),
                     Padding = new Thickness(12, 8, 12, 8),
                     Margin = new Thickness(0, 8, 0, 0),
-                    Child = new TextBlock
-                    {
-                        Text = "Existing installation detected (" + defaultDir + "). Setup will update the installed files.",
-                        FontSize = 12,
-                        Foreground = _accentBrush,
-                        TextWrapping = TextWrapping.Wrap
-                    }
+                    Child = _existingNoteText
                 };
                 stack.Children.Add(updateNote);
             }
@@ -521,7 +670,7 @@ namespace ModernFlyouts.Setup
             return stack;
         }
 
-        private UIElement CreateBulletRow(string glyph, string text)
+        private UIElement CreateBulletRow(string glyph, out TextBlock textBlock)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 4) };
             row.Children.Add(new TextBlock
@@ -533,33 +682,31 @@ namespace ModernFlyouts.Setup
                 Width = 24,
                 VerticalAlignment = VerticalAlignment.Center
             });
-            row.Children.Add(new TextBlock
+            textBlock = new TextBlock
             {
-                Text = text,
-                FontSize = 12.8,
+                FontSize = 12.6,
                 Foreground = _textPrimary,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 530,
                 VerticalAlignment = VerticalAlignment.Center
-            });
+            };
+            row.Children.Add(textBlock);
             return row;
         }
 
         private FrameworkElement CreateOptionsPage()
         {
-            bool existing;
-            string defaultDir = InstallerEngine.GetDefaultInstallDir(out existing);
-
             var stack = new StackPanel();
 
-            // Destination Card
             var dirCard = CreateCard();
             var dirStack = new StackPanel();
-            dirStack.Children.Add(new TextBlock
+            _destTitleText = new TextBlock
             {
-                Text = "Destination Folder",
                 FontSize = 13.5,
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 0, 8)
-            });
+            };
+            dirStack.Children.Add(_destTitleText);
 
             var pathGrid = new Grid();
             pathGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -567,7 +714,7 @@ namespace ModernFlyouts.Setup
 
             _pathTextBox = new TextBox
             {
-                Text = defaultDir,
+                Text = _detectedDir,
                 Height = 32,
                 VerticalContentAlignment = VerticalAlignment.Center,
                 Padding = new Thickness(8, 0, 8, 0),
@@ -580,14 +727,14 @@ namespace ModernFlyouts.Setup
             _pathTextBox.TextChanged += (s, e) => RefreshDiskSpaceInfo();
             Grid.SetColumn(_pathTextBox, 0);
 
-            var browseBtn = CreateSecondaryButton("Browse...", 95);
-            browseBtn.Height = 32;
-            browseBtn.Margin = new Thickness(8, 0, 0, 0);
-            browseBtn.Click += OnBrowseFolderClicked;
-            Grid.SetColumn(browseBtn, 1);
+            _browseBtn = CreateSecondaryButton("Browse...", 95);
+            _browseBtn.Height = 32;
+            _browseBtn.Margin = new Thickness(8, 0, 0, 0);
+            _browseBtn.Click += OnBrowseFolderClicked;
+            Grid.SetColumn(_browseBtn, 1);
 
             pathGrid.Children.Add(_pathTextBox);
-            pathGrid.Children.Add(browseBtn);
+            pathGrid.Children.Add(_browseBtn);
             dirStack.Children.Add(pathGrid);
 
             _diskSpaceText = new TextBlock
@@ -600,21 +747,20 @@ namespace ModernFlyouts.Setup
             dirCard.Child = dirStack;
             stack.Children.Add(dirCard);
 
-            // Shortcuts & Startup Options Card
             var optsCard = CreateCard();
             optsCard.Margin = new Thickness(0, 12, 0, 0);
             var optsStack = new StackPanel();
-            optsStack.Children.Add(new TextBlock
+            _optsTitleText = new TextBlock
             {
-                Text = "Additional Options",
                 FontSize = 13.5,
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 0, 10)
-            });
+            };
+            optsStack.Children.Add(_optsTitleText);
 
-            _desktopShortcutCheck = CreateCheckBox("Create a Desktop shortcut", true);
-            _startMenuCheck = CreateCheckBox("Create Start Menu shortcuts", true);
-            _autostartCheck = CreateCheckBox("Launch ModernFlyouts automatically at Windows startup", true);
+            _desktopShortcutCheck = CreateCheckBox("", true);
+            _startMenuCheck = CreateCheckBox("", true);
+            _autostartCheck = CreateCheckBox("", true);
 
             optsStack.Children.Add(_desktopShortcutCheck);
             optsStack.Children.Add(_startMenuCheck);
@@ -622,7 +768,6 @@ namespace ModernFlyouts.Setup
             optsCard.Child = optsStack;
             stack.Children.Add(optsCard);
 
-            RefreshDiskSpaceInfo();
             return stack;
         }
 
@@ -641,7 +786,7 @@ namespace ModernFlyouts.Setup
         private void RefreshDiskSpaceInfo()
         {
             if (_diskSpaceText == null || _pathTextBox == null) return;
-            string freeStr = "unknown";
+            string freeStr = "N/A";
             try
             {
                 string root = Path.GetPathRoot(_pathTextBox.Text.Trim());
@@ -657,14 +802,14 @@ namespace ModernFlyouts.Setup
             }
             catch { }
 
-            _diskSpaceText.Text = "Space required: ~0.4 MB   |   Space available: " + freeStr;
+            _diskSpaceText.Text = string.Format(SetupLocale.Get("SpaceFmt"), freeStr);
         }
 
         private void OnBrowseFolderClicked(object sender, RoutedEventArgs e)
         {
             using (var dlg = new System.Windows.Forms.FolderBrowserDialog())
             {
-                dlg.Description = "Select destination folder for ModernFlyouts";
+                dlg.Description = SetupLocale.Get("DestTitle");
                 dlg.ShowNewFolderButton = true;
                 if (Directory.Exists(_pathTextBox.Text))
                 {
@@ -687,12 +832,13 @@ namespace ModernFlyouts.Setup
         {
             var stack = new StackPanel();
             var topRow = new Grid { Margin = new Thickness(0, 0, 0, 8) };
-            topRow.Children.Add(new TextBlock
+            _installingHeaderText = new TextBlock
             {
-                Text = "Installing application files and configuring shortcuts...",
                 FontSize = 13.5,
                 FontWeight = FontWeights.SemiBold
-            });
+            };
+            topRow.Children.Add(_installingHeaderText);
+
             _progressPercentText = new TextBlock
             {
                 Text = "0%",
@@ -719,7 +865,7 @@ namespace ModernFlyouts.Setup
 
             _installLogList = new ListBox
             {
-                Height = 195,
+                Height = 205,
                 Background = _cardBrush,
                 Foreground = _textSecondary,
                 BorderBrush = _borderBrush,
@@ -756,20 +902,20 @@ namespace ModernFlyouts.Setup
             });
 
             var heroTexts = new StackPanel { Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            heroTexts.Children.Add(new TextBlock
+            _finishTitleText = new TextBlock
             {
-                Text = "ModernFlyouts has been installed!",
                 FontSize = 16,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = _textPrimary
-            });
-            heroTexts.Children.Add(new TextBlock
+            };
+            _finishSubText = new TextBlock
             {
-                Text = "The application is registered in Windows and ready to use.",
                 FontSize = 12.5,
                 Foreground = _textSecondary,
                 Margin = new Thickness(0, 2, 0, 0)
-            });
+            };
+            heroTexts.Children.Add(_finishTitleText);
+            heroTexts.Children.Add(_finishSubText);
             heroRow.Children.Add(heroTexts);
             heroCard.Child = heroRow;
             stack.Children.Add(heroCard);
@@ -777,12 +923,11 @@ namespace ModernFlyouts.Setup
             var detailsCard = CreateCard();
             detailsCard.Margin = new Thickness(0, 12, 0, 14);
             var detailsStack = new StackPanel();
-            detailsStack.Children.Add(new TextBlock
+            _finishLocTitleText = new TextBlock
             {
-                Text = "Installed location:",
                 FontSize = 11.5,
                 Foreground = _textSecondary
-            });
+            };
             _finishPathLabel = new TextBlock
             {
                 Text = "",
@@ -791,18 +936,19 @@ namespace ModernFlyouts.Setup
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 2, 0, 8)
             };
-            detailsStack.Children.Add(_finishPathLabel);
-            detailsStack.Children.Add(new TextBlock
+            _finishUninstHintText = new TextBlock
             {
-                Text = "You can uninstall ModernFlyouts anytime from Windows Settings → Apps → Installed apps or via the Start Menu.",
                 FontSize = 12,
                 Foreground = _textSecondary,
                 TextWrapping = TextWrapping.Wrap
-            });
+            };
+            detailsStack.Children.Add(_finishLocTitleText);
+            detailsStack.Children.Add(_finishPathLabel);
+            detailsStack.Children.Add(_finishUninstHintText);
             detailsCard.Child = detailsStack;
             stack.Children.Add(detailsCard);
 
-            _launchNowCheck = CreateCheckBox("Launch ModernFlyouts now", true);
+            _launchNowCheck = CreateCheckBox("", true);
             _launchNowCheck.FontWeight = FontWeights.SemiBold;
             stack.Children.Add(_launchNowCheck);
 
@@ -851,6 +997,29 @@ namespace ModernFlyouts.Setup
             };
         }
 
+        private void UpdateStepLabels()
+        {
+            if (_currentStep == 0)
+            {
+                _stepSubtitleText.Text = SetupLocale.Get("Step1");
+                _nextBtn.Content = SetupLocale.Get("Next");
+            }
+            else if (_currentStep == 1)
+            {
+                _stepSubtitleText.Text = SetupLocale.Get("Step2");
+                _nextBtn.Content = SetupLocale.Get("Install");
+            }
+            else if (_currentStep == 2)
+            {
+                _stepSubtitleText.Text = SetupLocale.Get("Step3");
+            }
+            else if (_currentStep == 3)
+            {
+                _stepSubtitleText.Text = SetupLocale.Get("Step4");
+                _nextBtn.Content = SetupLocale.Get("Finish");
+            }
+        }
+
         private void ShowStep(int step)
         {
             _currentStep = step;
@@ -859,35 +1028,22 @@ namespace ModernFlyouts.Setup
             _pageProgress.Visibility = step == 2 ? Visibility.Visible : Visibility.Collapsed;
             _pageFinish.Visibility = step == 3 ? Visibility.Visible : Visibility.Collapsed;
 
-            if (step == 0)
+            _backBtn.Visibility = step == 1 ? Visibility.Visible : Visibility.Collapsed;
+            _cancelBtn.Visibility = step < 3 ? Visibility.Visible : Visibility.Collapsed;
+            _langPicker.IsEnabled = step != 2;
+
+            if (step == 2)
             {
-                _stepSubtitleText.Text = "Step 1 of 4 — Welcome";
-                _backBtn.Visibility = Visibility.Collapsed;
-                _nextBtn.Content = "Next →";
-                _cancelBtn.Visibility = Visibility.Visible;
-            }
-            else if (step == 1)
-            {
-                _stepSubtitleText.Text = "Step 2 of 4 — Destination & Shortcuts";
-                _backBtn.Visibility = Visibility.Visible;
-                _nextBtn.Content = "Install";
-                _cancelBtn.Visibility = Visibility.Visible;
-            }
-            else if (step == 2)
-            {
-                _stepSubtitleText.Text = "Step 3 of 4 — Installing";
-                _backBtn.Visibility = Visibility.Collapsed;
                 _nextBtn.IsEnabled = false;
                 _cancelBtn.IsEnabled = false;
             }
-            else if (step == 3)
+            else
             {
-                _stepSubtitleText.Text = "Step 4 of 4 — Completed";
-                _backBtn.Visibility = Visibility.Collapsed;
-                _cancelBtn.Visibility = Visibility.Collapsed;
                 _nextBtn.IsEnabled = true;
-                _nextBtn.Content = "Finish";
+                _cancelBtn.IsEnabled = true;
             }
+
+            UpdateStepLabels();
         }
 
         private void OnBackClicked(object sender, RoutedEventArgs e)
@@ -959,7 +1115,7 @@ namespace ModernFlyouts.Setup
                             _installLogList.Items.Add("[" + DateTime.Now.ToString("HH:mm:ss") + "] " + msg);
                             _installLogList.ScrollIntoView(_installLogList.Items[_installLogList.Items.Count - 1]);
                         }));
-                        System.Threading.Thread.Sleep(140);
+                        System.Threading.Thread.Sleep(130);
                     });
                 });
 
@@ -970,8 +1126,6 @@ namespace ModernFlyouts.Setup
             catch (UnauthorizedAccessException)
             {
                 _isInstalling = false;
-                _cancelBtn.IsEnabled = true;
-                _nextBtn.IsEnabled = true;
                 ShowStep(1);
 
                 var res = MessageBox.Show(
@@ -998,8 +1152,6 @@ namespace ModernFlyouts.Setup
             catch (Exception ex)
             {
                 _isInstalling = false;
-                _cancelBtn.IsEnabled = true;
-                _nextBtn.IsEnabled = true;
                 ShowStep(1);
                 MessageBox.Show(this, "Installation failed:\n" + ex.Message, "Setup Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }

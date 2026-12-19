@@ -26,9 +26,14 @@ namespace ModernFlyouts.Core
 
         public AppSettings()
         {
+            // Language ("Auto", "en", "ru", "kk", "es", "de", "fr", "tr", "zh", "ja")
+            Language = "Auto";
+
+            // Modules
             AudioModuleEnabled = true;
             ShowMediaInAudioFlyout = true;
             ShowVolumeOnMediaKeys = true;
+            VolumeWheelStep = 2;
             BrightnessModuleEnabled = true;
             AirplaneModeModuleEnabled = true;
             LockKeysModuleEnabled = true;
@@ -37,25 +42,37 @@ namespace ModernFlyouts.Core
             ScrollLockEnabled = true;
             InsertKeyEnabled = true;
 
+            // Appearance
             Theme = "System";
+            AccentColorMode = "Windows";
             UseAcrylicBlur = true;
             FlyoutOpacity = 0.86;
+            FlyoutScale = 1.0;
             TopBarMode = "Hover";
+            EnableAnimations = true;
 
+            // Position & Display
+            TargetMonitor = "Primary"; // "Primary", "Cursor"
             AlignmentPreset = "TopLeft";
             CustomLeft = 48.0;
             CustomTop = 48.0;
             HideTimeoutMs = 3000;
 
+            // System behavior
+            GlobalSummonHotkeyEnabled = true;
             HideDefaultWindowsOSD = true;
             RunAtStartup = false;
             FlyoutsPaused = false;
         }
 
+        // Language
+        public string Language { get; set; }
+
         // Modules
         public bool AudioModuleEnabled { get; set; }
         public bool ShowMediaInAudioFlyout { get; set; }
         public bool ShowVolumeOnMediaKeys { get; set; }
+        public int VolumeWheelStep { get; set; }
         public bool BrightnessModuleEnabled { get; set; }
         public bool AirplaneModeModuleEnabled { get; set; }
         public bool LockKeysModuleEnabled { get; set; }
@@ -64,20 +81,24 @@ namespace ModernFlyouts.Core
         public bool ScrollLockEnabled { get; set; }
         public bool InsertKeyEnabled { get; set; }
 
-        // Appearance ("System", "Dark", "Light")
+        // Appearance
         public string Theme { get; set; }
+        public string AccentColorMode { get; set; }
         public bool UseAcrylicBlur { get; set; }
         public double FlyoutOpacity { get; set; }
-        // "Hover", "Always", "Hidden"
+        public double FlyoutScale { get; set; }
         public string TopBarMode { get; set; }
+        public bool EnableAnimations { get; set; }
 
-        // Position & Layout
+        // Position & Display
+        public string TargetMonitor { get; set; }
         public string AlignmentPreset { get; set; }
         public double CustomLeft { get; set; }
         public double CustomTop { get; set; }
         public int HideTimeoutMs { get; set; }
 
         // System behavior
+        public bool GlobalSummonHotkeyEnabled { get; set; }
         public bool HideDefaultWindowsOSD { get; set; }
         public bool RunAtStartup { get; set; }
         public bool FlyoutsPaused { get; set; }
@@ -146,13 +167,20 @@ namespace ModernFlyouts.Core
 
         private void ClampValues()
         {
+            if (string.IsNullOrWhiteSpace(Language)) Language = "Auto";
             if (FlyoutOpacity < 0.25) FlyoutOpacity = 0.25;
             if (FlyoutOpacity > 1.0) FlyoutOpacity = 1.0;
+            if (FlyoutScale < 0.85) FlyoutScale = 0.85;
+            if (FlyoutScale > 1.25) FlyoutScale = 1.25;
             if (HideTimeoutMs < 800) HideTimeoutMs = 800;
             if (HideTimeoutMs > 15000) HideTimeoutMs = 15000;
+            if (VolumeWheelStep < 1) VolumeWheelStep = 1;
+            if (VolumeWheelStep > 10) VolumeWheelStep = 10;
             if (string.IsNullOrWhiteSpace(Theme)) Theme = "System";
+            if (string.IsNullOrWhiteSpace(AccentColorMode)) AccentColorMode = "Windows";
             if (string.IsNullOrWhiteSpace(TopBarMode)) TopBarMode = "Hover";
             if (string.IsNullOrWhiteSpace(AlignmentPreset)) AlignmentPreset = "TopLeft";
+            if (string.IsNullOrWhiteSpace(TargetMonitor)) TargetMonitor = "Primary";
         }
 
         public void ApplyStartupRegistry()

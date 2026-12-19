@@ -23,7 +23,7 @@ $uninstallSrc = Join-Path $PSScriptRoot "UninstallerProgram.cs"
 $uninstallExe = Join-Path $stagingDir "Uninstall.exe"
 
 Write-Host "Compiling Uninstall.exe..." -ForegroundColor Cyan
-& $csc /nologo /target:winexe /optimize+ /platform:x64 `
+& $csc /nologo /target:winexe /optimize+ /platform:x64 /codepage:65001 `
     "/out:$uninstallExe" `
     "/win32icon:$iconFile" `
     "/win32manifest:$manifestFile" `
@@ -58,7 +58,7 @@ $setupSrc = Join-Path $PSScriptRoot "SetupWizardProgram.cs"
 $setupOut = Join-Path $distDir "ModernFlyouts_Setup.exe"
 
 Write-Host "Packaging single-file installer ModernFlyouts_Setup.exe..." -ForegroundColor Cyan
-& $csc /nologo /target:winexe /optimize+ /platform:x64 `
+& $csc /nologo /target:winexe /optimize+ /platform:x64 /codepage:65001 `
     "/out:$setupOut" `
     "/win32icon:$iconFile" `
     "/win32manifest:$manifestFile" `

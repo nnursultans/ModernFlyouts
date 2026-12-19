@@ -25,6 +25,8 @@ namespace ModernFlyouts.Modules
 
     public sealed class LockKeysModule : IDisposable
     {
+        private const int VK_F = 0x46;
+
         private IntPtr _hookHandle = IntPtr.Zero;
         // Keep delegate alive on instance to prevent GC collection
         private readonly NativeMethods.LowLevelKeyboardProc _hookCallback;
@@ -33,6 +35,7 @@ namespace ModernFlyouts.Modules
         public event EventHandler<LockKeyEventArgs> LockKeyTriggered;
         public event EventHandler VolumeOrMediaKeyTriggered;
         public event EventHandler MediaOnlyKeyTriggered;
+        public event EventHandler QuickSummonTriggered;
 
         public LockKeysModule()
         {
@@ -56,6 +59,14 @@ namespace ModernFlyouts.Modules
             {
                 _hookHandle = IntPtr.Zero;
             }
+        }
+
+        private static bool IsCtrlAltOnlyPressed()
+        {
+            bool ctrl = (NativeMethods.GetAsyncKeyState(NativeMethods.VK_CONTROL) & 0x8000) != 0;
+            bool alt = (NativeMethods.GetAsyncKeyState(NativeMethods.VK_MENU) & 0x8000) != 0;
+            bool shift = (NativeMethods.GetAsyncKeyState(NativeMethods.VK_SHIFT) & 0x8000) != 0;
+            return ctrl && alt && !shift;
         }
 
         private IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam)
@@ -88,9 +99,16 @@ namespace ModernFlyouts.Modules
                             if (h != null) h(this, EventArgs.Empty);
                         });
                     }
+                    else if (vk == VK_F && AppSettings.Current.GlobalSummonHotkeyEnabled && IsCtrlAltOnlyPressed())
+                    {
+                        DispatchAction(() =>
+                        {
+                            var h = QuickSummonTriggered;
+                            if (h != null) h(this, EventArgs.Empty);
+                        });
+                    }
                 }
 
-                // Read toggle state slightly after key event settles
                 if (isKeyUp)
                 {
                     if (vk == NativeMethods.VK_CAPITAL)
@@ -140,22 +158,22 @@ namespace ModernFlyouts.Modules
                 case LockKeyKind.CapsLock:
                     if (!settings.CapsLockEnabled) return;
                     title = "Caps Lock";
-                    status = isActive ? "Caps Lock is On" : "Caps Lock is Off";
+                    status = isActive ? LocalizationManager.Get("CapsOn") : LocalizationManager.Get("CapsOff");
                     break;
                 case LockKeyKind.NumLock:
                     if (!settings.NumLockEnabled) return;
                     title = "Num Lock";
-                    status = isActive ? "Num Lock is On" : "Num Lock is Off";
+                    status = isActive ? LocalizationManager.Get("NumOn") : LocalizationManager.Get("NumOff");
                     break;
                 case LockKeyKind.ScrollLock:
                     if (!settings.ScrollLockEnabled) return;
                     title = "Scroll Lock";
-                    status = isActive ? "Scroll Lock is On" : "Scroll Lock is Off";
+                    status = isActive ? LocalizationManager.Get("ScrollOn") : LocalizationManager.Get("ScrollOff");
                     break;
                 case LockKeyKind.Insert:
                     if (!settings.InsertKeyEnabled) return;
-                    title = "Insert Mode";
-                    status = isActive ? "Overtype mode" : "Insert mode";
+                    title = LocalizationManager.Get("InsertTitle");
+                    status = isActive ? LocalizationManager.Get("InsertOvertype") : LocalizationManager.Get("InsertNormal");
                     break;
                 default:
                     return;

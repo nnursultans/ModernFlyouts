@@ -3,8 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="ModernFlyouts OSD"
-        Width="356"
-        SizeToContent="Height"
+        SizeToContent="WidthAndHeight"
         WindowStyle="None"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
@@ -25,17 +24,21 @@
     </shell:WindowChrome.WindowChrome>
 
     <Border x:Name="OuterSurface"
+            Width="360"
             Background="{DynamicResource FlyoutSurfaceBrush}"
             BorderBrush="{DynamicResource FlyoutBorderBrush}"
             BorderThickness="1"
             CornerRadius="12"
             Padding="12,8,12,12">
+        <Border.LayoutTransform>
+            <ScaleTransform x:Name="FlyoutScaleTransform" ScaleX="1" ScaleY="1" />
+        </Border.LayoutTransform>
         <Border.RenderTransform>
             <TranslateTransform x:Name="SlideTransform" Y="0" />
         </Border.RenderTransform>
 
         <StackPanel>
-            <!-- TopBar: Drag Handle, Reset Align, Pin, Settings, Dismiss -->
+            <!-- TopBar: Drag Handle, Pin, Reset Align, Settings, Dismiss -->
             <Grid x:Name="TopBarGrid"
                   Height="24"
                   Margin="0,0,0,4"
@@ -48,11 +51,10 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <!-- Drag Grip Bar -->
-                <Border Grid.Column="0"
+                <Border x:Name="DragBarArea"
+                        Grid.Column="0"
                         Background="Transparent"
                         Cursor="SizeAll"
-                        ToolTip="Drag flyout anywhere on screen"
                         MouseLeftButtonDown="OnDragBarMouseDown"
                         MouseMove="OnDragBarMouseMove"
                         MouseLeftButtonUp="OnDragBarMouseUp">
@@ -70,13 +72,11 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Pin TopBar Button -->
                 <Button x:Name="PinTopBarBtn"
                         Grid.Column="1"
                         Width="24"
                         Height="22"
                         Style="{StaticResource FluentIconButtonStyle}"
-                        ToolTip="Pin TopBar"
                         Click="OnPinTopBarClick">
                     <TextBlock x:Name="PinTopBarGlyph"
                                Text="&#xE718;"
@@ -85,12 +85,11 @@
                                Foreground="{DynamicResource SecondaryTextBrush}" />
                 </Button>
 
-                <!-- Snap to Default Alignment Button -->
-                <Button Grid.Column="2"
+                <Button x:Name="ResetPosBtn"
+                        Grid.Column="2"
                         Width="24"
                         Height="22"
                         Style="{StaticResource FluentIconButtonStyle}"
-                        ToolTip="Reset to aligned position"
                         Click="OnResetPositionClick">
                     <TextBlock Text="&#xE81D;"
                                FontFamily="{StaticResource FluentIconsFont}"
@@ -98,12 +97,11 @@
                                Foreground="{DynamicResource SecondaryTextBrush}" />
                 </Button>
 
-                <!-- Open Settings Button -->
-                <Button Grid.Column="3"
+                <Button x:Name="SettingsShortcutBtn"
+                        Grid.Column="3"
                         Width="24"
                         Height="22"
                         Style="{StaticResource FluentIconButtonStyle}"
-                        ToolTip="Open Settings"
                         Click="OnOpenSettingsClick">
                     <TextBlock Text="&#xE713;"
                                FontFamily="{StaticResource FluentIconsFont}"
@@ -111,12 +109,11 @@
                                Foreground="{DynamicResource SecondaryTextBrush}" />
                 </Button>
 
-                <!-- Hide Flyout Button -->
-                <Button Grid.Column="4"
+                <Button x:Name="DismissBtn"
+                        Grid.Column="4"
                         Width="24"
                         Height="22"
                         Style="{StaticResource FluentIconButtonStyle}"
-                        ToolTip="Hide flyout"
                         Click="OnDismissClick">
                     <TextBlock Text="&#xE711;"
                                FontFamily="{StaticResource FluentIconsFont}"
@@ -126,50 +123,67 @@
             </Grid>
 
             <!-- 1. AUDIO VOLUME SECTION -->
-            <Grid x:Name="AudioSection"
-                  Visibility="Collapsed"
-                  Margin="0,2,0,2"
-                  Background="Transparent"
-                  MouseWheel="OnAudioSectionMouseWheel">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="38" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="38" />
-                </Grid.ColumnDefinitions>
-
-                <Button Grid.Column="0"
-                        Width="34"
-                        Height="34"
-                        Style="{StaticResource FluentIconButtonStyle}"
-                        ToolTip="Toggle Mute"
-                        Click="OnMuteButtonClick">
-                    <TextBlock x:Name="VolumeGlyphText"
-                               Text="&#xE995;"
+            <StackPanel x:Name="AudioSection"
+                        Visibility="Collapsed"
+                        Background="Transparent"
+                        MouseWheel="OnAudioSectionMouseWheel">
+                <!-- Active Audio Output Device Label -->
+                <StackPanel Orientation="Horizontal" Margin="4,0,4,3">
+                    <TextBlock Text="&#xE7F5;"
                                FontFamily="{StaticResource FluentIconsFont}"
-                               FontSize="17"
-                               Foreground="{DynamicResource PrimaryTextBrush}" />
-                </Button>
+                               FontSize="10.5"
+                               Foreground="{DynamicResource AccentBrush}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,6,0" />
+                    <TextBlock x:Name="AudioDeviceNameText"
+                               Text="System Audio"
+                               FontSize="11"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               MaxWidth="300" />
+                </StackPanel>
 
-                <Slider x:Name="VolumeSlider"
-                        Grid.Column="1"
-                        Minimum="0"
-                        Maximum="100"
-                        TickFrequency="1"
-                        IsSnapToTickEnabled="True"
-                        Margin="8,0,8,0"
-                        Style="{StaticResource FluentSliderStyle}"
-                        ValueChanged="OnVolumeSliderValueChanged" />
+                <Grid Margin="0,1,0,2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="38" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="42" />
+                    </Grid.ColumnDefinitions>
 
-                <TextBlock x:Name="VolumeValueText"
-                           Grid.Column="2"
-                           Text="50"
-                           FontSize="14"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource PrimaryTextBrush}"
-                           VerticalAlignment="Center"
-                           HorizontalAlignment="Right"
-                           Margin="0,0,4,0" />
-            </Grid>
+                    <Button x:Name="MuteBtn"
+                            Grid.Column="0"
+                            Width="34"
+                            Height="34"
+                            Style="{StaticResource FluentIconButtonStyle}"
+                            Click="OnMuteButtonClick">
+                        <TextBlock x:Name="VolumeGlyphText"
+                                   Text="&#xE995;"
+                                   FontFamily="{StaticResource FluentIconsFont}"
+                                   FontSize="17"
+                                   Foreground="{DynamicResource PrimaryTextBrush}" />
+                    </Button>
+
+                    <Slider x:Name="VolumeSlider"
+                            Grid.Column="1"
+                            Minimum="0"
+                            Maximum="100"
+                            TickFrequency="1"
+                            IsSnapToTickEnabled="True"
+                            Margin="8,0,8,0"
+                            Style="{StaticResource FluentSliderStyle}"
+                            ValueChanged="OnVolumeSliderValueChanged" />
+
+                    <TextBlock x:Name="VolumeValueText"
+                               Grid.Column="2"
+                               Text="50"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource PrimaryTextBrush}"
+                               VerticalAlignment="Center"
+                               HorizontalAlignment="Right"
+                               Margin="0,0,4,0" />
+                </Grid>
+            </StackPanel>
 
             <!-- Divider between Audio and Media -->
             <Border x:Name="AudioMediaDivider"
@@ -187,6 +201,56 @@
                     CornerRadius="9"
                     Padding="10">
                 <StackPanel>
+                    <!-- Header row: Source App + Multi-Session Switcher -->
+                    <Grid Margin="0,0,0,5">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock x:Name="MediaSourceBadge"
+                                   Grid.Column="0"
+                                   Text="Media Player"
+                                   FontSize="10.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+
+                        <StackPanel x:Name="SessionSwitcherPanel"
+                                    Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Visibility="Collapsed"
+                                    VerticalAlignment="Center">
+                            <Button x:Name="PrevSessionBtn"
+                                    Width="20"
+                                    Height="18"
+                                    Style="{StaticResource FluentIconButtonStyle}"
+                                    Click="OnPrevSessionClick">
+                                <TextBlock Text="&#xE76B;"
+                                           FontFamily="{StaticResource FluentIconsFont}"
+                                           FontSize="9"
+                                           Foreground="{DynamicResource SecondaryTextBrush}" />
+                            </Button>
+                            <TextBlock x:Name="SessionIndexText"
+                                       Text="1/2"
+                                       FontSize="10"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="3,0" />
+                            <Button x:Name="NextSessionBtn"
+                                    Width="20"
+                                    Height="18"
+                                    Style="{StaticResource FluentIconButtonStyle}"
+                                    Click="OnNextSessionClick">
+                                <TextBlock Text="&#xE76C;"
+                                           FontFamily="{StaticResource FluentIconsFont}"
+                                           FontSize="9"
+                                           Foreground="{DynamicResource SecondaryTextBrush}" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
                     <!-- Track Info & Album Art -->
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -195,13 +259,6 @@
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
-                            <TextBlock x:Name="MediaSourceBadge"
-                                       Text="Media Player"
-                                       FontSize="10.5"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource AccentBrush}"
-                                       Margin="0,0,0,2"
-                                       TextTrimming="CharacterEllipsis" />
                             <TextBlock x:Name="MediaTitleText"
                                        Text="Track Title"
                                        FontSize="13.5"
@@ -216,7 +273,6 @@
                                        TextTrimming="CharacterEllipsis" />
                         </StackPanel>
 
-                        <!-- Album Art Thumbnail -->
                         <Grid Grid.Column="1" Width="56" Height="56">
                             <Border CornerRadius="8"
                                     Background="{DynamicResource SubtleHoverBrush}"
@@ -240,20 +296,34 @@
                         </Grid>
                     </Grid>
 
-                    <!-- Timeline Slim Progress Bar -->
-                    <ProgressBar x:Name="MediaTimelineBar"
-                                 Height="3"
-                                 Minimum="0"
-                                 Maximum="100"
-                                 Value="0"
-                                 Margin="0,9,0,6"
-                                 BorderThickness="0"
-                                 Background="{DynamicResource SliderTrackBrush}"
-                                 Foreground="{DynamicResource AccentBrush}"
-                                 Visibility="Collapsed" />
+                    <!-- Interactive Seekbar & Live Timecodes -->
+                    <StackPanel x:Name="MediaTimelineContainer"
+                                Margin="0,8,0,2"
+                                Visibility="Collapsed">
+                        <Slider x:Name="MediaSeekSlider"
+                                Minimum="0"
+                                Maximum="100"
+                                Value="0"
+                                Style="{StaticResource FluentSeekSliderStyle}"
+                                PreviewMouseLeftButtonDown="OnSeekSliderMouseDown"
+                                PreviewMouseLeftButtonUp="OnSeekSliderMouseUp"
+                                ValueChanged="OnSeekSliderValueChanged" />
+                        <Grid Margin="0,-2,0,0">
+                            <TextBlock x:Name="MediaElapsedText"
+                                       Text="0:00"
+                                       FontSize="10"
+                                       Foreground="{DynamicResource MutedTextBrush}"
+                                       HorizontalAlignment="Left" />
+                            <TextBlock x:Name="MediaDurationText"
+                                       Text="0:00"
+                                       FontSize="10"
+                                       Foreground="{DynamicResource MutedTextBrush}"
+                                       HorizontalAlignment="Right" />
+                        </Grid>
+                    </StackPanel>
 
                     <!-- Transport Controls -->
-                    <Grid Margin="0,6,0,0">
+                    <Grid Margin="0,4,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -262,14 +332,12 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
-                        <!-- Shuffle -->
                         <Button x:Name="ShuffleBtn"
                                 Grid.Column="0"
                                 Width="32"
                                 Height="30"
                                 HorizontalAlignment="Left"
                                 Style="{StaticResource FluentIconButtonStyle}"
-                                ToolTip="Shuffle"
                                 Click="OnShuffleClick">
                             <TextBlock x:Name="ShuffleGlyph"
                                        Text="&#xE8B1;"
@@ -278,28 +346,24 @@
                                        Foreground="{DynamicResource SecondaryTextBrush}" />
                         </Button>
 
-                        <!-- Previous -->
                         <Button x:Name="PrevTrackBtn"
                                 Grid.Column="1"
                                 Width="36"
                                 Height="32"
                                 Margin="4,0"
                                 Style="{StaticResource FluentIconButtonStyle}"
-                                ToolTip="Previous Track"
                                 Click="OnPrevTrackClick">
                             <TextBlock Text="&#xE892;"
                                        FontFamily="{StaticResource FluentIconsFont}"
                                        FontSize="14" />
                         </Button>
 
-                        <!-- Play / Pause -->
                         <Button x:Name="PlayPauseBtn"
                                 Grid.Column="2"
                                 Width="40"
                                 Height="34"
                                 Margin="4,0"
                                 Style="{StaticResource FluentIconButtonStyle}"
-                                ToolTip="Play / Pause"
                                 Click="OnPlayPauseClick">
                             <TextBlock x:Name="PlayPauseGlyph"
                                        Text="&#xE768;"
@@ -307,28 +371,24 @@
                                        FontSize="17" />
                         </Button>
 
-                        <!-- Next -->
                         <Button x:Name="NextTrackBtn"
                                 Grid.Column="3"
                                 Width="36"
                                 Height="32"
                                 Margin="4,0"
                                 Style="{StaticResource FluentIconButtonStyle}"
-                                ToolTip="Next Track"
                                 Click="OnNextTrackClick">
                             <TextBlock Text="&#xE893;"
                                        FontFamily="{StaticResource FluentIconsFont}"
                                        FontSize="14" />
                         </Button>
 
-                        <!-- Repeat -->
                         <Button x:Name="RepeatBtn"
                                 Grid.Column="4"
                                 Width="32"
                                 Height="30"
                                 HorizontalAlignment="Right"
                                 Style="{StaticResource FluentIconButtonStyle}"
-                                ToolTip="Repeat Mode"
                                 Click="OnRepeatClick">
                             <TextBlock x:Name="RepeatGlyph"
                                        Text="&#xE8EE;"
@@ -349,7 +409,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="38" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="38" />
+                    <ColumnDefinition Width="42" />
                 </Grid.ColumnDefinitions>
 
                 <Border Grid.Column="0" Width="34" Height="34">

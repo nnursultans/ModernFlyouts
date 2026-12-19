@@ -16,6 +16,7 @@
     <Deterministic>true</Deterministic>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>ModernFlyouts.ico</ApplicationIcon>
+    <CodePage>65001</CodePage>
     <FrameworkPathOverride Condition="!Exists('$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8\mscorlib.dll')">$(WINDIR)\Microsoft.NET\Framework64\v4.0.30319</FrameworkPathOverride>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|x64' ">
@@ -107,6 +108,7 @@
     </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Core\AppSettings.cs" />
+    <Compile Include="Core\LocalizationManager.cs" />
     <Compile Include="Core\NativeMethods.cs" />
     <Compile Include="Core\ThemeManager.cs" />
     <Compile Include="Core\WinRtBridge.cs" />

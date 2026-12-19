@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
@@ -18,27 +19,41 @@ namespace ModernFlyouts.Modules
             Artist = string.Empty;
             SourceApp = string.Empty;
             RepeatMode = "None";
+            TimelineCapturedUtc = DateTime.UtcNow;
         }
 
         public bool HasActiveSession { get; set; }
         public string Title { get; set; }
         public string Artist { get; set; }
         public string SourceApp { get; set; }
+        public int SessionCount { get; set; }
+        public int ActiveSessionIndex { get; set; }
         public bool IsPlaying { get; set; }
         public bool CanPlayPause { get; set; }
         public bool CanSkipNext { get; set; }
         public bool CanSkipPrevious { get; set; }
+        public bool CanSeek { get; set; }
         public bool IsShuffleActive { get; set; }
         public string RepeatMode { get; set; }
         public double PositionSeconds { get; set; }
         public double DurationSeconds { get; set; }
+        public DateTime TimelineCapturedUtc { get; set; }
         public BitmapImage AlbumArt { get; set; }
+
+        public double GetEstimatedPositionSeconds()
+        {
+            if (DurationSeconds <= 0) return 0;
+            if (!IsPlaying) return Math.Max(0, Math.Min(DurationSeconds, PositionSeconds));
+            double elapsed = (DateTime.UtcNow - TimelineCapturedUtc).TotalSeconds;
+            return Math.Max(0, Math.Min(DurationSeconds, PositionSeconds + Math.Max(0, elapsed)));
+        }
     }
 
     public sealed class MediaModule : IDisposable
     {
         private GlobalSystemMediaTransportControlsSessionManager _manager;
         private GlobalSystemMediaTransportControlsSession _activeSession;
+        private int _selectedIndex = -1;
         private bool _disposed;
 
         public MediaSessionSnapshot LatestSnapshot { get; private set; }
@@ -58,7 +73,8 @@ namespace ModernFlyouts.Modules
                 if (_manager == null || _disposed) return;
 
                 _manager.CurrentSessionChanged += OnCurrentSessionChanged;
-                AttachCurrentSession();
+                _manager.SessionsChanged += OnSessionsChanged;
+                AttachTargetSession(followSystemCurrent: true);
                 await RefreshSnapshotAsync().ConfigureAwait(false);
             }
             catch
@@ -68,16 +84,64 @@ namespace ModernFlyouts.Modules
 
         private void OnCurrentSessionChanged(GlobalSystemMediaTransportControlsSessionManager sender, CurrentSessionChangedEventArgs args)
         {
-            AttachCurrentSession();
+            AttachTargetSession(followSystemCurrent: true);
             var refreshTask = RefreshSnapshotAsync();
         }
 
-        private void AttachCurrentSession()
+        private void OnSessionsChanged(GlobalSystemMediaTransportControlsSessionManager sender, SessionsChangedEventArgs args)
+        {
+            AttachTargetSession(followSystemCurrent: false);
+            var refreshTask = RefreshSnapshotAsync();
+        }
+
+        private IReadOnlyList<GlobalSystemMediaTransportControlsSession> GetAllSessionsSafe()
+        {
+            try
+            {
+                if (_manager != null) return _manager.GetSessions();
+            }
+            catch { }
+            return null;
+        }
+
+        private void AttachTargetSession(bool followSystemCurrent)
         {
             DetachSession();
             try
             {
-                _activeSession = _manager != null ? _manager.GetCurrentSession() : null;
+                if (_manager == null) return;
+                var sessions = GetAllSessionsSafe();
+                int count = sessions != null ? sessions.Count : 0;
+
+                if (count == 0)
+                {
+                    _selectedIndex = -1;
+                    _activeSession = null;
+                    return;
+                }
+
+                if (followSystemCurrent || _selectedIndex < 0 || _selectedIndex >= count)
+                {
+                    var sysCur = _manager.GetCurrentSession();
+                    _selectedIndex = 0;
+                    if (sysCur != null)
+                    {
+                        for (int i = 0; i < count; i++)
+                        {
+                            if (string.Equals(sessions[i].SourceAppUserModelId, sysCur.SourceAppUserModelId, StringComparison.OrdinalIgnoreCase))
+                            {
+                                _selectedIndex = i;
+                                break;
+                            }
+                        }
+                    }
+                    _activeSession = sysCur ?? sessions[0];
+                }
+                else
+                {
+                    _activeSession = sessions[_selectedIndex];
+                }
+
                 if (_activeSession != null)
                 {
                     _activeSession.MediaPropertiesChanged += OnSessionMediaChanged;
@@ -89,6 +153,24 @@ namespace ModernFlyouts.Modules
             {
                 _activeSession = null;
             }
+        }
+
+        public async Task SwitchSessionAsync(int delta)
+        {
+            try
+            {
+                var sessions = GetAllSessionsSafe();
+                int count = sessions != null ? sessions.Count : 0;
+                if (count <= 1) return;
+
+                if (_selectedIndex < 0) _selectedIndex = 0;
+                _selectedIndex = (_selectedIndex + delta) % count;
+                if (_selectedIndex < 0) _selectedIndex += count;
+
+                AttachTargetSession(followSystemCurrent: false);
+                await RefreshSnapshotAsync().ConfigureAwait(false);
+            }
+            catch { }
         }
 
         private void DetachSession()
@@ -125,6 +207,9 @@ namespace ModernFlyouts.Modules
         {
             if (_disposed) return;
 
+            var sessions = GetAllSessionsSafe();
+            int count = sessions != null ? sessions.Count : 0;
+
             var session = _activeSession;
             if (session == null && _manager != null)
             {
@@ -133,7 +218,7 @@ namespace ModernFlyouts.Modules
 
             if (session == null)
             {
-                PublishSnapshot(new MediaSessionSnapshot { HasActiveSession = false });
+                PublishSnapshot(new MediaSessionSnapshot { HasActiveSession = false, SessionCount = 0 });
                 return;
             }
 
@@ -160,14 +245,20 @@ namespace ModernFlyouts.Modules
                 }
 
                 bool hasInfo = props != null && (!string.IsNullOrWhiteSpace(props.Title) || !string.IsNullOrWhiteSpace(props.Artist));
-                string title = (props == null || string.IsNullOrWhiteSpace(props.Title)) ? "Unknown Track" : props.Title;
+                string title = (props == null || string.IsNullOrWhiteSpace(props.Title)) ? LocalizationManager.Get("UnknownTrack") : props.Title;
                 string artist = (props == null || string.IsNullOrWhiteSpace(props.Artist)) ? cleanSource : props.Artist;
 
                 bool isPlaying = playback != null && playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
                 bool canPlayPause = (playback == null || playback.Controls == null) ? true : playback.Controls.IsPlayPauseToggleEnabled;
                 bool canNext = (playback == null || playback.Controls == null) ? true : playback.Controls.IsNextEnabled;
                 bool canPrev = (playback == null || playback.Controls == null) ? true : playback.Controls.IsPreviousEnabled;
+                bool canSeek = (playback == null || playback.Controls == null) ? true : playback.Controls.IsPlaybackPositionEnabled;
                 bool shuffle = playback != null && playback.IsShuffleActive.HasValue && playback.IsShuffleActive.Value;
+
+                double startSec = timeline != null ? timeline.StartTime.TotalSeconds : 0;
+                double endSec = timeline != null ? timeline.EndTime.TotalSeconds : 0;
+                double durationSec = Math.Max(0, endSec - startSec);
+                double posSec = timeline != null ? Math.Max(0, timeline.Position.TotalSeconds - startSec) : 0;
 
                 var snap = new MediaSessionSnapshot
                 {
@@ -175,14 +266,18 @@ namespace ModernFlyouts.Modules
                     Title = title,
                     Artist = artist,
                     SourceApp = cleanSource,
+                    SessionCount = Math.Max(1, count),
+                    ActiveSessionIndex = _selectedIndex >= 0 && _selectedIndex < Math.Max(1, count) ? _selectedIndex : 0,
                     IsPlaying = isPlaying,
                     CanPlayPause = canPlayPause,
                     CanSkipNext = canNext,
                     CanSkipPrevious = canPrev,
+                    CanSeek = canSeek && durationSec > 1.0,
                     IsShuffleActive = shuffle,
                     RepeatMode = repeatMode,
-                    PositionSeconds = timeline != null ? Math.Max(0, timeline.Position.TotalSeconds) : 0,
-                    DurationSeconds = timeline != null ? Math.Max(0, (timeline.EndTime - timeline.StartTime).TotalSeconds) : 0,
+                    PositionSeconds = posSec,
+                    DurationSeconds = durationSec,
+                    TimelineCapturedUtc = DateTime.UtcNow,
                     AlbumArt = artwork
                 };
 
@@ -190,13 +285,13 @@ namespace ModernFlyouts.Modules
             }
             catch
             {
-                PublishSnapshot(new MediaSessionSnapshot { HasActiveSession = false });
+                PublishSnapshot(new MediaSessionSnapshot { HasActiveSession = false, SessionCount = 0 });
             }
         }
 
         private static string FormatSourceAppName(string appId)
         {
-            if (string.IsNullOrWhiteSpace(appId)) return "Media Player";
+            if (string.IsNullOrWhiteSpace(appId)) return LocalizationManager.Get("MediaPlayer");
             string trimmed = appId;
             int bang = trimmed.IndexOf('!');
             if (bang > 0) trimmed = trimmed.Substring(0, bang);
@@ -209,7 +304,7 @@ namespace ModernFlyouts.Modules
 
             if (trimmed.Length > 0)
                 return char.ToUpper(trimmed[0]) + trimmed.Substring(1);
-            return "Media Player";
+            return LocalizationManager.Get("MediaPlayer");
         }
 
         private static async Task<BitmapImage> DecodeThumbnailAsync(IRandomAccessStreamReference streamRef)
@@ -299,6 +394,21 @@ namespace ModernFlyouts.Modules
             catch { }
         }
 
+        public async Task SeekToSecondsAsync(double seconds)
+        {
+            try
+            {
+                var s = ResolveSession();
+                if (s != null)
+                {
+                    long ticks = TimeSpan.FromSeconds(Math.Max(0, seconds)).Ticks;
+                    await WinRtBridge.ToTask(s.TryChangePlaybackPositionAsync(ticks)).ConfigureAwait(false);
+                    await RefreshSnapshotAsync().ConfigureAwait(false);
+                }
+            }
+            catch { }
+        }
+
         public async Task ToggleShuffleAsync()
         {
             try
@@ -339,6 +449,7 @@ namespace ModernFlyouts.Modules
             if (_manager != null)
             {
                 try { _manager.CurrentSessionChanged -= OnCurrentSessionChanged; } catch { }
+                try { _manager.SessionsChanged -= OnSessionsChanged; } catch { }
                 _manager = null;
             }
         }

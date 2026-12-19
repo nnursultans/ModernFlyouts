@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
+using ModernFlyouts.Core;
 
 namespace ModernFlyouts.Modules
 {
@@ -8,6 +9,7 @@ namespace ModernFlyouts.Modules
     {
         public int VolumePercent { get; set; }
         public bool IsMuted { get; set; }
+        public string DeviceName { get; set; }
         public bool TriggerFlyout { get; set; }
     }
 
@@ -17,6 +19,25 @@ namespace ModernFlyouts.Modules
         private static readonly Guid IidDeviceEnumerator = new Guid("A95664D2-9614-4F35-A746-DE8DB63617E6");
         private static readonly Guid IidEndpointVolume = new Guid("5CDF2C82-841E-4546-9722-0CF74078229A");
         private static readonly Guid SelfEventTag = new Guid("71F4A8E1-52B9-4D1C-8A17-9E2F4C1B6D03");
+        private static readonly Guid FriendlyNameFmtId = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0");
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct PropertyKey
+        {
+            public Guid FmtId;
+            public uint Pid;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct PropVariantRaw
+        {
+            public ushort Vt;
+            public ushort Reserved1;
+            public ushort Reserved2;
+            public ushort Reserved3;
+            public IntPtr Data1;
+            public IntPtr Data2;
+        }
 
         [DllImport("ole32.dll")]
         private static extern int CoCreateInstance(
@@ -26,11 +47,23 @@ namespace ModernFlyouts.Modules
             ref Guid riid,
             out IntPtr ppv);
 
+        [DllImport("ole32.dll")]
+        private static extern int PropVariantClear(ref PropVariantRaw pvar);
+
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         private delegate int GetDefaultEndpointInvoker(IntPtr self, int flow, int role, out IntPtr endpoint);
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         private delegate int ActivateEndpointInvoker(IntPtr self, ref Guid iid, uint clsCtx, IntPtr activationParams, out IntPtr iface);
+
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        private delegate int OpenPropertyStoreInvoker(IntPtr self, uint stgmAccess, out IntPtr propStore);
+
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        private delegate int GetDeviceIdInvoker(IntPtr self, out IntPtr ppstrId);
+
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        private delegate int PropStoreGetValueInvoker(IntPtr self, ref PropertyKey key, out PropVariantRaw pv);
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         private delegate int SetScalarInvoker(IntPtr self, float level, ref Guid ctx);
@@ -48,6 +81,9 @@ namespace ModernFlyouts.Modules
         private readonly DispatcherTimer _syncTimer;
         private int _lastPercent = -1;
         private bool _lastMuted;
+        private string _currentDeviceId = string.Empty;
+        private string _currentDeviceName = string.Empty;
+        private int _deviceProbeCounter;
         private DateTime _suppressExternalUntil = DateTime.MinValue;
 
         public int CurrentVolumePercent
@@ -58,6 +94,16 @@ namespace ModernFlyouts.Modules
         public bool IsMuted
         {
             get { return _lastMuted; }
+        }
+
+        public string CurrentDeviceName
+        {
+            get
+            {
+                return string.IsNullOrWhiteSpace(_currentDeviceName)
+                    ? LocalizationManager.Get("DefaultAudioDevice")
+                    : _currentDeviceName;
+            }
         }
 
         public bool IsAvailable
@@ -97,6 +143,9 @@ namespace ModernFlyouts.Modules
                 if (getDefault(enumerator, 0, 1, out device) != 0 || device == IntPtr.Zero)
                     return;
 
+                _currentDeviceId = ReadDeviceId(device);
+                _currentDeviceName = ReadFriendlyDeviceName(device);
+
                 var activate = GetSlot<ActivateEndpointInvoker>(device, 3);
                 Guid iidVol = IidEndpointVolume;
                 if (activate(device, ref iidVol, 23u, IntPtr.Zero, out _endpointVolPtr) != 0)
@@ -113,6 +162,98 @@ namespace ModernFlyouts.Modules
                 ReleaseCom(ref device);
                 ReleaseCom(ref enumerator);
             }
+        }
+
+        private void CheckDefaultDeviceChanged()
+        {
+            IntPtr enumerator = IntPtr.Zero;
+            IntPtr device = IntPtr.Zero;
+            try
+            {
+                Guid clsid = ClsidDeviceEnumerator;
+                Guid iidEnum = IidDeviceEnumerator;
+                if (CoCreateInstance(ref clsid, IntPtr.Zero, 23u, ref iidEnum, out enumerator) != 0 || enumerator == IntPtr.Zero)
+                    return;
+
+                var getDefault = GetSlot<GetDefaultEndpointInvoker>(enumerator, 4);
+                if (getDefault(enumerator, 0, 1, out device) != 0 || device == IntPtr.Zero)
+                    return;
+
+                string devId = ReadDeviceId(device);
+                if (!string.Equals(devId, _currentDeviceId, StringComparison.OrdinalIgnoreCase))
+                {
+                    ReleaseCom(ref device);
+                    ReleaseCom(ref enumerator);
+                    ReconnectEndpoint();
+                }
+            }
+            catch
+            {
+            }
+            finally
+            {
+                ReleaseCom(ref device);
+                ReleaseCom(ref enumerator);
+            }
+        }
+
+        private static string ReadDeviceId(IntPtr devicePtr)
+        {
+            try
+            {
+                var getId = GetSlot<GetDeviceIdInvoker>(devicePtr, 5);
+                IntPtr strPtr;
+                if (getId(devicePtr, out strPtr) == 0 && strPtr != IntPtr.Zero)
+                {
+                    try
+                    {
+                        return Marshal.PtrToStringUni(strPtr) ?? string.Empty;
+                    }
+                    finally
+                    {
+                        Marshal.FreeCoTaskMem(strPtr);
+                    }
+                }
+            }
+            catch { }
+            return string.Empty;
+        }
+
+        private static string ReadFriendlyDeviceName(IntPtr devicePtr)
+        {
+            IntPtr propStore = IntPtr.Zero;
+            try
+            {
+                var openStore = GetSlot<OpenPropertyStoreInvoker>(devicePtr, 4);
+                if (openStore(devicePtr, 0u, out propStore) != 0 || propStore == IntPtr.Zero)
+                    return string.Empty;
+
+                var getValue = GetSlot<PropStoreGetValueInvoker>(propStore, 5);
+                var key = new PropertyKey { FmtId = FriendlyNameFmtId, Pid = 14 };
+                PropVariantRaw pv;
+                if (getValue(propStore, ref key, out pv) == 0)
+                {
+                    try
+                    {
+                        if (pv.Vt == 31 && pv.Data1 != IntPtr.Zero) // VT_LPWSTR
+                        {
+                            return Marshal.PtrToStringUni(pv.Data1) ?? string.Empty;
+                        }
+                    }
+                    finally
+                    {
+                        PropVariantClear(ref pv);
+                    }
+                }
+            }
+            catch
+            {
+            }
+            finally
+            {
+                ReleaseCom(ref propStore);
+            }
+            return string.Empty;
         }
 
         private static T GetSlot<T>(IntPtr comObj, int slotIndex) where T : class
@@ -170,6 +311,13 @@ namespace ModernFlyouts.Modules
 
         private void OnSyncTick(object sender, EventArgs e)
         {
+            _deviceProbeCounter++;
+            if (_deviceProbeCounter >= 18) // ~3.2 sec check for plugged-in headphones/Bluetooth switches
+            {
+                _deviceProbeCounter = 0;
+                CheckDefaultDeviceChanged();
+            }
+
             int pct;
             bool muted;
             if (!ReadHardwareState(out pct, out muted)) return;
@@ -188,6 +336,7 @@ namespace ModernFlyouts.Modules
                     {
                         VolumePercent = pct,
                         IsMuted = muted,
+                        DeviceName = CurrentDeviceName,
                         TriggerFlyout = showFlyout
                     });
                 }
@@ -196,6 +345,7 @@ namespace ModernFlyouts.Modules
 
         public void RefreshAndNotify(bool triggerFlyout)
         {
+            CheckDefaultDeviceChanged();
             int pct;
             bool muted;
             if (ReadHardwareState(out pct, out muted))
@@ -211,6 +361,7 @@ namespace ModernFlyouts.Modules
                 {
                     VolumePercent = CurrentVolumePercent,
                     IsMuted = _lastMuted,
+                    DeviceName = CurrentDeviceName,
                     TriggerFlyout = triggerFlyout
                 });
             }
@@ -278,6 +429,7 @@ namespace ModernFlyouts.Modules
                 {
                     VolumePercent = CurrentVolumePercent,
                     IsMuted = _lastMuted,
+                    DeviceName = CurrentDeviceName,
                     TriggerFlyout = false
                 });
             }

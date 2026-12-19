@@ -15,12 +15,16 @@
         <SolidColorBrush x:Key="SubtlePressedBrush" Color="#12FFFFFF" />
         <SolidColorBrush x:Key="AccentBrush" Color="#FF60CDFF" />
         <SolidColorBrush x:Key="AccentHoverBrush" Color="#FF7CD7FF" />
+        <SolidColorBrush x:Key="AccentSubtleBrush" Color="#2860CDFF" />
         <SolidColorBrush x:Key="OnAccentBrush" Color="#FF0C141C" />
         <SolidColorBrush x:Key="SliderTrackBrush" Color="#4BFFFFFF" />
+        <SolidColorBrush x:Key="SliderThumbBgBrush" Color="#FF2B2E36" />
         <SolidColorBrush x:Key="SettingsBgBrush" Color="#FF18191C" />
         <SolidColorBrush x:Key="SettingsSidebarBrush" Color="#FF1F2126" />
         <SolidColorBrush x:Key="SettingsCardBrush" Color="#FF272A30" />
         <SolidColorBrush x:Key="SettingsCardBorderBrush" Color="#1EFFFFFF" />
+        <SolidColorBrush x:Key="ComboBoxBgBrush" Color="#FF30343C" />
+        <SolidColorBrush x:Key="ComboBoxPopupBrush" Color="#FF24272E" />
 
         <FontFamily x:Key="FluentIconsFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
@@ -163,6 +167,112 @@
             </Setter>
         </Style>
 
+        <!-- Fluent Dark/Light ComboBox & ComboBoxItem Styles -->
+        <Style x:Key="FluentComboBoxItemStyle" TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="ItemBd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="5"
+                                Margin="3,1"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="ItemBd" Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBd" Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FluentComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="Background" Value="{DynamicResource ComboBoxBgBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,0,28,0" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource FluentComboBoxItemStyle}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="ToggleBtn"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          Focusable="False"
+                                          ClickMode="Press">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="MainBd"
+                                                Background="{DynamicResource ComboBoxBgBrush}"
+                                                BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="6">
+                                            <Grid>
+                                                <TextBlock Text="&#xE70D;"
+                                                           FontFamily="{StaticResource FluentIconsFont}"
+                                                           FontSize="10"
+                                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                                           HorizontalAlignment="Right"
+                                                           VerticalAlignment="Center"
+                                                           Margin="0,0,10,0" />
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="MainBd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+
+                            <ContentPresenter x:Name="ContentSite"
+                                              IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              Margin="{TemplateBinding Padding}"
+                                              VerticalAlignment="Center"
+                                              HorizontalAlignment="Left" />
+
+                            <Popup x:Name="Popup"
+                                   Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Slide"
+                                   VerticalOffset="4">
+                                <Border MinWidth="{TemplateBinding ActualWidth}"
+                                        MaxHeight="260"
+                                        Background="{DynamicResource ComboBoxPopupBrush}"
+                                        BorderBrush="{DynamicResource FlyoutBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="2,4">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- Fluent Slider Track RepeatButtons & Thumb -->
         <Style x:Key="SliderLeftRepeatButtonStyle" TargetType="RepeatButton">
             <Setter Property="SnapsToDevicePixels" Value="True" />
@@ -207,7 +317,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Thumb">
                         <Grid Width="18" Height="18">
-                            <Ellipse Fill="#FF2B2E36"
+                            <Ellipse Fill="{DynamicResource SliderThumbBgBrush}"
                                      Stroke="{DynamicResource FlyoutBorderBrush}"
                                      StrokeThickness="1" />
                             <Ellipse x:Name="InnerDot"
@@ -250,6 +360,60 @@
                                 </Track.IncreaseRepeatButton>
                                 <Track.Thumb>
                                     <Thumb Style="{StaticResource FluentSliderThumbStyle}" />
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Slim Interactive Media Seek Slider -->
+        <Style x:Key="FluentSeekThumbStyle" TargetType="Thumb">
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="OverridesDefaultStyle" Value="True" />
+            <Setter Property="Height" Value="12" />
+            <Setter Property="Width" Value="12" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Ellipse x:Name="SeekDot"
+                                 Width="10"
+                                 Height="10"
+                                 Fill="{DynamicResource AccentBrush}"
+                                 Stroke="{DynamicResource SliderThumbBgBrush}"
+                                 StrokeThickness="1.5" />
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="SeekDot" Property="Width" Value="12" />
+                                <Setter TargetName="SeekDot" Property="Height" Value="12" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FluentSeekSliderStyle" TargetType="Slider">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsMoveToPointEnabled" Value="True" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid VerticalAlignment="Center" MinHeight="16" Background="Transparent">
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SliderLeftRepeatButtonStyle}"
+                                                  Command="Slider.DecreaseLarge" />
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SliderRightRepeatButtonStyle}"
+                                                  Command="Slider.IncreaseLarge" />
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource FluentSeekThumbStyle}" />
                                 </Track.Thumb>
                             </Track>
                         </Grid>

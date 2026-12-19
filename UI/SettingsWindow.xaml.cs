@@ -29,10 +29,13 @@ namespace ModernFlyouts.UI
             _airplane = airplane;
 
             InitializeComponent();
+            PopulateLanguageDropdown();
+            ApplyLocalization();
             LoadValuesFromSettings();
 
             AppSettings.SettingsChanged += OnExternalSettingsChanged;
             ThemeManager.ThemeUpdated += OnThemeUpdated;
+            LocalizationManager.LanguageChanged += OnLanguageChanged;
         }
 
         protected override void OnSourceInitialized(EventArgs e)
@@ -54,6 +57,15 @@ namespace ModernFlyouts.UI
             Dispatcher.BeginInvoke(new Action(ApplyWindowTitleBarTheme));
         }
 
+        private void OnLanguageChanged(object sender, EventArgs e)
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                ApplyLocalization();
+                LoadValuesFromSettings();
+            }));
+        }
+
         private void OnExternalSettingsChanged(object sender, EventArgs e)
         {
             Dispatcher.BeginInvoke(new Action(LoadValuesFromSettings));
@@ -61,9 +73,142 @@ namespace ModernFlyouts.UI
 
         protected override void OnClosing(CancelEventArgs e)
         {
-            // Keep running in system tray when user closes Settings window
             e.Cancel = true;
             Hide();
+        }
+
+        private void PopulateLanguageDropdown()
+        {
+            LanguageCombo.Items.Clear();
+            foreach (var lang in LocalizationManager.SupportedLanguages)
+            {
+                LanguageCombo.Items.Add(new ComboBoxItem { Tag = lang.Code, Content = lang.NativeName });
+            }
+        }
+
+        private void RebuildLocalizedDropdowns()
+        {
+            ThemeCombo.Items.Clear();
+            ThemeCombo.Items.Add(new ComboBoxItem { Tag = "System", Content = LocalizationManager.Get("ThemeSystem") });
+            ThemeCombo.Items.Add(new ComboBoxItem { Tag = "Dark", Content = LocalizationManager.Get("ThemeDark") });
+            ThemeCombo.Items.Add(new ComboBoxItem { Tag = "Light", Content = LocalizationManager.Get("ThemeLight") });
+
+            AccentCombo.Items.Clear();
+            AccentCombo.Items.Add(new ComboBoxItem { Tag = "Windows", Content = LocalizationManager.Get("AccentWindows") });
+            AccentCombo.Items.Add(new ComboBoxItem { Tag = "Blue", Content = LocalizationManager.Get("AccentBlue") });
+            AccentCombo.Items.Add(new ComboBoxItem { Tag = "Emerald", Content = LocalizationManager.Get("AccentEmerald") });
+            AccentCombo.Items.Add(new ComboBoxItem { Tag = "Violet", Content = LocalizationManager.Get("AccentViolet") });
+            AccentCombo.Items.Add(new ComboBoxItem { Tag = "Rose", Content = LocalizationManager.Get("AccentRose") });
+            AccentCombo.Items.Add(new ComboBoxItem { Tag = "Amber", Content = LocalizationManager.Get("AccentAmber") });
+            AccentCombo.Items.Add(new ComboBoxItem { Tag = "Teal", Content = LocalizationManager.Get("AccentTeal") });
+
+            TopBarCombo.Items.Clear();
+            TopBarCombo.Items.Add(new ComboBoxItem { Tag = "Hover", Content = LocalizationManager.Get("TopBarHover") });
+            TopBarCombo.Items.Add(new ComboBoxItem { Tag = "Always", Content = LocalizationManager.Get("TopBarAlways") });
+            TopBarCombo.Items.Add(new ComboBoxItem { Tag = "Hidden", Content = LocalizationManager.Get("TopBarHidden") });
+
+            MonitorCombo.Items.Clear();
+            MonitorCombo.Items.Add(new ComboBoxItem { Tag = "Primary", Content = LocalizationManager.Get("MonitorPrimary") });
+            MonitorCombo.Items.Add(new ComboBoxItem { Tag = "Cursor", Content = LocalizationManager.Get("MonitorCursor") });
+            var screens = System.Windows.Forms.Screen.AllScreens;
+            if (screens != null && screens.Length > 1)
+            {
+                for (int i = 0; i < screens.Length; i++)
+                {
+                    string label = string.Format("Display {0} ({1}x{2})", i + 1, screens[i].Bounds.Width, screens[i].Bounds.Height);
+                    MonitorCombo.Items.Add(new ComboBoxItem { Tag = "Screen:" + i, Content = label });
+                }
+            }
+
+            AlignmentCombo.Items.Clear();
+            AlignmentCombo.Items.Add(new ComboBoxItem { Tag = "TopLeft", Content = LocalizationManager.Get("AlignTopLeft") });
+            AlignmentCombo.Items.Add(new ComboBoxItem { Tag = "TopCenter", Content = LocalizationManager.Get("AlignTopCenter") });
+            AlignmentCombo.Items.Add(new ComboBoxItem { Tag = "TopRight", Content = LocalizationManager.Get("AlignTopRight") });
+            AlignmentCombo.Items.Add(new ComboBoxItem { Tag = "BottomCenter", Content = LocalizationManager.Get("AlignBottomCenter") });
+            AlignmentCombo.Items.Add(new ComboBoxItem { Tag = "BottomLeft", Content = LocalizationManager.Get("AlignBottomLeft") });
+            AlignmentCombo.Items.Add(new ComboBoxItem { Tag = "BottomRight", Content = LocalizationManager.Get("AlignBottomRight") });
+            AlignmentCombo.Items.Add(new ComboBoxItem { Tag = "Custom", Content = LocalizationManager.Get("AlignCustom") });
+        }
+
+        private void ApplyLocalization()
+        {
+            _loadingUi = true;
+            try
+            {
+                Title = LocalizationManager.Get("AppTitle");
+                SubtitleText.Text = LocalizationManager.Get("Subtitle");
+                SidebarShowFlyoutBtn.Content = LocalizationManager.Get("ShowFlyoutBtn");
+                TrayRunningHintText.Text = LocalizationManager.Get("TrayRunningHint");
+
+                NavAppearanceText.Text = LocalizationManager.Get("NavAppearance");
+                NavLayoutText.Text = LocalizationManager.Get("NavLayout");
+                NavModulesText.Text = LocalizationManager.Get("NavModules");
+                NavGeneralText.Text = LocalizationManager.Get("NavGeneral");
+
+                HeaderAppearanceText.Text = LocalizationManager.Get("HeaderAppearance");
+                LangTitleText.Text = LocalizationManager.Get("LangTitle");
+                LangDescText.Text = LocalizationManager.Get("LangDesc");
+                ThemeTitleText.Text = LocalizationManager.Get("ThemeTitle");
+                ThemeDescText.Text = LocalizationManager.Get("ThemeDesc");
+                AccentTitleText.Text = LocalizationManager.Get("AccentTitle");
+                AccentDescText.Text = LocalizationManager.Get("AccentDesc");
+                AcrylicTitleText.Text = LocalizationManager.Get("AcrylicTitle");
+                AcrylicDescText.Text = LocalizationManager.Get("AcrylicDesc");
+                OpacityTitleText.Text = LocalizationManager.Get("OpacityTitle");
+                OpacityDescText.Text = LocalizationManager.Get("OpacityDesc");
+                ScaleTitleText.Text = LocalizationManager.Get("ScaleTitle");
+                ScaleDescText.Text = LocalizationManager.Get("ScaleDesc");
+                TopBarTitleText.Text = LocalizationManager.Get("TopBarTitle");
+                TopBarDescText.Text = LocalizationManager.Get("TopBarDesc");
+                AnimTitleText.Text = LocalizationManager.Get("AnimTitle");
+                AnimDescText.Text = LocalizationManager.Get("AnimDesc");
+
+                HeaderLayoutText.Text = LocalizationManager.Get("HeaderLayout");
+                MonitorTitleText.Text = LocalizationManager.Get("MonitorTitle");
+                MonitorDescText.Text = LocalizationManager.Get("MonitorDesc");
+                AlignTitleText.Text = LocalizationManager.Get("AlignTitle");
+                AlignDescText.Text = LocalizationManager.Get("AlignDesc");
+                ResetCoordTitleText.Text = LocalizationManager.Get("ResetCoordTitle");
+                ResetCoordDescText.Text = LocalizationManager.Get("ResetCoordDesc");
+                ResetCoordBtn.Content = LocalizationManager.Get("ResetCoordBtn");
+                TimeoutTitleText.Text = LocalizationManager.Get("TimeoutTitle");
+                TimeoutDescText.Text = LocalizationManager.Get("TimeoutDesc");
+
+                HeaderModulesText.Text = LocalizationManager.Get("HeaderModules");
+                AudioModTitleText.Text = LocalizationManager.Get("AudioModTitle");
+                AudioModDescText.Text = LocalizationManager.Get("AudioModDesc");
+                ShowMediaToggle.Content = LocalizationManager.Get("ShowMediaOpt");
+                ShowVolOnMediaKeysToggle.Content = LocalizationManager.Get("ShowVolOnMediaOpt");
+                WheelStepLabelText.Text = LocalizationManager.Get("WheelStepLabel");
+                BrightModTitleText.Text = LocalizationManager.Get("BrightModTitle");
+                AirModTitleText.Text = LocalizationManager.Get("AirModTitle");
+                AirModDescText.Text = LocalizationManager.Get("AirModDesc");
+                LockModTitleText.Text = LocalizationManager.Get("LockModTitle");
+                LockModDescText.Text = LocalizationManager.Get("LockModDesc");
+
+                HeaderGeneralText.Text = LocalizationManager.Get("HeaderGeneral");
+                HotkeyTitleText.Text = LocalizationManager.Get("HotkeyTitle");
+                HotkeyDescText.Text = LocalizationManager.Get("HotkeyDesc");
+                HideOsdTitleText.Text = LocalizationManager.Get("HideOsdTitle");
+                HideOsdDescText.Text = LocalizationManager.Get("HideOsdDesc");
+                StartupTitleText.Text = LocalizationManager.Get("StartupTitle");
+                StartupDescText.Text = LocalizationManager.Get("StartupDesc");
+                PauseTitleText.Text = LocalizationManager.Get("PauseTitle");
+                PauseDescText.Text = LocalizationManager.Get("PauseDesc");
+                PreviewTitleText.Text = LocalizationManager.Get("PreviewTitle");
+                PreviewDescText.Text = LocalizationManager.Get("PreviewDesc");
+                BtnPreviewAudio.Content = LocalizationManager.Get("BtnPreviewAudio");
+                BtnPreviewBright.Content = LocalizationManager.Get("BtnPreviewBright");
+                BtnPreviewAir.Content = LocalizationManager.Get("BtnPreviewAir");
+                BtnPreviewCaps.Content = LocalizationManager.Get("BtnPreviewCaps");
+                BtnPreviewInsert.Content = LocalizationManager.Get("BtnPreviewInsert");
+
+                RebuildLocalizedDropdowns();
+            }
+            finally
+            {
+                _loadingUi = false;
+            }
         }
 
         private void LoadValuesFromSettings()
@@ -73,20 +218,32 @@ namespace ModernFlyouts.UI
             {
                 var s = AppSettings.Current;
 
+                SelectComboByTag(LanguageCombo, s.Language);
                 SelectComboByTag(ThemeCombo, s.Theme);
+                SelectComboByTag(AccentCombo, s.AccentColorMode);
                 AcrylicToggle.IsChecked = s.UseAcrylicBlur;
+
                 int opacityPct = (int)Math.Round(s.FlyoutOpacity * 100.0);
                 OpacitySlider.Value = opacityPct;
                 OpacityPercentText.Text = opacityPct + "%";
-                SelectComboByTag(TopBarCombo, s.TopBarMode);
 
+                int scalePct = (int)Math.Round(s.FlyoutScale * 100.0);
+                ScaleSlider.Value = scalePct;
+                ScalePercentText.Text = scalePct + "%";
+
+                SelectComboByTag(TopBarCombo, s.TopBarMode);
+                AnimationsToggle.IsChecked = s.EnableAnimations;
+
+                SelectComboByTag(MonitorCombo, s.TargetMonitor);
                 SelectComboByTag(AlignmentCombo, s.AlignmentPreset);
                 TimeoutSlider.Value = s.HideTimeoutMs;
-                TimeoutValueText.Text = (s.HideTimeoutMs / 1000.0).ToString("0.0") + " sec";
+                TimeoutValueText.Text = (s.HideTimeoutMs / 1000.0).ToString("0.0") + " " + LocalizationManager.Get("SecUnit");
 
                 AudioModuleToggle.IsChecked = s.AudioModuleEnabled;
                 ShowMediaToggle.IsChecked = s.ShowMediaInAudioFlyout;
                 ShowVolOnMediaKeysToggle.IsChecked = s.ShowVolumeOnMediaKeys;
+                SelectComboByTag(WheelStepCombo, s.VolumeWheelStep.ToString());
+
                 BrightnessModuleToggle.IsChecked = s.BrightnessModuleEnabled;
                 AirplaneModuleToggle.IsChecked = s.AirplaneModeModuleEnabled;
 
@@ -101,13 +258,14 @@ namespace ModernFlyouts.UI
                 ScrollLockToggle.IsEnabled = s.LockKeysModuleEnabled;
                 InsertKeyToggle.IsEnabled = s.LockKeysModuleEnabled;
 
+                HotkeyToggle.IsChecked = s.GlobalSummonHotkeyEnabled;
                 HideDefaultOsdToggle.IsChecked = s.HideDefaultWindowsOSD;
                 StartupToggle.IsChecked = s.RunAtStartup;
                 PauseFlyoutsToggle.IsChecked = s.FlyoutsPaused;
 
                 BrightnessSupportLabel.Text = _brightness.IsHardwareSupported
-                    ? "Hardware WMI backlight control is active"
-                    : "External display without WMI backlight (preview mode available)";
+                    ? LocalizationManager.Get("BrightWmiActive")
+                    : LocalizationManager.Get("BrightPreviewOnly");
             }
             finally
             {
@@ -138,6 +296,19 @@ namespace ModernFlyouts.UI
             PageGeneral.Visibility = NavGeneral.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        private void OnLanguageComboChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loadingUi) return;
+            var item = LanguageCombo.SelectedItem as ComboBoxItem;
+            if (item != null && item.Tag is string)
+            {
+                string code = (string)item.Tag;
+                AppSettings.Current.Language = code;
+                AppSettings.Current.Save(notify: false);
+                LocalizationManager.ApplyLanguage(code);
+            }
+        }
+
         private void OnThemeComboChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_loadingUi) return;
@@ -145,6 +316,18 @@ namespace ModernFlyouts.UI
             if (item != null && item.Tag is string)
             {
                 AppSettings.Current.Theme = (string)item.Tag;
+                ThemeManager.ApplyCurrentTheme();
+                AppSettings.Current.Save(notify: true);
+            }
+        }
+
+        private void OnAccentComboChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loadingUi) return;
+            var item = AccentCombo.SelectedItem as ComboBoxItem;
+            if (item != null && item.Tag is string)
+            {
+                AppSettings.Current.AccentColorMode = (string)item.Tag;
                 ThemeManager.ApplyCurrentTheme();
                 AppSettings.Current.Save(notify: true);
             }
@@ -161,6 +344,22 @@ namespace ModernFlyouts.UI
             }
         }
 
+        private void OnMonitorComboChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loadingUi) return;
+            var item = MonitorCombo.SelectedItem as ComboBoxItem;
+            if (item != null && item.Tag is string)
+            {
+                AppSettings.Current.TargetMonitor = (string)item.Tag;
+                if (AppSettings.Current.AlignmentPreset == "Custom")
+                {
+                    AppSettings.Current.AlignmentPreset = "TopLeft";
+                }
+                AppSettings.Current.Save(notify: true);
+                _flyout.ShowAudioAndMediaFlyout(_audio.CurrentVolumePercent, _audio.IsMuted);
+            }
+        }
+
         private void OnAlignmentComboChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_loadingUi) return;
@@ -170,6 +369,18 @@ namespace ModernFlyouts.UI
                 AppSettings.Current.AlignmentPreset = (string)item.Tag;
                 AppSettings.Current.Save(notify: true);
                 _flyout.ShowAudioAndMediaFlyout(_audio.CurrentVolumePercent, _audio.IsMuted);
+            }
+        }
+
+        private void OnWheelStepComboChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loadingUi) return;
+            var item = WheelStepCombo.SelectedItem as ComboBoxItem;
+            int step;
+            if (item != null && item.Tag is string && int.TryParse((string)item.Tag, out step))
+            {
+                AppSettings.Current.VolumeWheelStep = step;
+                AppSettings.Current.Save(notify: true);
             }
         }
 
@@ -186,12 +397,24 @@ namespace ModernFlyouts.UI
             AppSettings.Current.Save(notify: true);
         }
 
+        private void OnScaleSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (ScalePercentText != null)
+            {
+                ScalePercentText.Text = ((int)Math.Round(e.NewValue)) + "%";
+            }
+            if (_loadingUi) return;
+
+            AppSettings.Current.FlyoutScale = e.NewValue / 100.0;
+            AppSettings.Current.Save(notify: true);
+        }
+
         private void OnTimeoutSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             int ms = (int)Math.Round(e.NewValue);
             if (TimeoutValueText != null)
             {
-                TimeoutValueText.Text = (ms / 1000.0).ToString("0.0") + " sec";
+                TimeoutValueText.Text = (ms / 1000.0).ToString("0.0") + " " + LocalizationManager.Get("SecUnit");
             }
             if (_loadingUi) return;
 
@@ -205,6 +428,7 @@ namespace ModernFlyouts.UI
 
             var s = AppSettings.Current;
             s.UseAcrylicBlur = AcrylicToggle.IsChecked == true;
+            s.EnableAnimations = AnimationsToggle.IsChecked == true;
             s.AudioModuleEnabled = AudioModuleToggle.IsChecked == true;
             s.ShowMediaInAudioFlyout = ShowMediaToggle.IsChecked == true;
             s.ShowVolumeOnMediaKeys = ShowVolOnMediaKeysToggle.IsChecked == true;
@@ -217,6 +441,7 @@ namespace ModernFlyouts.UI
             s.ScrollLockEnabled = ScrollLockToggle.IsChecked == true;
             s.InsertKeyEnabled = InsertKeyToggle.IsChecked == true;
 
+            s.GlobalSummonHotkeyEnabled = HotkeyToggle.IsChecked == true;
             s.HideDefaultWindowsOSD = HideDefaultOsdToggle.IsChecked == true;
             s.RunAtStartup = StartupToggle.IsChecked == true;
             s.FlyoutsPaused = PauseFlyoutsToggle.IsChecked == true;
@@ -268,7 +493,7 @@ namespace ModernFlyouts.UI
                 KeyKind = LockKeyKind.CapsLock,
                 IsActive = capsActive,
                 Title = "Caps Lock",
-                StatusText = capsActive ? "Caps Lock is On" : "Caps Lock is Off"
+                StatusText = capsActive ? LocalizationManager.Get("CapsOn") : LocalizationManager.Get("CapsOff")
             });
         }
 
@@ -284,8 +509,8 @@ namespace ModernFlyouts.UI
             {
                 KeyKind = LockKeyKind.Insert,
                 IsActive = insActive,
-                Title = "Insert Mode",
-                StatusText = insActive ? "Overtype mode" : "Insert mode"
+                Title = LocalizationManager.Get("InsertTitle"),
+                StatusText = insActive ? LocalizationManager.Get("InsertOvertype") : LocalizationManager.Get("InsertNormal")
             });
         }
 

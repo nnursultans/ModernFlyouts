@@ -13,7 +13,11 @@ namespace ModernFlyouts.UI
         private static extern bool DestroyIcon(IntPtr handle);
 
         private readonly NotifyIcon _notifyIcon;
+        private readonly ToolStripMenuItem _showMenuItem;
+        private readonly ToolStripMenuItem _settingsMenuItem;
+        private readonly ToolStripMenuItem _resetPosMenuItem;
         private readonly ToolStripMenuItem _pauseMenuItem;
+        private readonly ToolStripMenuItem _exitMenuItem;
         private IntPtr _nativeIconHandle = IntPtr.Zero;
 
         public event EventHandler ShowFlyoutRequested;
@@ -24,15 +28,15 @@ namespace ModernFlyouts.UI
         {
             var menu = new ContextMenuStrip();
 
-            var showItem = new ToolStripMenuItem("Show Audio Flyout");
-            showItem.Click += (s, e) => { var h = ShowFlyoutRequested; if (h != null) h(this, EventArgs.Empty); };
+            _showMenuItem = new ToolStripMenuItem();
+            _showMenuItem.Click += (s, e) => { var h = ShowFlyoutRequested; if (h != null) h(this, EventArgs.Empty); };
 
-            var settingsItem = new ToolStripMenuItem("Settings...");
-            settingsItem.Font = new Font(settingsItem.Font, FontStyle.Bold);
-            settingsItem.Click += (s, e) => { var h = OpenSettingsRequested; if (h != null) h(this, EventArgs.Empty); };
+            _settingsMenuItem = new ToolStripMenuItem();
+            _settingsMenuItem.Font = new Font(_settingsMenuItem.Font, FontStyle.Bold);
+            _settingsMenuItem.Click += (s, e) => { var h = OpenSettingsRequested; if (h != null) h(this, EventArgs.Empty); };
 
-            var resetPosItem = new ToolStripMenuItem("Reset Screen Position");
-            resetPosItem.Click += (s, e) =>
+            _resetPosMenuItem = new ToolStripMenuItem();
+            _resetPosMenuItem.Click += (s, e) =>
             {
                 AppSettings.Current.AlignmentPreset = "TopLeft";
                 AppSettings.Current.Save(notify: true);
@@ -40,7 +44,7 @@ namespace ModernFlyouts.UI
                 if (h != null) h(this, EventArgs.Empty);
             };
 
-            _pauseMenuItem = new ToolStripMenuItem("Pause Flyouts")
+            _pauseMenuItem = new ToolStripMenuItem
             {
                 Checked = AppSettings.Current.FlyoutsPaused
             };
@@ -50,16 +54,16 @@ namespace ModernFlyouts.UI
                 AppSettings.Current.Save(notify: true);
             };
 
-            var exitItem = new ToolStripMenuItem("Exit");
-            exitItem.Click += (s, e) => { var h = ExitRequested; if (h != null) h(this, EventArgs.Empty); };
+            _exitMenuItem = new ToolStripMenuItem();
+            _exitMenuItem.Click += (s, e) => { var h = ExitRequested; if (h != null) h(this, EventArgs.Empty); };
 
-            menu.Items.Add(showItem);
-            menu.Items.Add(settingsItem);
+            menu.Items.Add(_showMenuItem);
+            menu.Items.Add(_settingsMenuItem);
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(resetPosItem);
+            menu.Items.Add(_resetPosMenuItem);
             menu.Items.Add(_pauseMenuItem);
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(exitItem);
+            menu.Items.Add(_exitMenuItem);
 
             _notifyIcon = new NotifyIcon
             {
@@ -70,7 +74,24 @@ namespace ModernFlyouts.UI
             };
 
             _notifyIcon.DoubleClick += (s, e) => { var h = OpenSettingsRequested; if (h != null) h(this, EventArgs.Empty); };
+
+            ApplyLocalization();
             AppSettings.SettingsChanged += OnSettingsChanged;
+            LocalizationManager.LanguageChanged += OnLanguageChanged;
+        }
+
+        private void OnLanguageChanged(object sender, EventArgs e)
+        {
+            ApplyLocalization();
+        }
+
+        private void ApplyLocalization()
+        {
+            _showMenuItem.Text = LocalizationManager.Get("TrayShow");
+            _settingsMenuItem.Text = LocalizationManager.Get("TraySettings");
+            _resetPosMenuItem.Text = LocalizationManager.Get("TrayResetPos");
+            _pauseMenuItem.Text = LocalizationManager.Get("TrayPause");
+            _exitMenuItem.Text = LocalizationManager.Get("TrayExit");
         }
 
         private void OnSettingsChanged(object sender, EventArgs e)
@@ -96,7 +117,6 @@ namespace ModernFlyouts.UI
                     g.FillPath(bgBrush, bgPath);
                 }
 
-                // Draw crisp white volume track & knob inside rounded Fluent card
                 using (var trackPen = new Pen(Color.FromArgb(140, 255, 255, 255), 3.0f))
                 using (var activePen = new Pen(Color.White, 3.0f))
                 using (var knobBrush = new SolidBrush(Color.White))
@@ -131,6 +151,7 @@ namespace ModernFlyouts.UI
         public void Dispose()
         {
             AppSettings.SettingsChanged -= OnSettingsChanged;
+            LocalizationManager.LanguageChanged -= OnLanguageChanged;
             _notifyIcon.Visible = false;
             _notifyIcon.Dispose();
             if (_nativeIconHandle != IntPtr.Zero)

@@ -17,9 +17,12 @@ namespace ModernFlyouts.UI
         private readonly BrightnessModule _brightness;
 
         private readonly DispatcherTimer _hideTimer;
+        private readonly DispatcherTimer _timelineTickTimer;
         private IntPtr _hwnd = IntPtr.Zero;
         private bool _updatingAudioUi;
         private bool _updatingBrightnessUi;
+        private bool _updatingSeekUi;
+        private bool _isUserSeeking;
 
         // Custom non-activating drag state
         private bool _isDragging;
@@ -40,8 +43,18 @@ namespace ModernFlyouts.UI
             _hideTimer = new DispatcherTimer();
             _hideTimer.Tick += OnHideTimerTick;
 
+            _timelineTickTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(500)
+            };
+            _timelineTickTimer.Tick += OnTimelineTick;
+
             AppSettings.SettingsChanged += OnSettingsChanged;
             ThemeManager.ThemeUpdated += OnThemeUpdated;
+            LocalizationManager.LanguageChanged += OnLanguageChanged;
+
+            ApplyLocalizedTooltips();
+            ApplyScaleFromSettings();
         }
 
         public void EnsureHandleReady()
@@ -55,7 +68,6 @@ namespace ModernFlyouts.UI
             base.OnSourceInitialized(e);
             _hwnd = new WindowInteropHelper(this).Handle;
 
-            // Prevent Alt+Tab entry and prevent stealing focus from active apps/games
             long exStyle = NativeMethods.GetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE).ToInt64();
             exStyle |= NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_NOACTIVATE;
             NativeMethods.SetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE, new IntPtr(exStyle));
@@ -84,15 +96,43 @@ namespace ModernFlyouts.UI
             return IntPtr.Zero;
         }
 
+        private void OnLanguageChanged(object sender, EventArgs e)
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                ApplyLocalizedTooltips();
+                UpdateAudioControls(_audio.CurrentVolumePercent, _audio.IsMuted);
+                ApplyMediaSnapshot(_media.LatestSnapshot);
+            }));
+        }
+
+        private void ApplyLocalizedTooltips()
+        {
+            DragBarArea.ToolTip = LocalizationManager.Get("DragTooltip");
+            PinTopBarBtn.ToolTip = LocalizationManager.Get("PinTooltip");
+            ResetPosBtn.ToolTip = LocalizationManager.Get("ResetPosTooltip");
+            SettingsShortcutBtn.ToolTip = LocalizationManager.Get("SettingsTooltip");
+            DismissBtn.ToolTip = LocalizationManager.Get("HideTooltip");
+            MuteBtn.ToolTip = LocalizationManager.Get("MuteTooltip");
+            ShuffleBtn.ToolTip = LocalizationManager.Get("ShuffleTooltip");
+            PrevTrackBtn.ToolTip = LocalizationManager.Get("PrevTooltip");
+            PlayPauseBtn.ToolTip = LocalizationManager.Get("PlayPauseTooltip");
+            NextTrackBtn.ToolTip = LocalizationManager.Get("NextTooltip");
+            RepeatBtn.ToolTip = LocalizationManager.Get("RepeatTooltip");
+            PrevSessionBtn.ToolTip = LocalizationManager.Get("PrevSessionTooltip");
+            NextSessionBtn.ToolTip = LocalizationManager.Get("NextSessionTooltip");
+        }
+
         private void OnSettingsChanged(object sender, EventArgs e)
         {
             Dispatcher.BeginInvoke(new Action(() =>
             {
+                ApplyScaleFromSettings();
                 RefreshBackdropAndTopBar();
                 ApplyPositionFromSettings();
                 if (AppSettings.Current.FlyoutsPaused && IsVisible)
                 {
-                    Hide();
+                    HideAndStopTimers();
                 }
             }));
         }
@@ -100,6 +140,13 @@ namespace ModernFlyouts.UI
         private void OnThemeUpdated(object sender, EventArgs e)
         {
             Dispatcher.BeginInvoke(new Action(RefreshBackdropAndTopBar));
+        }
+
+        private void ApplyScaleFromSettings()
+        {
+            double scale = AppSettings.Current.FlyoutScale;
+            FlyoutScaleTransform.ScaleX = scale;
+            FlyoutScaleTransform.ScaleY = scale;
         }
 
         private void RefreshBackdropAndTopBar()
@@ -161,11 +208,13 @@ namespace ModernFlyouts.UI
                 ApplyMediaSnapshot(_media.LatestSnapshot);
                 MediaSection.Visibility = Visibility.Visible;
                 AudioMediaDivider.Visibility = includeVolume ? Visibility.Visible : Visibility.Collapsed;
+                _timelineTickTimer.Start();
             }
             else
             {
                 MediaSection.Visibility = Visibility.Collapsed;
                 AudioMediaDivider.Visibility = Visibility.Collapsed;
+                _timelineTickTimer.Stop();
             }
 
             PresentFlyout();
@@ -179,6 +228,8 @@ namespace ModernFlyouts.UI
             bool showMedia = AppSettings.Current.ShowMediaInAudioFlyout && snap.HasActiveSession;
             MediaSection.Visibility = showMedia ? Visibility.Visible : Visibility.Collapsed;
             AudioMediaDivider.Visibility = showMedia ? Visibility.Visible : Visibility.Collapsed;
+            if (showMedia) _timelineTickTimer.Start();
+            else _timelineTickTimer.Stop();
         }
 
         public void ShowBrightnessFlyout(int brightnessPercent)
@@ -191,6 +242,7 @@ namespace ModernFlyouts.UI
                 NativeMethods.SuppressLegacyNativeOsd(true);
             }
 
+            _timelineTickTimer.Stop();
             AudioSection.Visibility = Visibility.Collapsed;
             AudioMediaDivider.Visibility = Visibility.Collapsed;
             MediaSection.Visibility = Visibility.Collapsed;
@@ -209,10 +261,10 @@ namespace ModernFlyouts.UI
 
             ShowStatusFlyout(
                 glyph: "\uE709",
-                title: "Airplane Mode",
-                subtitle: isEnabled ? "All wireless networks are turned off" : "Wireless networks are active",
+                title: LocalizationManager.Get("AirplaneTitle"),
+                subtitle: isEnabled ? LocalizationManager.Get("AirplaneOnSub") : LocalizationManager.Get("AirplaneOffSub"),
                 isActive: isEnabled,
-                pillText: isEnabled ? "ON" : "OFF");
+                pillText: isEnabled ? LocalizationManager.Get("PillOn") : LocalizationManager.Get("PillOff"));
         }
 
         public void ShowLockKeyFlyout(LockKeyEventArgs args)
@@ -222,14 +274,15 @@ namespace ModernFlyouts.UI
 
             string glyph = args.KeyKind == LockKeyKind.Insert ? "\uE765" : "\uE72E";
             string pill = args.KeyKind == LockKeyKind.Insert
-                ? (args.IsActive ? "OVR" : "INS")
-                : (args.IsActive ? "ON" : "OFF");
+                ? (args.IsActive ? LocalizationManager.Get("PillOvr") : LocalizationManager.Get("PillIns"))
+                : (args.IsActive ? LocalizationManager.Get("PillOn") : LocalizationManager.Get("PillOff"));
 
             ShowStatusFlyout(glyph, args.Title, args.StatusText, args.IsActive, pill);
         }
 
         private void ShowStatusFlyout(string glyph, string title, string subtitle, bool isActive, string pillText)
         {
+            _timelineTickTimer.Stop();
             AudioSection.Visibility = Visibility.Collapsed;
             AudioMediaDivider.Visibility = Visibility.Collapsed;
             MediaSection.Visibility = Visibility.Collapsed;
@@ -263,25 +316,39 @@ namespace ModernFlyouts.UI
             ApplyPositionFromSettings();
 
             bool wasHidden = !IsVisible;
+            bool animate = AppSettings.Current.EnableAnimations;
+
             if (wasHidden)
             {
                 OuterSurface.BeginAnimation(OpacityProperty, null);
-                OuterSurface.Opacity = 0.0;
-                Show();
-                ApplyPositionFromSettings();
+                SlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
 
-                var fadeIn = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(150))
+                if (animate)
                 {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                };
-                bool fromBottom = AppSettings.Current.AlignmentPreset.StartsWith("Bottom", StringComparison.OrdinalIgnoreCase);
-                var slideIn = new DoubleAnimation(fromBottom ? 10.0 : -10.0, 0.0, TimeSpan.FromMilliseconds(170))
-                {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                };
+                    OuterSurface.Opacity = 0.0;
+                    Show();
+                    ApplyPositionFromSettings();
 
-                OuterSurface.BeginAnimation(OpacityProperty, fadeIn);
-                SlideTransform.BeginAnimation(TranslateTransform.YProperty, slideIn);
+                    var fadeIn = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(150))
+                    {
+                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                    };
+                    bool fromBottom = AppSettings.Current.AlignmentPreset.StartsWith("Bottom", StringComparison.OrdinalIgnoreCase);
+                    var slideIn = new DoubleAnimation(fromBottom ? 10.0 : -10.0, 0.0, TimeSpan.FromMilliseconds(170))
+                    {
+                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                    };
+
+                    OuterSurface.BeginAnimation(OpacityProperty, fadeIn);
+                    SlideTransform.BeginAnimation(TranslateTransform.YProperty, slideIn);
+                }
+                else
+                {
+                    OuterSurface.Opacity = 1.0;
+                    SlideTransform.Y = 0.0;
+                    Show();
+                    ApplyPositionFromSettings();
+                }
             }
             else
             {
@@ -295,7 +362,7 @@ namespace ModernFlyouts.UI
         private void RestartHideTimer()
         {
             _hideTimer.Stop();
-            if (IsMouseOver || _isDragging) return;
+            if (IsMouseOver || _isDragging || _isUserSeeking) return;
 
             _hideTimer.Interval = TimeSpan.FromMilliseconds(AppSettings.Current.HideTimeoutMs);
             _hideTimer.Start();
@@ -304,15 +371,28 @@ namespace ModernFlyouts.UI
         private void OnHideTimerTick(object sender, EventArgs e)
         {
             _hideTimer.Stop();
-            if (IsMouseOver || _isDragging) return;
+            if (IsMouseOver || _isDragging || _isUserSeeking) return;
 
             DismissWithAnimation();
+        }
+
+        private void HideAndStopTimers()
+        {
+            _hideTimer.Stop();
+            _timelineTickTimer.Stop();
+            Hide();
         }
 
         public void DismissWithAnimation()
         {
             _hideTimer.Stop();
             if (!IsVisible) return;
+
+            if (!AppSettings.Current.EnableAnimations)
+            {
+                HideAndStopTimers();
+                return;
+            }
 
             var fadeOut = new DoubleAnimation(OuterSurface.Opacity, 0.0, TimeSpan.FromMilliseconds(140))
             {
@@ -322,7 +402,7 @@ namespace ModernFlyouts.UI
             {
                 if (OuterSurface.Opacity <= 0.05)
                 {
-                    Hide();
+                    HideAndStopTimers();
                 }
             };
             OuterSurface.BeginAnimation(OpacityProperty, fadeOut);
@@ -335,9 +415,10 @@ namespace ModernFlyouts.UI
             _updatingAudioUi = true;
             try
             {
+                AudioDeviceNameText.Text = _audio.CurrentDeviceName;
                 VolumeSlider.Value = percent;
-                VolumeValueText.Text = isMuted ? "Mute" : percent.ToString();
-                VolumeValueText.FontSize = isMuted ? 12 : 14;
+                VolumeValueText.Text = isMuted ? LocalizationManager.Get("MutedLabel") : percent.ToString();
+                VolumeValueText.FontSize = isMuted ? 11.5 : 14;
                 VolumeGlyphText.Text = ResolveVolumeGlyph(percent, isMuted);
                 VolumeGlyphText.Foreground = isMuted
                     ? (Brush)Application.Current.Resources["MutedTextBrush"]
@@ -361,17 +442,28 @@ namespace ModernFlyouts.UI
         {
             if (snap == null || !snap.HasActiveSession)
             {
-                MediaSourceBadge.Text = "Media Player";
-                MediaTitleText.Text = "No active media session";
-                MediaArtistText.Text = "Play music or video to control it here";
+                MediaSourceBadge.Text = LocalizationManager.Get("MediaPlayer");
+                SessionSwitcherPanel.Visibility = Visibility.Collapsed;
+                MediaTitleText.Text = LocalizationManager.Get("NoActiveMedia");
+                MediaArtistText.Text = LocalizationManager.Get("NoActiveMediaSub");
                 AlbumArtBorder.Visibility = Visibility.Collapsed;
                 MediaFallbackIcon.Visibility = Visibility.Visible;
-                MediaTimelineBar.Visibility = Visibility.Collapsed;
+                MediaTimelineContainer.Visibility = Visibility.Collapsed;
                 PlayPauseGlyph.Text = "\uE768";
                 return;
             }
 
             MediaSourceBadge.Text = snap.SourceApp;
+            if (snap.SessionCount > 1)
+            {
+                SessionIndexText.Text = (snap.ActiveSessionIndex + 1) + "/" + snap.SessionCount;
+                SessionSwitcherPanel.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                SessionSwitcherPanel.Visibility = Visibility.Collapsed;
+            }
+
             MediaTitleText.Text = snap.Title;
             MediaArtistText.Text = snap.Artist;
 
@@ -414,14 +506,53 @@ namespace ModernFlyouts.UI
 
             if (snap.DurationSeconds > 1.0)
             {
-                MediaTimelineBar.Maximum = snap.DurationSeconds;
-                MediaTimelineBar.Value = Math.Min(snap.DurationSeconds, snap.PositionSeconds);
-                MediaTimelineBar.Visibility = Visibility.Visible;
+                UpdateTimelineDisplay(snap);
+                MediaSeekSlider.IsEnabled = snap.CanSeek;
+                MediaTimelineContainer.Visibility = Visibility.Visible;
             }
             else
             {
-                MediaTimelineBar.Visibility = Visibility.Collapsed;
+                MediaTimelineContainer.Visibility = Visibility.Collapsed;
             }
+        }
+
+        private void OnTimelineTick(object sender, EventArgs e)
+        {
+            if (!IsVisible || MediaSection.Visibility != Visibility.Visible || _isUserSeeking) return;
+            var snap = _media.LatestSnapshot;
+            if (snap != null && snap.HasActiveSession && snap.DurationSeconds > 1.0)
+            {
+                UpdateTimelineDisplay(snap);
+            }
+        }
+
+        private void UpdateTimelineDisplay(MediaSessionSnapshot snap)
+        {
+            if (_isUserSeeking) return;
+            _updatingSeekUi = true;
+            try
+            {
+                double est = snap.GetEstimatedPositionSeconds();
+                MediaSeekSlider.Maximum = snap.DurationSeconds;
+                MediaSeekSlider.Value = est;
+                MediaElapsedText.Text = FormatTime(est);
+                MediaDurationText.Text = FormatTime(snap.DurationSeconds);
+            }
+            finally
+            {
+                _updatingSeekUi = false;
+            }
+        }
+
+        private static string FormatTime(double totalSeconds)
+        {
+            if (totalSeconds < 0) totalSeconds = 0;
+            var ts = TimeSpan.FromSeconds(totalSeconds);
+            if (ts.TotalHours >= 1.0)
+            {
+                return string.Format("{0}:{1:D2}:{2:D2}", (int)ts.TotalHours, ts.Minutes, ts.Seconds);
+            }
+            return string.Format("{0}:{1:D2}", ts.Minutes, ts.Seconds);
         }
 
         private void UpdateBrightnessControls(int percent)
@@ -438,16 +569,64 @@ namespace ModernFlyouts.UI
             }
         }
 
-        // --- Positioning & Dragging ---
+        // --- Multi-Monitor Aware Positioning & Dragging ---
+
+        private Rect ResolveTargetWorkAreaDips()
+        {
+            var screen = ResolveTargetScreen();
+            if (screen == null) return SystemParameters.WorkArea;
+
+            double scaleX = 1.0;
+            double scaleY = 1.0;
+            var source = PresentationSource.FromVisual(this);
+            if (source != null && source.CompositionTarget != null)
+            {
+                scaleX = source.CompositionTarget.TransformToDevice.M11;
+                scaleY = source.CompositionTarget.TransformToDevice.M22;
+            }
+
+            var wa = screen.WorkingArea;
+            return new Rect(
+                wa.Left / scaleX,
+                wa.Top / scaleY,
+                wa.Width / scaleX,
+                wa.Height / scaleY);
+        }
+
+        private static System.Windows.Forms.Screen ResolveTargetScreen()
+        {
+            string target = AppSettings.Current.TargetMonitor;
+            var all = System.Windows.Forms.Screen.AllScreens;
+            if (all == null || all.Length == 0) return System.Windows.Forms.Screen.PrimaryScreen;
+
+            if (string.Equals(target, "Cursor", StringComparison.OrdinalIgnoreCase))
+            {
+                NativeMethods.POINT pt;
+                if (NativeMethods.GetCursorPos(out pt))
+                {
+                    return System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point(pt.X, pt.Y));
+                }
+            }
+            else if (target != null && target.StartsWith("Screen:", StringComparison.OrdinalIgnoreCase))
+            {
+                int idx;
+                if (int.TryParse(target.Substring(7), out idx) && idx >= 0 && idx < all.Length)
+                {
+                    return all[idx];
+                }
+            }
+
+            return System.Windows.Forms.Screen.PrimaryScreen;
+        }
 
         public void ApplyPositionFromSettings()
         {
             if (_isDragging) return;
 
             var settings = AppSettings.Current;
-            Rect workArea = SystemParameters.WorkArea;
-            double w = ActualWidth > 10 ? ActualWidth : Width;
-            double h = ActualHeight > 10 ? ActualHeight : 110;
+            Rect workArea = ResolveTargetWorkAreaDips();
+            double w = ActualWidth > 10 ? ActualWidth : (360 * settings.FlyoutScale);
+            double h = ActualHeight > 10 ? ActualHeight : (115 * settings.FlyoutScale);
             const double margin = 24.0;
 
             double targetLeft;
@@ -476,8 +655,8 @@ namespace ModernFlyouts.UI
                     targetTop = workArea.Bottom - h - margin;
                     break;
                 case "Custom":
-                    targetLeft = Math.Max(workArea.Left + 4, Math.Min(workArea.Right - w - 4, settings.CustomLeft));
-                    targetTop = Math.Max(workArea.Top + 4, Math.Min(workArea.Bottom - h - 4, settings.CustomTop));
+                    targetLeft = settings.CustomLeft;
+                    targetTop = settings.CustomTop;
                     break;
                 case "TopLeft":
                 default:
@@ -492,7 +671,7 @@ namespace ModernFlyouts.UI
 
         private void OnWindowSizeChanged(object sender, SizeChangedEventArgs e)
         {
-            if (!_isDragging && e.HeightChanged)
+            if (!_isDragging && (e.HeightChanged || e.WidthChanged))
             {
                 ApplyPositionFromSettings();
             }
@@ -531,12 +710,8 @@ namespace ModernFlyouts.UI
             double dx = (now.X - _dragStartCursor.X) / scaleX;
             double dy = (now.Y - _dragStartCursor.Y) / scaleY;
 
-            Rect workArea = SystemParameters.WorkArea;
-            double w = ActualWidth > 10 ? ActualWidth : Width;
-            double h = ActualHeight > 10 ? ActualHeight : 90;
-
-            Left = Math.Max(workArea.Left + 4, Math.Min(workArea.Right - w - 4, _dragStartLeft + dx));
-            Top = Math.Max(workArea.Top + 4, Math.Min(workArea.Bottom - h - 4, _dragStartTop + dy));
+            Left = Math.Round(_dragStartLeft + dx);
+            Top = Math.Round(_dragStartTop + dy);
         }
 
         private void OnDragBarMouseUp(object sender, MouseButtonEventArgs e)
@@ -614,7 +789,8 @@ namespace ModernFlyouts.UI
 
         private void OnAudioSectionMouseWheel(object sender, MouseWheelEventArgs e)
         {
-            int delta = e.Delta > 0 ? 2 : -2;
+            int step = Math.Max(1, AppSettings.Current.VolumeWheelStep);
+            int delta = e.Delta > 0 ? step : -step;
             int next = Math.Max(0, Math.Min(100, _audio.CurrentVolumePercent + delta));
             _audio.SetVolumePercent(next, suppressFlyoutTrigger: true);
             UpdateAudioControls(next, _audio.IsMuted);
@@ -636,6 +812,37 @@ namespace ModernFlyouts.UI
             _brightness.SetBrightness(next, triggerFlyout: false);
             UpdateBrightnessControls(next);
             e.Handled = true;
+        }
+
+        private void OnSeekSliderMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            _isUserSeeking = true;
+            _hideTimer.Stop();
+        }
+
+        private void OnSeekSliderValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (_updatingSeekUi) return;
+            MediaElapsedText.Text = FormatTime(e.NewValue);
+        }
+
+        private async void OnSeekSliderMouseUp(object sender, MouseButtonEventArgs e)
+        {
+            if (!_isUserSeeking) return;
+            _isUserSeeking = false;
+            double target = MediaSeekSlider.Value;
+            await _media.SeekToSecondsAsync(target);
+            RestartHideTimer();
+        }
+
+        private async void OnPrevSessionClick(object sender, RoutedEventArgs e)
+        {
+            await _media.SwitchSessionAsync(-1);
+        }
+
+        private async void OnNextSessionClick(object sender, RoutedEventArgs e)
+        {
+            await _media.SwitchSessionAsync(1);
         }
 
         private async void OnPlayPauseClick(object sender, RoutedEventArgs e)
