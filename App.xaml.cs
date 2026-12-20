@@ -30,7 +30,6 @@ namespace ModernFlyouts
         private TrayIconManager _trayManager;
         private string _lastTrackKey;
         private DispatcherTimer _updatePollTimer;
-        private UpdateDialog _activeUpdateDialog;
         private string _notifiedUpdateTag;
 
         protected override void OnStartup(StartupEventArgs e)
@@ -86,14 +85,14 @@ namespace ModernFlyouts
             _flyoutWindow.OpenSettingsRequested += (s, args) => ShowSettingsWindow();
 
             _settingsWindow = new SettingsWindow(_flyoutWindow, _audioModule, _brightnessModule, _airplaneModule);
-            _settingsWindow.UpdateInstallRequested += (s, info) => ShowUpdateDialog(info);
+            _settingsWindow.UpdateInstallerLaunched += (s, args) => ExitApplication();
 
             _trayManager = new TrayIconManager();
             _trayManager.ShowFlyoutRequested += (s, args) =>
                 _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted);
             _trayManager.OpenSettingsRequested += (s, args) => ShowSettingsWindow();
             _trayManager.ExitRequested += (s, args) => ExitApplication();
-            _trayManager.UpdateBalloonClicked += (s, info) => ShowUpdateDialog(info);
+            _trayManager.UpdateBalloonClicked += (s, info) => ShowUpdateInsideSettings(info);
 
             WireModuleEvents();
             StartIpcServer();
@@ -397,7 +396,7 @@ namespace ModernFlyouts
                             {
                                 _trayManager.ShowUpdateBalloon(info);
                             }
-                            ShowUpdateDialog(info);
+                            ShowUpdateInsideSettings(info);
                         }));
                         if (op == null) return;
                     }
@@ -406,24 +405,12 @@ namespace ModernFlyouts
             });
         }
 
-        private void ShowUpdateDialog(ReleaseUpdateInfo info)
+        private void ShowUpdateInsideSettings(ReleaseUpdateInfo info)
         {
-            if (info == null || NativeMethods.IsPackagedMsix) return;
+            if (info == null || NativeMethods.IsPackagedMsix || _settingsWindow == null) return;
 
-            if (_activeUpdateDialog != null && _activeUpdateDialog.IsVisible)
-            {
-                _activeUpdateDialog.Activate();
-                return;
-            }
-
-            _activeUpdateDialog = new UpdateDialog(info, () =>
-            {
-                var op = Dispatcher.BeginInvoke(new Action(ExitApplication));
-                if (op == null) return;
-            });
-            _activeUpdateDialog.Closed += (s, e) => { _activeUpdateDialog = null; };
-            _activeUpdateDialog.Show();
-            _activeUpdateDialog.Activate();
+            _settingsWindow.ShowAvailableUpdate(info, navigateToAbout: true);
+            ShowSettingsWindow();
         }
 
         private void ShowSettingsWindow()

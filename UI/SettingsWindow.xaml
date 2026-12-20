@@ -159,6 +159,7 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE946;" FontFamily="{StaticResource FluentIconsFont}" FontSize="15" VerticalAlignment="Center" Margin="0,0,11,0" />
                             <TextBlock x:Name="NavAboutText" Text="About" VerticalAlignment="Center" />
+                            <Ellipse x:Name="NavAboutUpdateDot" Width="7" Height="7" Fill="{DynamicResource AccentBrush}" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" />
                         </StackPanel>
                     </RadioButton>
                 </StackPanel>
@@ -831,6 +832,82 @@
                                 <Button x:Name="BtnOpenLog" Content="Open error log" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnOpenLogClick" />
                                 <Button x:Name="BtnOpenFolder" Content="Open settings folder" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnOpenFolderClick" />
                             </WrapPanel>
+
+                            <Border x:Name="UpdateStatusPanel"
+                                    Visibility="Collapsed"
+                                    Margin="0,12,0,0"
+                                    Padding="14,12"
+                                    CornerRadius="9"
+                                    Background="{DynamicResource SettingsBgBrush}"
+                                    BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                                    BorderThickness="1">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="UpdateStatusIcon"
+                                                   Grid.Column="0"
+                                                   Text="&#xE73E;"
+                                                   FontFamily="{StaticResource FluentIconsFont}"
+                                                   FontSize="15"
+                                                   Foreground="{DynamicResource AccentBrush}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,10,0" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock x:Name="UpdateStatusTitleText"
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                                       TextWrapping="Wrap" />
+                                            <TextBlock x:Name="UpdateStatusSubText"
+                                                       FontSize="11.5"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                                       TextWrapping="Wrap"
+                                                       Margin="0,2,0,0"
+                                                       Visibility="Collapsed" />
+                                        </StackPanel>
+                                        <Button x:Name="BtnDownloadInstallUpdate"
+                                                Grid.Column="2"
+                                                Content="Download &amp; Install"
+                                                Style="{StaticResource FluentAccentButtonStyle}"
+                                                Margin="12,0,0,0"
+                                                VerticalAlignment="Center"
+                                                Visibility="Collapsed"
+                                                Click="OnDownloadInstallUpdateClick" />
+                                    </Grid>
+
+                                    <Border x:Name="UpdateNotesBox"
+                                            Visibility="Collapsed"
+                                            Margin="0,10,0,0"
+                                            Padding="10,8"
+                                            CornerRadius="7"
+                                            Background="{DynamicResource SettingsCardBrush}"
+                                            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                                            BorderThickness="1"
+                                            MaxHeight="130">
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                            <TextBlock x:Name="UpdateNotesText"
+                                                       FontSize="11.5"
+                                                       LineHeight="17"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                                        </ScrollViewer>
+                                    </Border>
+
+                                    <ProgressBar x:Name="UpdateDownloadProgress"
+                                                 Visibility="Collapsed"
+                                                 Minimum="0"
+                                                 Maximum="100"
+                                                 Height="5"
+                                                 Margin="0,10,0,0"
+                                                 Foreground="{DynamicResource AccentBrush}"
+                                                 Background="{DynamicResource SliderTrackBrush}"
+                                                 BorderThickness="0" />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Border>
 

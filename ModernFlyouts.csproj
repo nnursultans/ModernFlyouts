@@ -131,7 +131,6 @@
       <DependentUpon>SettingsWindow.xaml</DependentUpon>
     </Compile>
     <Compile Include="UI\TrayIconManager.cs" />
-    <Compile Include="UI\UpdateDialog.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="app.manifest" />

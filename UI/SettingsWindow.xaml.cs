@@ -22,8 +22,10 @@ namespace ModernFlyouts.UI
         private bool _loadingUi;
         private bool _allowClose;
         private bool _checkingUpdates;
+        private bool _downloadingUpdate;
+        private ReleaseUpdateInfo _availableUpdate;
 
-        public event EventHandler<ReleaseUpdateInfo> UpdateInstallRequested;
+        public event EventHandler UpdateInstallerLaunched;
 
         public SettingsWindow(
             FlyoutWindow flyout,
@@ -287,7 +289,12 @@ namespace ModernFlyouts.UI
                 AboutVersionLabelText.Text = LocalizationManager.Get("AboutVersion");
                 AboutDescText.Text = LocalizationManager.Get("AboutDesc");
                 BtnCheckUpdates.Content = LocalizationManager.Get("BtnCheckUpdates");
+                BtnDownloadInstallUpdate.Content = LocalizationManager.Get("UpdateDownloadInstall");
                 BtnOpenGitHub.Content = LocalizationManager.Get("BtnOpenGitHub");
+                if (_availableUpdate != null && !_downloadingUpdate)
+                {
+                    UpdateStatusTitleText.Text = LocalizationManager.Get("UpdateBalloonTitle");
+                }
                 BtnOpenLog.Content = LocalizationManager.Get("BtnOpenLog");
                 BtnOpenFolder.Content = LocalizationManager.Get("BtnOpenFolder");
                 ResetTitleText.Text = LocalizationManager.Get("ResetTitle");
@@ -712,9 +719,44 @@ namespace ModernFlyouts.UI
 
         // --- About & Diagnostics Handlers ---
 
+        internal void ShowAvailableUpdate(ReleaseUpdateInfo update, bool navigateToAbout)
+        {
+            if (update == null || NativeMethods.IsPackagedMsix) return;
+
+            _availableUpdate = update;
+            NavAboutUpdateDot.Visibility = Visibility.Visible;
+            UpdateStatusPanel.Visibility = Visibility.Visible;
+            UpdateStatusIcon.Text = "\uE896";
+            UpdateStatusTitleText.Text = LocalizationManager.Get("UpdateBalloonTitle");
+
+            Version current = UpdateChecker.GetCurrentVersion();
+            UpdateStatusSubText.Text = string.Format("v{0}  \u2192  {1}", current, update.TagName);
+            UpdateStatusSubText.Visibility = Visibility.Visible;
+
+            if (!string.IsNullOrWhiteSpace(update.ReleaseNotes))
+            {
+                UpdateNotesText.Text = update.ReleaseNotes;
+                UpdateNotesBox.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                UpdateNotesBox.Visibility = Visibility.Collapsed;
+            }
+
+            UpdateDownloadProgress.Visibility = Visibility.Collapsed;
+            BtnDownloadInstallUpdate.Content = LocalizationManager.Get("UpdateDownloadInstall");
+            BtnDownloadInstallUpdate.IsEnabled = true;
+            BtnDownloadInstallUpdate.Visibility = Visibility.Visible;
+
+            if (navigateToAbout)
+            {
+                NavigateTo("about");
+            }
+        }
+
         private async void OnCheckUpdatesClick(object sender, RoutedEventArgs e)
         {
-            if (_checkingUpdates || NativeMethods.IsPackagedMsix) return;
+            if (_checkingUpdates || _downloadingUpdate || NativeMethods.IsPackagedMsix) return;
             _checkingUpdates = true;
             BtnCheckUpdates.IsEnabled = false;
             BtnCheckUpdates.Content = LocalizationManager.Get("UpdateChecking");
@@ -724,26 +766,76 @@ namespace ModernFlyouts.UI
                 var update = await UpdateChecker.CheckForUpdateAsync();
                 if (update == null)
                 {
-                    MessageBox.Show(
-                        this,
-                        LocalizationManager.Get("UpdateUpToDate"),
-                        "ModernFlyouts",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Information);
+                    _availableUpdate = null;
+                    NavAboutUpdateDot.Visibility = Visibility.Collapsed;
+                    UpdateStatusPanel.Visibility = Visibility.Visible;
+                    UpdateStatusIcon.Text = "\uE73E";
+                    UpdateStatusTitleText.Text = LocalizationManager.Get("UpdateUpToDate");
+                    UpdateStatusSubText.Text = "v" + UpdateChecker.GetCurrentVersion().ToString();
+                    UpdateStatusSubText.Visibility = Visibility.Visible;
+                    UpdateNotesBox.Visibility = Visibility.Collapsed;
+                    UpdateDownloadProgress.Visibility = Visibility.Collapsed;
+                    BtnDownloadInstallUpdate.Visibility = Visibility.Collapsed;
                     return;
                 }
 
-                var h = UpdateInstallRequested;
-                if (h != null)
-                {
-                    h(this, update);
-                }
+                ShowAvailableUpdate(update, navigateToAbout: false);
             }
             finally
             {
                 _checkingUpdates = false;
                 BtnCheckUpdates.IsEnabled = true;
                 BtnCheckUpdates.Content = LocalizationManager.Get("BtnCheckUpdates");
+            }
+        }
+
+        private async void OnDownloadInstallUpdateClick(object sender, RoutedEventArgs e)
+        {
+            if (_downloadingUpdate || _availableUpdate == null || NativeMethods.IsPackagedMsix) return;
+            _downloadingUpdate = true;
+            BtnCheckUpdates.IsEnabled = false;
+            BtnDownloadInstallUpdate.IsEnabled = false;
+            UpdateDownloadProgress.Value = 0;
+            UpdateDownloadProgress.Visibility = Visibility.Visible;
+            UpdateStatusSubText.Text = string.Format(LocalizationManager.Get("UpdateDownloadingPctFmt"), 0);
+            UpdateStatusSubText.Visibility = Visibility.Visible;
+
+            try
+            {
+                string setupPath = await UpdateChecker.DownloadFullInstallerAsync(_availableUpdate, pct =>
+                {
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        UpdateDownloadProgress.Value = pct;
+                        UpdateStatusSubText.Text = string.Format(LocalizationManager.Get("UpdateDownloadingPctFmt"), pct);
+                    }));
+                });
+
+                if (string.IsNullOrEmpty(setupPath) || !UpdateChecker.LaunchFullInstaller(setupPath))
+                {
+                    UpdateStatusIcon.Text = "\uE7BA";
+                    UpdateStatusSubText.Text = LocalizationManager.Get("UpdateFailed");
+                    UpdateDownloadProgress.Visibility = Visibility.Collapsed;
+                    BtnCheckUpdates.IsEnabled = true;
+                    BtnDownloadInstallUpdate.IsEnabled = true;
+                    _downloadingUpdate = false;
+                    return;
+                }
+
+                var h = UpdateInstallerLaunched;
+                if (h != null)
+                {
+                    h(this, EventArgs.Empty);
+                }
+            }
+            catch
+            {
+                UpdateStatusIcon.Text = "\uE7BA";
+                UpdateStatusSubText.Text = LocalizationManager.Get("UpdateFailed");
+                UpdateDownloadProgress.Visibility = Visibility.Collapsed;
+                BtnCheckUpdates.IsEnabled = true;
+                BtnDownloadInstallUpdate.IsEnabled = true;
+                _downloadingUpdate = false;
             }
         }
 

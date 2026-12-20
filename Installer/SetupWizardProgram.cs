@@ -18,8 +18,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("ModernFlyouts Setup Wizard (Fluent Design OSD)")]
 [assembly: AssemblyProduct("ModernFlyouts Installer")]
 [assembly: AssemblyCompany("ModernFlyouts Custom")]
-[assembly: AssemblyVersion("1.4.3.0")]
-[assembly: AssemblyFileVersion("1.4.3.0")]
+[assembly: AssemblyVersion("1.4.4.0")]
+[assembly: AssemblyFileVersion("1.4.4.0")]
 
 namespace ModernFlyouts.Setup
 {
@@ -56,13 +56,13 @@ namespace ModernFlyouts.Setup
         private static readonly Dictionary<string, string[]> Table = new Dictionary<string, string[]>
         {
             // key -> [en, ru, kk]
-            { "WinTitle", new[] { "ModernFlyouts 1.4.3 Setup", "Установка ModernFlyouts 1.4.3", "ModernFlyouts 1.4.3 орнату" } },
+            { "WinTitle", new[] { "ModernFlyouts 1.4.4 Setup", "Установка ModernFlyouts 1.4.4", "ModernFlyouts 1.4.4 орнату" } },
             { "BannerTitle", new[] { "ModernFlyouts Setup Wizard", "Мастер установки ModernFlyouts", "ModernFlyouts орнату шебері" } },
             { "Step1", new[] { "Step 1 of 4 — Welcome", "Шаг 1 из 4 — Добро пожаловать", "1/4 қадам — Қош келдіңіз" } },
             { "Step2", new[] { "Step 2 of 4 — Destination & Shortcuts", "Шаг 2 из 4 — Папка установки и ярлыки", "2/4 қадам — Орнату қалтасы және таңбашалар" } },
             { "Step3", new[] { "Step 3 of 4 — Installing", "Шаг 3 из 4 — Установка программы", "3/4 қадам — Орнатылуда" } },
             { "Step4", new[] { "Step 4 of 4 — Completed", "Шаг 4 из 4 — Установка завершена", "4/4 қадам — Орнату аяқталды" } },
-            { "WelcomeTitle", new[] { "Welcome to ModernFlyouts 1.4.3 Setup", "Добро пожаловать в установщик ModernFlyouts 1.4.3", "ModernFlyouts 1.4.3 орнатушысына қош келдіңіз" } },
+            { "WelcomeTitle", new[] { "Welcome to ModernFlyouts 1.4.4 Setup", "Добро пожаловать в установщик ModernFlyouts 1.4.4", "ModernFlyouts 1.4.4 орнатушысына қош келдіңіз" } },
             { "WelcomeDesc", new[] { "Replaces legacy Windows hardware indicators with Fluent Design OSD flyouts featuring DWM Acrylic blur, 9 languages, multi-session SMTC media controls, and multi-monitor support.", "Заменяет стандартные системные индикаторы Windows на панели Fluent Design с размытием Acrylic, 9 языками, управлением несколькими плеерами SMTC и поддержкой нескольких мониторов.", "Windows стандартты индикаторларын Acrylic бұлыңғырлығы, 9 тіл, SMTC медиа ойнатқышы және бірнеше монитор қолдауы бар Fluent Design панельдеріне ауыстырады." } },
             { "Bullet1", new[] { "Audio & Media (SMTC): device name, artwork, interactive seekbar & session switcher", "Звук и медиа (SMTC): имя устройства, обложка, перемотка и выбор плеера", "Дыбыс және медиа (SMTC): құрылғы атауы, мұқаба, айналдыру және ойнатқыш ауыстыру" } },
             { "Bullet2", new[] { "Display Brightness, Airplane Mode, and Caps / Num / Scroll Lock / Insert indicators", "Яркость экрана, режим «В самолёте» и индикаторы Caps / Num / Scroll / Insert", "Экран жарықтығы, Ұшақ режимі және Caps / Num / Scroll / Insert индикаторлары" } },
@@ -77,7 +77,7 @@ namespace ModernFlyouts.Setup
             { "OptStart", new[] { "Create Start Menu shortcuts", "Добавить ярлыки в меню «Пуск»", "«Іске қосу» мәзіріне таңбаша қосу" } },
             { "OptStartup", new[] { "Launch ModernFlyouts automatically at Windows startup", "Запускать ModernFlyouts автоматически при входе в Windows", "Windows қосылғанда автоматты іске қосу" } },
             { "InstallingHeader", new[] { "Installing application files and configuring shortcuts...", "Выполняется установка файлов и настройка ярлыков...", "Файлдар орнатылып, таңбашалар бапталуда..." } },
-            { "FinishTitle", new[] { "ModernFlyouts 1.4.3 has been installed!", "ModernFlyouts 1.4.3 успешно установлен!", "ModernFlyouts 1.4.3 сәтті орнатылды!" } },
+            { "FinishTitle", new[] { "ModernFlyouts 1.4.4 has been installed!", "ModernFlyouts 1.4.4 успешно установлен!", "ModernFlyouts 1.4.4 сәтті орнатылды!" } },
             { "FinishSub", new[] { "The application is registered in Windows and ready to use.", "Программа зарегистрирована в системе и готова к работе.", "Бағдарлама жүйеде тіркелді және жұмысқа дайын." } },
             { "FinishLoc", new[] { "Installed location:", "Установлено в каталог:", "Орнатылған мекенжайы:" } },
             { "FinishUninstHint", new[] { "You can uninstall ModernFlyouts anytime from Windows Settings → Apps → Installed apps or via the Start Menu.", "Удалить программу можно в любой момент через «Параметры Windows → Приложения → Установленные приложения» или из меню «Пуск».", "Бағдарламаны кез келген уақытта Windows баптауларынан немесе «Іске қосу» мәзірінен жоюға болады." } },
@@ -109,7 +109,7 @@ namespace ModernFlyouts.Setup
 
     internal static class InstallerEngine
     {
-        public const string AppVersion = "1.4.3";
+        public const string AppVersion = "1.4.4";
         public const string UninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ModernFlyouts";
         public const string RunRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
