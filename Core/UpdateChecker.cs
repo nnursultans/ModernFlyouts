@@ -35,9 +35,12 @@ namespace ModernFlyouts.Core
             try
             {
                 string tempDir = Path.GetTempPath();
-                foreach (string file in Directory.GetFiles(tempDir, "ModernFlyouts_Setup_*.exe"))
+                foreach (string pattern in new[] { "SwiftFlyouts_Setup_*.exe", "ModernFlyouts_Setup_*.exe" })
                 {
-                    try { File.Delete(file); } catch { }
+                    foreach (string file in Directory.GetFiles(tempDir, pattern))
+                    {
+                        try { File.Delete(file); } catch { }
+                    }
                 }
             }
             catch { }
@@ -96,11 +99,19 @@ namespace ModernFlyouts.Core
                     foreach (Match m in assetMatches)
                     {
                         string url = m.Groups[1].Value;
-                        if (url.EndsWith("/ModernFlyouts_Setup.exe", StringComparison.OrdinalIgnoreCase))
+                        if (url.EndsWith("/SwiftFlyouts_Setup.exe", StringComparison.OrdinalIgnoreCase))
                         {
                             setupUrl = url;
                         }
-                        else if (url.EndsWith("/ModernFlyouts.exe", StringComparison.OrdinalIgnoreCase))
+                        else if (setupUrl == null && url.EndsWith("/ModernFlyouts_Setup.exe", StringComparison.OrdinalIgnoreCase))
+                        {
+                            setupUrl = url;
+                        }
+                        else if (url.EndsWith("/SwiftFlyouts.exe", StringComparison.OrdinalIgnoreCase))
+                        {
+                            portableUrl = url;
+                        }
+                        else if (portableUrl == null && url.EndsWith("/ModernFlyouts.exe", StringComparison.OrdinalIgnoreCase))
                         {
                             portableUrl = url;
                         }
@@ -138,7 +149,7 @@ namespace ModernFlyouts.Core
                 ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
 
                 string verToken = info.Version != null ? info.Version.ToString() : "latest";
-                string tempSetup = Path.Combine(Path.GetTempPath(), "ModernFlyouts_Setup_" + verToken + ".exe");
+                string tempSetup = Path.Combine(Path.GetTempPath(), "SwiftFlyouts_Setup_" + verToken + ".exe");
 
                 if (File.Exists(tempSetup))
                 {

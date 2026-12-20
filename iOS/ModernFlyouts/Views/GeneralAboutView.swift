@@ -49,7 +49,7 @@ struct GeneralAboutView: View {
                                 .foregroundStyle(.black)
                         }
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("ModernFlyouts for iOS")
+                            Text("SwiftFlyouts for iOS")
                                 .font(.headline)
                             Text("v\(appVersion) · SwiftUI & ActivityKit")
                                 .font(.caption)

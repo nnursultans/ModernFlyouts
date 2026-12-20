@@ -71,7 +71,7 @@ namespace ModernFlyouts.UI
             _notifyIcon = new NotifyIcon
             {
                 Icon = BuildFluentTrayIcon(),
-                Text = "ModernFlyouts — Fluent OSD",
+                Text = "SwiftFlyouts — Fluent OSD",
                 ContextMenuStrip = menu,
                 Visible = true
             };

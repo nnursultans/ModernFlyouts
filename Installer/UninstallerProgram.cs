@@ -11,11 +11,11 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("ModernFlyouts Uninstaller")]
-[assembly: AssemblyDescription("ModernFlyouts Uninstaller")]
-[assembly: AssemblyProduct("ModernFlyouts")]
-[assembly: AssemblyVersion("1.4.5.0")]
-[assembly: AssemblyFileVersion("1.4.5.0")]
+[assembly: AssemblyTitle("SwiftFlyouts Uninstaller")]
+[assembly: AssemblyDescription("SwiftFlyouts Uninstaller")]
+[assembly: AssemblyProduct("SwiftFlyouts")]
+[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyFileVersion("1.5.0.0")]
 
 namespace ModernFlyouts.Uninstaller
 {
@@ -77,15 +77,15 @@ namespace ModernFlyouts.Uninstaller
         private static readonly Dictionary<string, string[]> Strings = new Dictionary<string, string[]>
         {
             // key -> [en, ru, kk]
-            { "WinTitle", new[] { "Uninstall ModernFlyouts", "Удаление ModernFlyouts", "ModernFlyouts бағдарламасын жою" } },
-            { "Header", new[] { "Uninstall ModernFlyouts?", "Удалить ModernFlyouts?", "ModernFlyouts жойылсын ба?" } },
+            { "WinTitle", new[] { "Uninstall SwiftFlyouts", "Удаление SwiftFlyouts", "SwiftFlyouts бағдарламасын жою" } },
+            { "Header", new[] { "Uninstall SwiftFlyouts?", "Удалить SwiftFlyouts?", "SwiftFlyouts жойылсын ба?" } },
             { "SubHeader", new[] { "The application and its shortcuts will be removed from your PC", "Программа и ярлыки будут полностью удалены с компьютера", "Бағдарлама мен таңбашалар компьютерден жойылады" } },
             { "LocLabel", new[] { "Installation Location:", "Папка установки:", "Орналасқан қалтасы:" } },
             { "RemoveData", new[] { "Also delete saved user configuration & settings", "Удалить также сохранённые настройки пользователя", "Сақталған пайдаланушы баптауларын да жою" } },
             { "Cancel", new[] { "Cancel", "Отмена", "Болдырмау" } },
             { "Uninstall", new[] { "Uninstall", "Удалить", "Жою" } },
             { "DoneTitle", new[] { "Uninstall Complete", "Удаление завершено", "Жою аяқталды" } },
-            { "DoneMsg", new[] { "ModernFlyouts has been successfully uninstalled from your computer.", "ModernFlyouts успешно удалён с вашего компьютера.", "ModernFlyouts компьютерден сәтті жойылды." } }
+            { "DoneMsg", new[] { "SwiftFlyouts has been successfully uninstalled from your computer.", "SwiftFlyouts успешно удалён с вашего компьютера.", "SwiftFlyouts компьютерден сәтті жойылды." } }
         };
 
         public static string Get(string key)
@@ -100,7 +100,8 @@ namespace ModernFlyouts.Uninstaller
 
     internal static class Program
     {
-        public const string UninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ModernFlyouts";
+        public const string UninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\SwiftFlyouts";
+        public const string LegacyUninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ModernFlyouts";
         public const string RunRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
         [STAThread]
@@ -339,38 +340,44 @@ namespace ModernFlyouts.Uninstaller
         {
             string installDir = ResolveInstallDirectory();
 
-            try
+            foreach (string procName in new[] { "SwiftFlyouts", "ModernFlyouts" })
             {
-                foreach (var proc in Process.GetProcessesByName("ModernFlyouts"))
+                try
                 {
-                    try
+                    foreach (var proc in Process.GetProcessesByName(procName))
                     {
-                        proc.Kill();
-                        proc.WaitForExit(2000);
+                        try
+                        {
+                            proc.Kill();
+                            proc.WaitForExit(2000);
+                        }
+                        catch { }
                     }
-                    catch { }
                 }
+                catch { }
             }
-            catch { }
 
             UninstallerNative.RestoreLegacyOsd();
 
             try
             {
-                string desktopShortcut = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
-                    "ModernFlyouts.lnk");
-                if (File.Exists(desktopShortcut)) File.Delete(desktopShortcut);
+                foreach (string name in new[] { "SwiftFlyouts", "ModernFlyouts" })
+                {
+                    string desktopShortcut = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                        name + ".lnk");
+                    if (File.Exists(desktopShortcut)) File.Delete(desktopShortcut);
 
-                string startMenuDir = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.Programs),
-                    "ModernFlyouts");
-                if (Directory.Exists(startMenuDir)) Directory.Delete(startMenuDir, true);
+                    string startMenuDir = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+                        name);
+                    if (Directory.Exists(startMenuDir)) Directory.Delete(startMenuDir, true);
 
-                string startMenuSingle = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.Programs),
-                    "ModernFlyouts.lnk");
-                if (File.Exists(startMenuSingle)) File.Delete(startMenuSingle);
+                    string startMenuSingle = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+                        name + ".lnk");
+                    if (File.Exists(startMenuSingle)) File.Delete(startMenuSingle);
+                }
             }
             catch { }
 
@@ -389,6 +396,7 @@ namespace ModernFlyouts.Uninstaller
             try
             {
                 Registry.CurrentUser.DeleteSubKeyTree(UninstallRegPath, false);
+                Registry.CurrentUser.DeleteSubKeyTree(LegacyUninstallRegPath, false);
             }
             catch { }
 
@@ -426,7 +434,7 @@ namespace ModernFlyouts.Uninstaller
 
             try
             {
-                string[] knownFiles = { "ModernFlyouts.exe", "ModernFlyouts.pdb", "ModernFlyouts.ico" };
+                string[] knownFiles = { "SwiftFlyouts.exe", "SwiftFlyouts.pdb", "SwiftFlyouts.ico", "ModernFlyouts.exe", "ModernFlyouts.pdb", "ModernFlyouts.ico" };
                 foreach (string f in knownFiles)
                 {
                     string full = Path.Combine(installDir, f);

@@ -1,6 +1,9 @@
-# ModernFlyouts (Fluent Design OSD)
+# SwiftFlyouts (Fluent Design OSD)
 
-A lightweight, native **C# / WPF** utility for **Windows 10 & Windows 11** that replaces legacy and bottom-center system hardware indicators (OSD) with modern **Fluent Design** flyouts featuring hardware-accelerated **DWM Acrylic blur**, **9 built-in languages**, multi-session media controls, and multi-monitor support.
+A lightweight, native **C# / WPF** utility for **Windows 10 & Windows 11** (plus a native **SwiftUI iOS** edition) that replaces legacy and bottom-center system hardware indicators (OSD) with modern **Fluent Design** flyouts featuring hardware-accelerated **DWM Acrylic blur**, solid & gradient accent colors, **9 built-in languages**, multi-session media controls, and multi-monitor support.
+
+- **Microsoft Store:** https://apps.microsoft.com/detail/9PGXVFXCM47J
+- **GitHub Releases:** https://github.com/nnursultans/ModernFlyouts/releases
 
 ## Features
 
@@ -31,12 +34,12 @@ A lightweight, native **C# / WPF** utility for **Windows 10 & Windows 11** that 
   - Native **Windows 11** `DWMSBT_TRANSIENTWINDOW` Acrylic and `DWMWCP_ROUND` hardware corners.
 - **iOS Edition (`iOS/` — SwiftUI + Live Activity & Dynamic Island):**
   - Native **Swift / SwiftUI** app for iOS 16.2+ (`XcodeGen` + automated `macos-14` GitHub Actions `.ipa` builds) featuring Glassmorphism (`.ultraThinMaterial`), Live Activity & Dynamic Island widget (`ModernFlyoutsWidgets`), `AVAudioSession` hardware volume & AirPods/Headphones route detection, `UIScreen` brightness, Apple Music player, 9 languages, and `.mflyout` presets.
-- **Windows Setup Installer (`ModernFlyouts_Setup.exe`):**
-  - Self-contained single-file Setup Wizard (with `English` / `Русский` / `Қазақша` selector), Desktop & Start Menu shortcuts, optional Windows startup launch, silent install mode (`/S`), and `Uninstall.exe` integrated into **Windows Settings → Installed Apps** & **Default Apps**.
+- **Windows Setup Installer (`SwiftFlyouts_Setup.exe`) & MSIX:**
+  - Self-contained single-file Setup Wizard (with `English` / `Русский` / `Қазақша` selector), Desktop & Start Menu shortcuts, optional Windows startup launch, silent install mode (`/S`), built-in GitHub update checker inside Settings, and `Uninstall.exe` integrated into **Windows Settings → Installed Apps** & **Default Apps**.
 
 ## Download
 
-Grab the latest Windows Setup Installer (`ModernFlyouts_Setup.exe`) or Portable executable (`ModernFlyouts.exe`) from the [**Releases**](https://github.com/nnursultans/ModernFlyouts/releases) page.
+Grab the latest Windows Setup Installer (`SwiftFlyouts_Setup.exe`), MSIX package (`SwiftFlyouts_<ver>_x64.msix`), Portable executable (`SwiftFlyouts.exe`), or iOS package (`SwiftFlyouts-iOS-unsigned.ipa`) from the [**Releases**](https://github.com/nnursultans/ModernFlyouts/releases) page, or install from the [**Microsoft Store**](https://apps.microsoft.com/detail/9PGXVFXCM47J).
 
 ## Building from Source
 
@@ -46,13 +49,13 @@ No external SDKs or NuGet packages are required — the project compiles out of 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
-Output executable: `bin\Release\ModernFlyouts.exe`
+Output executable: `bin\Release\SwiftFlyouts.exe`
 
-### Build Single-File Setup Installer (`ModernFlyouts_Setup.exe`)
+### Build Single-File Setup Installer (`SwiftFlyouts_Setup.exe`)
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Installer\build_installer.ps1
 ```
-Output installer: `dist\ModernFlyouts_Setup.exe`
+Output installer: `dist\SwiftFlyouts_Setup.exe`
 
 ## Project Structure
 

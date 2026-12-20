@@ -1,7 +1,7 @@
 # Privacy Policy / Политика конфиденциальности
 
 **Last updated:** December 20, 2026  
-**Application:** ModernFlyouts (Windows & iOS)
+**Application:** SwiftFlyouts / ModernFlyouts (Windows & iOS)
 
 ## English
 

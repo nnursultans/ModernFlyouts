@@ -54,8 +54,8 @@ $assetsDir = Join-Path $stagingDir "Assets"
 powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $msixDir "generate_msix_assets.ps1") -OutputDir $assetsDir
 if ($LASTEXITCODE -ne 0) { throw "MSIX asset generation failed" }
 
-Copy-Item (Join-Path $projectRoot "bin\Release\ModernFlyouts.exe") -Destination (Join-Path $stagingDir "ModernFlyouts.exe")
-Copy-Item (Join-Path $projectRoot "ModernFlyouts.ico") -Destination (Join-Path $stagingDir "ModernFlyouts.ico")
+Copy-Item (Join-Path $projectRoot "bin\Release\SwiftFlyouts.exe") -Destination (Join-Path $stagingDir "SwiftFlyouts.exe")
+Copy-Item (Join-Path $projectRoot "ModernFlyouts.ico") -Destination (Join-Path $stagingDir "SwiftFlyouts.ico")
 
 $manifestTemplate = Get-Content (Join-Path $msixDir "AppxManifest.xml") -Raw -Encoding UTF8
 $manifestContent = $manifestTemplate `

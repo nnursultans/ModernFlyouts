@@ -13,7 +13,7 @@ if ($LASTEXITCODE -ne 0) { throw "ModernFlyouts build failed" }
 
 $iconFile = Join-Path $projectRoot "ModernFlyouts.ico"
 $manifestFile = Join-Path $projectRoot "app.manifest"
-$appExe = Join-Path $projectRoot "bin\Release\ModernFlyouts.exe"
+$appExe = Join-Path $projectRoot "bin\Release\SwiftFlyouts.exe"
 
 $stagingDir = Join-Path $PSScriptRoot "obj"
 $distDir = Join-Path $projectRoot "dist"
@@ -47,19 +47,19 @@ function Compress-Payload([string]$srcPath, [string]$gzPath) {
     $fs.Dispose()
 }
 
-$appGz = Join-Path $stagingDir "ModernFlyouts.exe.gz"
+$appGz = Join-Path $stagingDir "SwiftFlyouts.exe.gz"
 $uninstGz = Join-Path $stagingDir "Uninstall.exe.gz"
-$icoGz = Join-Path $stagingDir "ModernFlyouts.ico.gz"
+$icoGz = Join-Path $stagingDir "SwiftFlyouts.ico.gz"
 
 Compress-Payload $appExe $appGz
 Compress-Payload $uninstallExe $uninstGz
 Compress-Payload $iconFile $icoGz
 
-# 4. Compile single-file ModernFlyouts_Setup.exe
+# 4. Compile single-file SwiftFlyouts_Setup.exe
 $setupSrc = Join-Path $PSScriptRoot "SetupWizardProgram.cs"
-$setupOut = Join-Path $distDir "ModernFlyouts_Setup.exe"
+$setupOut = Join-Path $distDir "SwiftFlyouts_Setup.exe"
 
-Write-Host "Packaging single-file installer ModernFlyouts_Setup.exe..." -ForegroundColor Cyan
+Write-Host "Packaging single-file installer SwiftFlyouts_Setup.exe..." -ForegroundColor Cyan
 & $csc /nologo /target:winexe /optimize+ /platform:x64 /codepage:65001 `
     "/out:$setupOut" `
     "/win32icon:$iconFile" `
@@ -69,12 +69,12 @@ Write-Host "Packaging single-file installer ModernFlyouts_Setup.exe..." -Foregro
     "/r:$wpfDir\PresentationFramework.dll" `
     "/r:$fwDir\System.Xaml.dll" `
     "/r:$fwDir\System.Windows.Forms.dll" `
-    "/res:$appGz,Payload.ModernFlyouts.exe.gz" `
+    "/res:$appGz,Payload.SwiftFlyouts.exe.gz" `
     "/res:$uninstGz,Payload.Uninstall.exe.gz" `
-    "/res:$icoGz,Payload.ModernFlyouts.ico.gz" `
+    "/res:$icoGz,Payload.SwiftFlyouts.ico.gz" `
     $setupSrc
 
-if ($LASTEXITCODE -ne 0) { throw "Failed to compile ModernFlyouts_Setup.exe" }
+if ($LASTEXITCODE -ne 0) { throw "Failed to compile SwiftFlyouts_Setup.exe" }
 
 $sizeKb = [Math]::Round((Get-Item $setupOut).Length / 1KB, 1)
 Write-Host "Installer successfully created: $setupOut ($sizeKb KB)" -ForegroundColor Green

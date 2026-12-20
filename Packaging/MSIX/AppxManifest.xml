@@ -29,8 +29,8 @@
 
   <Applications>
     <Application
-      Id="ModernFlyouts"
-      Executable="ModernFlyouts.exe"
+      Id="SwiftFlyouts"
+      Executable="SwiftFlyouts.exe"
       EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
         DisplayName="__DISPLAY_NAME__"
@@ -59,10 +59,10 @@
         </uap:Extension>
         <desktop:Extension
           Category="windows.startupTask"
-          Executable="ModernFlyouts.exe"
+          Executable="SwiftFlyouts.exe"
           EntryPoint="Windows.FullTrustApplication">
           <desktop:StartupTask
-            TaskId="ModernFlyoutsStartup"
+            TaskId="SwiftFlyoutsStartup"
             Enabled="false"
             DisplayName="__DISPLAY_NAME__" />
         </desktop:Extension>

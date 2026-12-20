@@ -69,7 +69,7 @@ jobs:
             $c = [regex]::Replace($c, 'AssemblyVersion\("[^"]+"\)', "AssemblyVersion(`"$ver4`")")
             $c = [regex]::Replace($c, 'AssemblyFileVersion\("[^"]+"\)', "AssemblyFileVersion(`"$ver4`")")
             $c = [regex]::Replace($c, 'public const string AppVersion = "[^"]+";', "public const string AppVersion = `"$ver`";")
-            [regex]::Replace($c, 'ModernFlyouts \d+\.\d+\.\d+', "ModernFlyouts $ver")
+            [regex]::Replace($c, 'SwiftFlyouts \d+\.\d+\.\d+', "SwiftFlyouts $ver")
           }
 
           Update-VersionInFile "Installer\UninstallerProgram.cs" {
@@ -92,8 +92,8 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path release-win -Force | Out-Null
-          Copy-Item "bin\Release\ModernFlyouts.exe" "release-win\ModernFlyouts.exe"
-          Copy-Item "dist\ModernFlyouts_Setup.exe" "release-win\ModernFlyouts_Setup.exe"
+          Copy-Item "bin\Release\SwiftFlyouts.exe" "release-win\SwiftFlyouts.exe"
+          Copy-Item "dist\SwiftFlyouts_Setup.exe" "release-win\SwiftFlyouts_Setup.exe"
           Copy-Item "dist\*.msix" "release-win\"
 
       - name: Upload Windows artifacts
@@ -139,13 +139,13 @@ jobs:
         run: |
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/ModernFlyouts.app Payload/
-          zip -r ModernFlyouts-iOS-unsigned.ipa Payload
+          zip -r SwiftFlyouts-iOS-unsigned.ipa Payload
 
       - name: Upload iOS artifact
         uses: actions/upload-artifact@v4
         with:
           name: release-ios
-          path: iOS/ModernFlyouts-iOS-unsigned.ipa
+          path: iOS/SwiftFlyouts-iOS-unsigned.ipa
 
   publish-release:
     needs: [resolve-version, build-windows, build-ios]
@@ -184,7 +184,7 @@ jobs:
               COMMITS=$(git log -n 10 --pretty=format:"- %s" || true)
             fi
             {
-              echo "## ModernFlyouts ${TAG}"
+              echo "## SwiftFlyouts ${TAG}"
               echo ""
               echo "### Changes"
               if [ -n "$COMMITS" ]; then
@@ -194,15 +194,15 @@ jobs:
               fi
               echo ""
               echo "### Downloads"
-              echo "- **ModernFlyouts_Setup.exe** — Full Windows 10/11 Setup Wizard (${TAG})."
-              echo "- **${NEW_MSIX}** — Windows 10/11 MSIX package (${TAG})."
-              echo "- **ModernFlyouts.exe** — Portable Windows executable (${TAG})."
-              echo "- **ModernFlyouts-iOS-unsigned.ipa** — Unsigned iOS 16.2+ package (${TAG})."
+              echo "- **SwiftFlyouts_Setup.exe** — Full Windows 10/11 Setup Wizard (${TAG})."
+              echo "- **${NEW_MSIX}** — Windows 10/11 MSIX package for Microsoft Store (${TAG})."
+              echo "- **SwiftFlyouts.exe** — Portable Windows executable (${TAG})."
+              echo "- **SwiftFlyouts-iOS-unsigned.ipa** — Unsigned iOS 16.2+ package (${TAG})."
             } > release_notes.md
 
             gh release create "$TAG" \
               --repo "${{ github.repository }}" \
-              --title "ModernFlyouts $TAG" \
+              --title "SwiftFlyouts $TAG" \
               --notes-file release_notes.md \
               --latest
           else

@@ -41,10 +41,10 @@ jobs:
         run: |
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/ModernFlyouts.app Payload/
-          zip -r ModernFlyouts-iOS-unsigned.ipa Payload
+          zip -r SwiftFlyouts-iOS-unsigned.ipa Payload
 
       - name: Upload .ipa artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ModernFlyouts-iOS-ipa
-          path: iOS/ModernFlyouts-iOS-unsigned.ipa
+          name: SwiftFlyouts-iOS-ipa
+          path: iOS/SwiftFlyouts-iOS-unsigned.ipa

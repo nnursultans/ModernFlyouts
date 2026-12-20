@@ -14,12 +14,12 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("ModernFlyouts Setup")]
-[assembly: AssemblyDescription("ModernFlyouts Setup Wizard (Fluent Design OSD)")]
-[assembly: AssemblyProduct("ModernFlyouts Installer")]
-[assembly: AssemblyCompany("ModernFlyouts Custom")]
-[assembly: AssemblyVersion("1.4.5.0")]
-[assembly: AssemblyFileVersion("1.4.5.0")]
+[assembly: AssemblyTitle("SwiftFlyouts Setup")]
+[assembly: AssemblyDescription("SwiftFlyouts Setup Wizard (Fluent Design OSD)")]
+[assembly: AssemblyProduct("SwiftFlyouts Installer")]
+[assembly: AssemblyCompany("Nurik228")]
+[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyFileVersion("1.5.0.0")]
 
 namespace ModernFlyouts.Setup
 {
@@ -56,13 +56,13 @@ namespace ModernFlyouts.Setup
         private static readonly Dictionary<string, string[]> Table = new Dictionary<string, string[]>
         {
             // key -> [en, ru, kk]
-            { "WinTitle", new[] { "ModernFlyouts 1.4.5 Setup", "Установка ModernFlyouts 1.4.5", "ModernFlyouts 1.4.5 орнату" } },
-            { "BannerTitle", new[] { "ModernFlyouts Setup Wizard", "Мастер установки ModernFlyouts", "ModernFlyouts орнату шебері" } },
+            { "WinTitle", new[] { "SwiftFlyouts 1.5.0 Setup", "Установка SwiftFlyouts 1.5.0", "SwiftFlyouts 1.5.0 орнату" } },
+            { "BannerTitle", new[] { "SwiftFlyouts Setup Wizard", "Мастер установки SwiftFlyouts", "SwiftFlyouts орнату шебері" } },
             { "Step1", new[] { "Step 1 of 4 — Welcome", "Шаг 1 из 4 — Добро пожаловать", "1/4 қадам — Қош келдіңіз" } },
             { "Step2", new[] { "Step 2 of 4 — Destination & Shortcuts", "Шаг 2 из 4 — Папка установки и ярлыки", "2/4 қадам — Орнату қалтасы және таңбашалар" } },
             { "Step3", new[] { "Step 3 of 4 — Installing", "Шаг 3 из 4 — Установка программы", "3/4 қадам — Орнатылуда" } },
             { "Step4", new[] { "Step 4 of 4 — Completed", "Шаг 4 из 4 — Установка завершена", "4/4 қадам — Орнату аяқталды" } },
-            { "WelcomeTitle", new[] { "Welcome to ModernFlyouts 1.4.5 Setup", "Добро пожаловать в установщик ModernFlyouts 1.4.5", "ModernFlyouts 1.4.5 орнатушысына қош келдіңіз" } },
+            { "WelcomeTitle", new[] { "Welcome to SwiftFlyouts 1.5.0 Setup", "Добро пожаловать в установщик SwiftFlyouts 1.5.0", "SwiftFlyouts 1.5.0 орнатушысына қош келдіңіз" } },
             { "WelcomeDesc", new[] { "Replaces legacy Windows hardware indicators with Fluent Design OSD flyouts featuring DWM Acrylic blur, 9 languages, multi-session SMTC media controls, and multi-monitor support.", "Заменяет стандартные системные индикаторы Windows на панели Fluent Design с размытием Acrylic, 9 языками, управлением несколькими плеерами SMTC и поддержкой нескольких мониторов.", "Windows стандартты индикаторларын Acrylic бұлыңғырлығы, 9 тіл, SMTC медиа ойнатқышы және бірнеше монитор қолдауы бар Fluent Design панельдеріне ауыстырады." } },
             { "Bullet1", new[] { "Audio & Media (SMTC): device name, artwork, interactive seekbar & session switcher", "Звук и медиа (SMTC): имя устройства, обложка, перемотка и выбор плеера", "Дыбыс және медиа (SMTC): құрылғы атауы, мұқаба, айналдыру және ойнатқыш ауыстыру" } },
             { "Bullet2", new[] { "Display Brightness, Airplane Mode, and Caps / Num / Scroll Lock / Insert indicators", "Яркость экрана, режим «В самолёте» и индикаторы Caps / Num / Scroll / Insert", "Экран жарықтығы, Ұшақ режимі және Caps / Num / Scroll / Insert индикаторлары" } },
@@ -75,13 +75,13 @@ namespace ModernFlyouts.Setup
             { "OptsTitle", new[] { "Additional Options", "Дополнительные параметры", "Қосымша параметрлер" } },
             { "OptDesktop", new[] { "Create a Desktop shortcut", "Создать ярлык на Рабочем столе", "Жұмыс үстелінде таңбаша жасау" } },
             { "OptStart", new[] { "Create Start Menu shortcuts", "Добавить ярлыки в меню «Пуск»", "«Іске қосу» мәзіріне таңбаша қосу" } },
-            { "OptStartup", new[] { "Launch ModernFlyouts automatically at Windows startup", "Запускать ModernFlyouts автоматически при входе в Windows", "Windows қосылғанда автоматты іске қосу" } },
+            { "OptStartup", new[] { "Launch SwiftFlyouts automatically at Windows startup", "Запускать SwiftFlyouts автоматически при входе в Windows", "Windows қосылғанда автоматты іске қосу" } },
             { "InstallingHeader", new[] { "Installing application files and configuring shortcuts...", "Выполняется установка файлов и настройка ярлыков...", "Файлдар орнатылып, таңбашалар бапталуда..." } },
-            { "FinishTitle", new[] { "ModernFlyouts 1.4.5 has been installed!", "ModernFlyouts 1.4.5 успешно установлен!", "ModernFlyouts 1.4.5 сәтті орнатылды!" } },
+            { "FinishTitle", new[] { "SwiftFlyouts 1.5.0 has been installed!", "SwiftFlyouts 1.5.0 успешно установлен!", "SwiftFlyouts 1.5.0 сәтті орнатылды!" } },
             { "FinishSub", new[] { "The application is registered in Windows and ready to use.", "Программа зарегистрирована в системе и готова к работе.", "Бағдарлама жүйеде тіркелді және жұмысқа дайын." } },
             { "FinishLoc", new[] { "Installed location:", "Установлено в каталог:", "Орнатылған мекенжайы:" } },
-            { "FinishUninstHint", new[] { "You can uninstall ModernFlyouts anytime from Windows Settings → Apps → Installed apps or via the Start Menu.", "Удалить программу можно в любой момент через «Параметры Windows → Приложения → Установленные приложения» или из меню «Пуск».", "Бағдарламаны кез келген уақытта Windows баптауларынан немесе «Іске қосу» мәзірінен жоюға болады." } },
-            { "LaunchNow", new[] { "Launch ModernFlyouts now", "Запустить ModernFlyouts сейчас", "ModernFlyouts бағдарламасын қазір іске қосу" } },
+            { "FinishUninstHint", new[] { "You can uninstall SwiftFlyouts anytime from Windows Settings → Apps → Installed apps or via the Start Menu.", "Удалить программу можно в любой момент через «Параметры Windows → Приложения → Установленные приложения» или из меню «Пуск».", "Бағдарламаны кез келген уақытта Windows баптауларынан немесе «Іске қосу» мәзірінен жоюға болады." } },
+            { "LaunchNow", new[] { "Launch SwiftFlyouts now", "Запустить SwiftFlyouts сейчас", "SwiftFlyouts бағдарламасын қазір іске қосу" } },
             { "Cancel", new[] { "Cancel", "Отмена", "Болдырмау" } },
             { "Back", new[] { "← Back", "← Назад", "← Артқа" } },
             { "Next", new[] { "Next →", "Далее →", "Келесі →" } },
@@ -109,37 +109,41 @@ namespace ModernFlyouts.Setup
 
     internal static class InstallerEngine
     {
-        public const string AppVersion = "1.4.5";
-        public const string UninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ModernFlyouts";
+        public const string AppVersion = "1.5.0";
+        public const string UninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\SwiftFlyouts";
+        public const string LegacyUninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ModernFlyouts";
         public const string RunRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
         public static string GetDefaultInstallDir(out bool existingDetected)
         {
             existingDetected = false;
-            try
+            foreach (string regPath in new[] { UninstallRegPath, LegacyUninstallRegPath })
             {
-                using (var key = Registry.CurrentUser.OpenSubKey(UninstallRegPath, false))
+                try
                 {
-                    if (key != null)
+                    using (var key = Registry.CurrentUser.OpenSubKey(regPath, false))
                     {
-                        string prev = key.GetValue("InstallLocation") as string;
-                        if (!string.IsNullOrWhiteSpace(prev))
+                        if (key != null)
                         {
-                            existingDetected = true;
-                            return prev;
+                            string prev = key.GetValue("InstallLocation") as string;
+                            if (!string.IsNullOrWhiteSpace(prev))
+                            {
+                                existingDetected = true;
+                                return prev;
+                            }
                         }
                     }
                 }
+                catch { }
             }
-            catch { }
 
             string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            return Path.Combine(localAppData, "Programs", "ModernFlyouts");
+            return Path.Combine(localAppData, "Programs", "SwiftFlyouts");
         }
 
         public static void ExecuteInstall(InstallOptions opts, Action<int, string> progressCallback)
         {
-            Report(progressCallback, 8, "Stopping any running instance of ModernFlyouts...");
+            Report(progressCallback, 8, "Stopping any running instance of SwiftFlyouts...");
             StopRunningProcesses();
 
             Report(progressCallback, 22, "Preparing installation directory: " + opts.InstallDir);
@@ -148,40 +152,44 @@ namespace ModernFlyouts.Setup
                 Directory.CreateDirectory(opts.InstallDir);
             }
 
-            string appExePath = Path.Combine(opts.InstallDir, "ModernFlyouts.exe");
+            string appExePath = Path.Combine(opts.InstallDir, "SwiftFlyouts.exe");
             string uninstallExePath = Path.Combine(opts.InstallDir, "Uninstall.exe");
-            string iconPath = Path.Combine(opts.InstallDir, "ModernFlyouts.ico");
+            string iconPath = Path.Combine(opts.InstallDir, "SwiftFlyouts.ico");
 
-            Report(progressCallback, 45, "Extracting ModernFlyouts.exe (v" + AppVersion + ")...");
-            ExtractCompressedResource("Payload.ModernFlyouts.exe.gz", appExePath);
+            Report(progressCallback, 45, "Extracting SwiftFlyouts.exe (v" + AppVersion + ")...");
+            ExtractCompressedResource("Payload.SwiftFlyouts.exe.gz", appExePath);
+
+            // Clean up legacy executable if upgrading in-place
+            string legacyExe = Path.Combine(opts.InstallDir, "ModernFlyouts.exe");
+            if (File.Exists(legacyExe)) { try { File.Delete(legacyExe); } catch { } }
 
             Report(progressCallback, 65, "Extracting icon resources and Uninstall.exe...");
             ExtractCompressedResource("Payload.Uninstall.exe.gz", uninstallExePath);
-            ExtractCompressedResource("Payload.ModernFlyouts.ico.gz", iconPath);
+            ExtractCompressedResource("Payload.SwiftFlyouts.ico.gz", iconPath);
 
             if (opts.CreateStartMenuShortcut)
             {
                 Report(progressCallback, 78, "Creating Start Menu shortcuts...");
                 string startMenuFolder = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.Programs),
-                    "ModernFlyouts");
+                    "SwiftFlyouts");
                 if (!Directory.Exists(startMenuFolder))
                 {
                     Directory.CreateDirectory(startMenuFolder);
                 }
 
                 CreateWindowsShortcut(
-                    Path.Combine(startMenuFolder, "ModernFlyouts.lnk"),
+                    Path.Combine(startMenuFolder, "SwiftFlyouts.lnk"),
                     appExePath,
                     opts.InstallDir,
-                    "ModernFlyouts — Fluent Design System Flyouts",
+                    "SwiftFlyouts — Fluent Design System Flyouts",
                     iconPath);
 
                 CreateWindowsShortcut(
-                    Path.Combine(startMenuFolder, "Uninstall ModernFlyouts.lnk"),
+                    Path.Combine(startMenuFolder, "Uninstall SwiftFlyouts.lnk"),
                     uninstallExePath,
                     opts.InstallDir,
-                    "Uninstall ModernFlyouts from your computer",
+                    "Uninstall SwiftFlyouts from your computer",
                     uninstallExePath + ",0");
             }
 
@@ -190,12 +198,12 @@ namespace ModernFlyouts.Setup
                 Report(progressCallback, 86, "Creating Desktop shortcut...");
                 string desktopLnk = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
-                    "ModernFlyouts.lnk");
+                    "SwiftFlyouts.lnk");
                 CreateWindowsShortcut(
                     desktopLnk,
                     appExePath,
                     opts.InstallDir,
-                    "ModernFlyouts — Fluent Design System Flyouts",
+                    "SwiftFlyouts — Fluent Design System Flyouts",
                     iconPath);
             }
 
@@ -216,19 +224,22 @@ namespace ModernFlyouts.Setup
 
         private static void StopRunningProcesses()
         {
-            try
+            foreach (string procName in new[] { "SwiftFlyouts", "ModernFlyouts" })
             {
-                foreach (var p in Process.GetProcessesByName("ModernFlyouts"))
+                try
                 {
-                    try
+                    foreach (var p in Process.GetProcessesByName(procName))
                     {
-                        p.Kill();
-                        p.WaitForExit(2500);
+                        try
+                        {
+                            p.Kill();
+                            p.WaitForExit(2500);
+                        }
+                        catch { }
                     }
-                    catch { }
                 }
+                catch { }
             }
-            catch { }
         }
 
         private static void ExtractCompressedResource(string resourceName, string targetFile)
@@ -298,9 +309,9 @@ namespace ModernFlyouts.Setup
 
                     string displayIcon = File.Exists(iconPath) ? iconPath : (appExePath + ",0");
 
-                    key.SetValue("DisplayName", "ModernFlyouts");
+                    key.SetValue("DisplayName", "SwiftFlyouts");
                     key.SetValue("DisplayVersion", AppVersion);
-                    key.SetValue("Publisher", "ModernFlyouts Custom");
+                    key.SetValue("Publisher", "Nurik228");
                     key.SetValue("URLInfoAbout", "https://github.com/nnursultans/ModernFlyouts");
                     key.SetValue("DisplayIcon", displayIcon);
                     key.SetValue("InstallLocation", installDir);
@@ -311,6 +322,7 @@ namespace ModernFlyouts.Setup
                     key.SetValue("NoModify", 1, RegistryValueKind.DWord);
                     key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
                 }
+                try { Registry.CurrentUser.DeleteSubKeyTree(LegacyUninstallRegPath, false); } catch { }
             }
             catch { }
         }
@@ -1178,7 +1190,7 @@ namespace ModernFlyouts.Setup
                 {
                     try
                     {
-                        string installedExe = Path.Combine(_pathTextBox.Text.Trim(), "ModernFlyouts.exe");
+                        string installedExe = Path.Combine(_pathTextBox.Text.Trim(), "SwiftFlyouts.exe");
                         if (File.Exists(installedExe))
                         {
                             Process.Start(new ProcessStartInfo(installedExe)
