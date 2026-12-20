@@ -47,12 +47,15 @@ namespace ModernFlyouts.Modules
                 {
                     foreach (ManagementObject obj in collection)
                     {
-                        object val = obj["CurrentBrightness"];
-                        if (val != null)
+                        using (obj)
                         {
-                            _currentPercent = Math.Max(0, Math.Min(100, Convert.ToInt32(val)));
-                            _hardwareSupported = true;
-                            break;
+                            object val = obj["CurrentBrightness"];
+                            if (val != null)
+                            {
+                                _currentPercent = Math.Max(0, Math.Min(100, Convert.ToInt32(val)));
+                                _hardwareSupported = true;
+                                break;
+                            }
                         }
                     }
                 }
@@ -116,7 +119,10 @@ namespace ModernFlyouts.Modules
                     {
                         foreach (ManagementObject obj in results)
                         {
-                            obj.InvokeMethod("WmiSetBrightness", new object[] { (uint)1, (byte)clamped });
+                            using (obj)
+                            {
+                                obj.InvokeMethod("WmiSetBrightness", new object[] { (uint)1, (byte)clamped });
+                            }
                         }
                     }
                 }

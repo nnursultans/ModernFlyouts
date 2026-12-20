@@ -47,6 +47,7 @@ namespace ModernFlyouts
                 Logger.Error("Task", args.Exception);
                 args.SetObserved();
             };
+            SessionEnding += OnSessionEnding;
 
             AppSettings.Load();
             LocalizationManager.ApplyLanguage(AppSettings.Current.Language);
@@ -365,27 +366,39 @@ namespace ModernFlyouts
             _settingsWindow.Activate();
         }
 
+        private void OnSessionEnding(object sender, SessionEndingCancelEventArgs e)
+        {
+            CleanupResources();
+        }
+
+        private void CleanupResources()
+        {
+            _ipcRunning = false;
+            AppSettings.FlushPendingSave();
+            NativeMethods.StopOsdWatcher();
+            ThemeManager.Shutdown();
+
+            if (_trayManager != null) { _trayManager.Dispose(); _trayManager = null; }
+            if (_lockKeysModule != null) { _lockKeysModule.Dispose(); _lockKeysModule = null; }
+            if (_airplaneModule != null) { _airplaneModule.Dispose(); _airplaneModule = null; }
+            if (_brightnessModule != null) { _brightnessModule.Dispose(); _brightnessModule = null; }
+            if (_mediaModule != null) { _mediaModule.Dispose(); _mediaModule = null; }
+            if (_audioModule != null) { _audioModule.Dispose(); _audioModule = null; }
+            if (_settingsWindow != null) { _settingsWindow.AllowClose(); }
+
+            if (_singleInstanceMutex != null)
+            {
+                try { _singleInstanceMutex.ReleaseMutex(); } catch { }
+                _singleInstanceMutex.Dispose();
+                _singleInstanceMutex = null;
+            }
+        }
+
         private void ExitApplication()
         {
             try
             {
-                _ipcRunning = false;
-                AppSettings.FlushPendingSave();
-                NativeMethods.StopOsdWatcher();
-                ThemeManager.Shutdown();
-
-                if (_trayManager != null) _trayManager.Dispose();
-                if (_lockKeysModule != null) _lockKeysModule.Dispose();
-                if (_airplaneModule != null) _airplaneModule.Dispose();
-                if (_brightnessModule != null) _brightnessModule.Dispose();
-                if (_mediaModule != null) _mediaModule.Dispose();
-                if (_audioModule != null) _audioModule.Dispose();
-
-                if (_singleInstanceMutex != null)
-                {
-                    try { _singleInstanceMutex.ReleaseMutex(); } catch { }
-                    _singleInstanceMutex.Dispose();
-                }
+                CleanupResources();
             }
             finally
             {

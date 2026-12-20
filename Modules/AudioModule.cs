@@ -78,6 +78,10 @@ namespace ModernFlyouts.Modules
         private delegate int GetMuteInvoker(IntPtr self, [MarshalAs(UnmanagedType.Bool)] out bool muted);
 
         private IntPtr _endpointVolPtr = IntPtr.Zero;
+        private GetScalarInvoker _getScalar;
+        private GetMuteInvoker _getMute;
+        private SetScalarInvoker _setScalar;
+        private SetMuteInvoker _setMute;
         private readonly DispatcherTimer _syncTimer;
         private int _lastPercent = -1;
         private bool _lastMuted;
@@ -128,6 +132,7 @@ namespace ModernFlyouts.Modules
 
         private void ReconnectEndpoint()
         {
+            ClearEndpointDelegates();
             ReleaseCom(ref _endpointVolPtr);
 
             IntPtr enumerator = IntPtr.Zero;
@@ -152,16 +157,32 @@ namespace ModernFlyouts.Modules
                 {
                     _endpointVolPtr = IntPtr.Zero;
                 }
+                else if (_endpointVolPtr != IntPtr.Zero)
+                {
+                    _setScalar = GetSlot<SetScalarInvoker>(_endpointVolPtr, 7);
+                    _getScalar = GetSlot<GetScalarInvoker>(_endpointVolPtr, 9);
+                    _setMute = GetSlot<SetMuteInvoker>(_endpointVolPtr, 14);
+                    _getMute = GetSlot<GetMuteInvoker>(_endpointVolPtr, 15);
+                }
             }
             catch
             {
-                _endpointVolPtr = IntPtr.Zero;
+                ClearEndpointDelegates();
+                ReleaseCom(ref _endpointVolPtr);
             }
             finally
             {
                 ReleaseCom(ref device);
                 ReleaseCom(ref enumerator);
             }
+        }
+
+        private void ClearEndpointDelegates()
+        {
+            _getScalar = null;
+            _getMute = null;
+            _setScalar = null;
+            _setMute = null;
         }
 
         private void CheckDefaultDeviceChanged()
@@ -285,11 +306,11 @@ namespace ModernFlyouts.Modules
 
             try
             {
-                var getScalar = GetSlot<GetScalarInvoker>(_endpointVolPtr, 9);
-                var getMute = GetSlot<GetMuteInvoker>(_endpointVolPtr, 15);
+                var getScalar = _getScalar ?? (_getScalar = GetSlot<GetScalarInvoker>(_endpointVolPtr, 9));
+                var getMute = _getMute ?? (_getMute = GetSlot<GetMuteInvoker>(_endpointVolPtr, 15));
 
                 float scalar;
-                if (getScalar(_endpointVolPtr, out scalar) != 0)
+                if (getScalar == null || getMute == null || getScalar(_endpointVolPtr, out scalar) != 0)
                 {
                     ReconnectEndpoint();
                     return false;
@@ -380,9 +401,13 @@ namespace ModernFlyouts.Modules
                     _suppressExternalUntil = DateTime.UtcNow.AddMilliseconds(350);
                 }
 
-                var setScalar = GetSlot<SetScalarInvoker>(_endpointVolPtr, 7);
+                var setScalar = _setScalar ?? (_setScalar = GetSlot<SetScalarInvoker>(_endpointVolPtr, 7));
                 Guid tag = SelfEventTag;
-                setScalar(_endpointVolPtr, clamped / 100.0f, ref tag);
+                if (setScalar == null || setScalar(_endpointVolPtr, clamped / 100.0f, ref tag) != 0)
+                {
+                    ReconnectEndpoint();
+                    return;
+                }
                 _lastPercent = clamped;
 
                 if (clamped > 0 && _lastMuted)
@@ -408,9 +433,13 @@ namespace ModernFlyouts.Modules
                     _suppressExternalUntil = DateTime.UtcNow.AddMilliseconds(350);
                 }
 
-                var setMute = GetSlot<SetMuteInvoker>(_endpointVolPtr, 14);
+                var setMute = _setMute ?? (_setMute = GetSlot<SetMuteInvoker>(_endpointVolPtr, 14));
                 Guid tag = SelfEventTag;
-                setMute(_endpointVolPtr, muted, ref tag);
+                if (setMute == null || setMute(_endpointVolPtr, muted, ref tag) != 0)
+                {
+                    ReconnectEndpoint();
+                    return;
+                }
                 _lastMuted = muted;
             }
             catch
@@ -492,6 +521,8 @@ namespace ModernFlyouts.Modules
         public void Dispose()
         {
             _syncTimer.Stop();
+            _syncTimer.Tick -= OnSyncTick;
+            ClearEndpointDelegates();
             ReleaseCom(ref _endpointVolPtr);
         }
     }

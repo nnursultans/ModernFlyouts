@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media.Imaging;
@@ -55,6 +56,7 @@ namespace ModernFlyouts.Modules
         private GlobalSystemMediaTransportControlsSession _activeSession;
         private int _selectedIndex = -1;
         private bool _disposed;
+        private long _refreshGeneration;
 
         public MediaSessionSnapshot LatestSnapshot { get; private set; }
         public event EventHandler<MediaSessionSnapshot> MediaUpdated;
@@ -222,24 +224,31 @@ namespace ModernFlyouts.Modules
         {
             if (_disposed) return;
 
-            var sessions = GetAllSessionsSafe();
-            int count = sessions != null ? sessions.Count : 0;
-
-            var session = _activeSession;
-            if (session == null && _manager != null)
-            {
-                session = _manager.GetCurrentSession();
-            }
-
-            if (session == null)
-            {
-                PublishSnapshot(new MediaSessionSnapshot { HasActiveSession = false, SessionCount = 0 });
-                return;
-            }
+            long generation = Interlocked.Increment(ref _refreshGeneration);
 
             try
             {
+                var sessions = GetAllSessionsSafe();
+                int count = sessions != null ? sessions.Count : 0;
+
+                var session = _activeSession;
+                if (session == null && _manager != null)
+                {
+                    session = _manager.GetCurrentSession();
+                }
+
+                if (session == null)
+                {
+                    if (generation == Interlocked.Read(ref _refreshGeneration) && !_disposed)
+                    {
+                        PublishSnapshot(new MediaSessionSnapshot { HasActiveSession = false, SessionCount = 0 });
+                    }
+                    return;
+                }
+
                 var props = await WinRtBridge.ToTask(session.TryGetMediaPropertiesAsync()).ConfigureAwait(false);
+                if (generation != Interlocked.Read(ref _refreshGeneration) || _disposed) return;
+
                 var playback = session.GetPlaybackInfo();
                 var timeline = session.GetTimelineProperties();
 
@@ -248,6 +257,7 @@ namespace ModernFlyouts.Modules
                 {
                     artwork = await DecodeThumbnailAsync(props.Thumbnail).ConfigureAwait(false);
                 }
+                if (generation != Interlocked.Read(ref _refreshGeneration) || _disposed) return;
 
                 string rawSource = session.SourceAppUserModelId ?? string.Empty;
                 string cleanSource = FormatSourceAppName(rawSource);
@@ -300,7 +310,10 @@ namespace ModernFlyouts.Modules
             }
             catch
             {
-                PublishSnapshot(new MediaSessionSnapshot { HasActiveSession = false, SessionCount = 0 });
+                if (generation == Interlocked.Read(ref _refreshGeneration) && !_disposed)
+                {
+                    PublishSnapshot(new MediaSessionSnapshot { HasActiveSession = false, SessionCount = 0 });
+                }
             }
         }
 

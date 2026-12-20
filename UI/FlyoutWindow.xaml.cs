@@ -52,9 +52,23 @@ namespace ModernFlyouts.UI
             AppSettings.SettingsChanged += OnSettingsChanged;
             ThemeManager.ThemeUpdated += OnThemeUpdated;
             LocalizationManager.LanguageChanged += OnLanguageChanged;
+            DragBarArea.LostMouseCapture += OnDragBarLostMouseCapture;
+            MediaSeekSlider.LostMouseCapture += OnSeekSliderLostMouseCapture;
 
             ApplyLocalizedTooltips();
             ApplyScaleFromSettings();
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            _hideTimer.Stop();
+            _timelineTickTimer.Stop();
+            AppSettings.SettingsChanged -= OnSettingsChanged;
+            ThemeManager.ThemeUpdated -= OnThemeUpdated;
+            LocalizationManager.LanguageChanged -= OnLanguageChanged;
+            DragBarArea.LostMouseCapture -= OnDragBarLostMouseCapture;
+            MediaSeekSlider.LostMouseCapture -= OnSeekSliderLostMouseCapture;
+            base.OnClosed(e);
         }
 
         public void EnsureHandleReady()
@@ -711,9 +725,15 @@ namespace ModernFlyouts.UI
                     targetTop = workArea.Bottom - h - margin;
                     break;
                 case "Custom":
-                    targetLeft = settings.CustomLeft;
-                    targetTop = settings.CustomTop;
-                    break;
+                    {
+                        double minLeft = SystemParameters.VirtualScreenLeft;
+                        double minTop = SystemParameters.VirtualScreenTop;
+                        double maxLeft = Math.Max(minLeft, minLeft + SystemParameters.VirtualScreenWidth - w);
+                        double maxTop = Math.Max(minTop, minTop + SystemParameters.VirtualScreenHeight - h);
+                        targetLeft = Math.Max(minLeft, Math.Min(maxLeft, settings.CustomLeft));
+                        targetTop = Math.Max(minTop, Math.Min(maxTop, settings.CustomTop));
+                        break;
+                    }
                 case "TopLeft":
                 default:
                     targetLeft = workArea.Left + margin;
@@ -755,6 +775,11 @@ namespace ModernFlyouts.UI
         private void OnDragBarMouseMove(object sender, MouseEventArgs e)
         {
             if (!_isDragging) return;
+            if (e.LeftButton != MouseButtonState.Pressed)
+            {
+                FinishDrag(sender as UIElement);
+                return;
+            }
 
             NativeMethods.POINT now;
             if (!NativeMethods.GetCursorPos(out now)) return;
@@ -777,10 +802,19 @@ namespace ModernFlyouts.UI
 
         private void OnDragBarMouseUp(object sender, MouseButtonEventArgs e)
         {
+            FinishDrag(sender as UIElement);
+        }
+
+        private void OnDragBarLostMouseCapture(object sender, MouseEventArgs e)
+        {
+            FinishDrag(sender as UIElement);
+        }
+
+        private void FinishDrag(UIElement el)
+        {
             if (!_isDragging) return;
             _isDragging = false;
-            var el = sender as UIElement;
-            if (el != null) el.ReleaseMouseCapture();
+            if (el != null && el.IsMouseCaptured) el.ReleaseMouseCapture();
 
             AppSettings.Current.AlignmentPreset = "Custom";
             AppSettings.Current.CustomLeft = Left;
@@ -897,6 +931,13 @@ namespace ModernFlyouts.UI
             _isUserSeeking = false;
             double target = MediaSeekSlider.Value;
             await _media.SeekToSecondsAsync(target);
+            RestartHideTimer();
+        }
+
+        private void OnSeekSliderLostMouseCapture(object sender, MouseEventArgs e)
+        {
+            if (!_isUserSeeking) return;
+            _isUserSeeking = false;
             RestartHideTimer();
         }
 

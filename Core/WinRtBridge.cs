@@ -13,7 +13,7 @@ namespace ModernFlyouts.Core
                 return Task.FromResult(default(T));
             }
 
-            var tcs = new TaskCompletionSource<T>();
+            var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
             operation.Completed = (info, status) =>
             {
                 try

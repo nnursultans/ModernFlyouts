@@ -111,9 +111,10 @@ namespace ModernFlyouts.Core
 
         public static void Load()
         {
+            bool hasSettingsFile = File.Exists(SettingsPath);
             try
             {
-                if (File.Exists(SettingsPath))
+                if (hasSettingsFile)
                 {
                     var serializer = new XmlSerializer(typeof(AppSettings));
                     using (var stream = File.OpenRead(SettingsPath))
@@ -129,9 +130,32 @@ namespace ModernFlyouts.Core
             catch
             {
                 Current = new AppSettings();
+                hasSettingsFile = false;
+            }
+
+            if (!hasSettingsFile && IsStartupRegistryEnabled())
+            {
+                Current.RunAtStartup = true;
             }
 
             Current.ClampValues();
+        }
+
+        private static bool IsStartupRegistryEnabled()
+        {
+            try
+            {
+                using (var key = Registry.CurrentUser.OpenSubKey(StartupRegistryKey, false))
+                {
+                    if (key == null) return false;
+                    string val = key.GetValue(StartupValueName) as string;
+                    return !string.IsNullOrWhiteSpace(val);
+                }
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private static System.Windows.Threading.DispatcherTimer _saveTimer;
@@ -189,19 +213,29 @@ namespace ModernFlyouts.Core
 
                 // Write to a temp file first so a crash mid-write cannot corrupt settings.xml
                 string tmp = SettingsPath + ".tmp";
-                var serializer = new XmlSerializer(typeof(AppSettings));
-                using (var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write))
+                try
                 {
-                    serializer.Serialize(stream, settings);
-                }
+                    var serializer = new XmlSerializer(typeof(AppSettings));
+                    using (var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write))
+                    {
+                        serializer.Serialize(stream, settings);
+                    }
 
-                if (File.Exists(SettingsPath))
-                {
-                    File.Replace(tmp, SettingsPath, null);
+                    if (File.Exists(SettingsPath))
+                    {
+                        File.Replace(tmp, SettingsPath, null);
+                    }
+                    else
+                    {
+                        File.Move(tmp, SettingsPath);
+                    }
                 }
-                else
+                finally
                 {
-                    File.Move(tmp, SettingsPath);
+                    if (File.Exists(tmp))
+                    {
+                        try { File.Delete(tmp); } catch { }
+                    }
                 }
 
                 settings.ApplyStartupRegistry();

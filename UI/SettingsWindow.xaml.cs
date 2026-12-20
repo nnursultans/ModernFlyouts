@@ -20,6 +20,7 @@ namespace ModernFlyouts.UI
         private readonly AirplaneModeModule _airplane;
 
         private bool _loadingUi;
+        private bool _allowClose;
 
         public SettingsWindow(
             FlyoutWindow flyout,
@@ -102,10 +103,28 @@ namespace ModernFlyouts.UI
             Dispatcher.BeginInvoke(new Action(LoadValuesFromSettings));
         }
 
+        internal void AllowClose()
+        {
+            _allowClose = true;
+        }
+
         protected override void OnClosing(CancelEventArgs e)
         {
-            e.Cancel = true;
-            Hide();
+            if (!_allowClose)
+            {
+                e.Cancel = true;
+                Hide();
+                return;
+            }
+            base.OnClosing(e);
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            AppSettings.SettingsChanged -= OnExternalSettingsChanged;
+            ThemeManager.ThemeUpdated -= OnThemeUpdated;
+            LocalizationManager.LanguageChanged -= OnLanguageChanged;
+            base.OnClosed(e);
         }
 
         private void PopulateLanguageDropdown()
