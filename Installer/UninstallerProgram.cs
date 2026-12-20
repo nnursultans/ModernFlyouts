@@ -107,23 +107,42 @@ namespace ModernFlyouts.Uninstaller
         public static int Main(string[] args)
         {
             bool silent = false;
+            bool removeData = false;
             if (args != null)
             {
                 foreach (string a in args)
                 {
-                    if (string.Equals(a, "/S", StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(a, "--silent", StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(a, "--quiet", StringComparison.OrdinalIgnoreCase))
+                    if (string.IsNullOrWhiteSpace(a)) continue;
+                    string trimmed = a.Trim();
+
+                    if (string.Equals(trimmed, "/S", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(trimmed, "/SILENT", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(trimmed, "/VERYSILENT", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(trimmed, "/Q", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(trimmed, "/QUIET", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(trimmed, "--silent", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(trimmed, "--quiet", StringComparison.OrdinalIgnoreCase))
                     {
                         silent = true;
+                    }
+                    else if (string.Equals(trimmed, "/PURGE", StringComparison.OrdinalIgnoreCase))
+                    {
+                        removeData = true;
                     }
                 }
             }
 
             if (silent)
             {
-                PerformUninstall(removeUserData: false);
-                return 0;
+                try
+                {
+                    PerformUninstall(removeUserData: removeData);
+                    return 0;
+                }
+                catch
+                {
+                    return 1;
+                }
             }
 
             var app = new Application();

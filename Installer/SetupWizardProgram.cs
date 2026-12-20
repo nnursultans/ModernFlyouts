@@ -301,6 +301,7 @@ namespace ModernFlyouts.Setup
                     key.SetValue("DisplayName", "ModernFlyouts");
                     key.SetValue("DisplayVersion", AppVersion);
                     key.SetValue("Publisher", "ModernFlyouts Custom");
+                    key.SetValue("URLInfoAbout", "https://github.com/nnursultans/ModernFlyouts");
                     key.SetValue("DisplayIcon", displayIcon);
                     key.SetValue("InstallLocation", installDir);
                     key.SetValue("InstallDate", DateTime.Now.ToString("yyyyMMdd"));
@@ -1261,30 +1262,69 @@ namespace ModernFlyouts.Setup
         public static int Main(string[] args)
         {
             bool silent = false;
+            bool createDesktop = false;
+            bool runAtStartup = true;
+            string customDir = null;
+
             if (args != null)
             {
                 foreach (string a in args)
                 {
-                    if (string.Equals(a, "/S", StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(a, "--silent", StringComparison.OrdinalIgnoreCase))
+                    if (string.IsNullOrWhiteSpace(a)) continue;
+                    string trimmed = a.Trim();
+
+                    if (string.Equals(trimmed, "/S", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(trimmed, "/SILENT", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(trimmed, "/VERYSILENT", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(trimmed, "/Q", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(trimmed, "/QUIET", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(trimmed, "--silent", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(trimmed, "--quiet", StringComparison.OrdinalIgnoreCase))
                     {
                         silent = true;
+                    }
+                    else if (string.Equals(trimmed, "/DESKTOP", StringComparison.OrdinalIgnoreCase))
+                    {
+                        createDesktop = true;
+                    }
+                    else if (string.Equals(trimmed, "/NOSTARTUP", StringComparison.OrdinalIgnoreCase))
+                    {
+                        runAtStartup = false;
+                    }
+                    else if (trimmed.StartsWith("/D=", StringComparison.OrdinalIgnoreCase))
+                    {
+                        customDir = trimmed.Substring(3).Trim('"');
+                    }
+                    else if (trimmed.StartsWith("/DIR=", StringComparison.OrdinalIgnoreCase))
+                    {
+                        customDir = trimmed.Substring(5).Trim('"');
                     }
                 }
             }
 
             if (silent)
             {
-                bool existing;
-                var opts = new InstallOptions
+                try
                 {
-                    InstallDir = InstallerEngine.GetDefaultInstallDir(out existing),
-                    CreateDesktopShortcut = true,
-                    CreateStartMenuShortcut = true,
-                    RunAtWindowsStartup = true
-                };
-                InstallerEngine.ExecuteInstall(opts, null);
-                return 0;
+                    bool existing;
+                    string targetDir = !string.IsNullOrWhiteSpace(customDir)
+                        ? customDir
+                        : InstallerEngine.GetDefaultInstallDir(out existing);
+
+                    var opts = new InstallOptions
+                    {
+                        InstallDir = targetDir,
+                        CreateDesktopShortcut = createDesktop,
+                        CreateStartMenuShortcut = true,
+                        RunAtWindowsStartup = runAtStartup
+                    };
+                    InstallerEngine.ExecuteInstall(opts, null);
+                    return 0;
+                }
+                catch
+                {
+                    return 1;
+                }
             }
 
             var app = new Application();
