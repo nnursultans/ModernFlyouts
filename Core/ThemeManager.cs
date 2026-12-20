@@ -188,6 +188,8 @@ namespace ModernFlyouts.Core
                 res["SettingsCardBrush"] = CreateBrush(Color.FromRgb(39, 42, 48));
                 res["SettingsCardBorderBrush"] = CreateBrush(Color.FromArgb(30, 255, 255, 255));
                 res["ComboBoxBgBrush"] = CreateBrush(Color.FromRgb(48, 52, 60));
+                res["ScrollThumbBrush"] = CreateBrush(Color.FromArgb(64, 255, 255, 255));
+                res["ScrollThumbHoverBrush"] = CreateBrush(Color.FromArgb(120, 255, 255, 255));
                 res["ComboBoxPopupBrush"] = CreateBrush(Color.FromRgb(36, 39, 46));
             }
             else
@@ -208,6 +210,8 @@ namespace ModernFlyouts.Core
                 res["SettingsCardBrush"] = CreateBrush(Color.FromRgb(255, 255, 255));
                 res["SettingsCardBorderBrush"] = CreateBrush(Color.FromArgb(22, 0, 0, 0));
                 res["ComboBoxBgBrush"] = CreateBrush(Color.FromRgb(250, 251, 253));
+                res["ScrollThumbBrush"] = CreateBrush(Color.FromArgb(70, 0, 0, 0));
+                res["ScrollThumbHoverBrush"] = CreateBrush(Color.FromArgb(130, 0, 0, 0));
                 res["ComboBoxPopupBrush"] = CreateBrush(Color.FromRgb(255, 255, 255));
             }
 

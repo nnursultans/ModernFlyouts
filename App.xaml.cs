@@ -27,10 +27,26 @@ namespace ModernFlyouts
         private FlyoutWindow _flyoutWindow;
         private SettingsWindow _settingsWindow;
         private TrayIconManager _trayManager;
+        private string _lastTrackKey;
 
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+
+            DispatcherUnhandledException += (s, args) =>
+            {
+                Logger.Error("UI thread", args.Exception);
+                args.Handled = true;
+            };
+            AppDomain.CurrentDomain.UnhandledException += (s, args) =>
+            {
+                Logger.Error("Unhandled", args.ExceptionObject as Exception);
+            };
+            System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (s, args) =>
+            {
+                Logger.Error("Task", args.Exception);
+                args.SetObserved();
+            };
 
             AppSettings.Load();
             LocalizationManager.ApplyLanguage(AppSettings.Current.Language);
@@ -71,11 +87,7 @@ namespace ModernFlyouts
 
             WireModuleEvents();
             StartIpcServer();
-
-            if (AppSettings.Current.HideDefaultWindowsOSD)
-            {
-                NativeMethods.SuppressLegacyNativeOsd(true);
-            }
+            NativeMethods.StartOsdWatcher();
 
             bool startMinimized = e.Args != null && e.Args.Any(a =>
                 string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase));
@@ -197,6 +209,11 @@ namespace ModernFlyouts
                     AppSettings.Current.Save(notify: true);
                     _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted);
                 }
+                else if (action.StartsWith("settings/"))
+                {
+                    ShowSettingsWindow();
+                    _settingsWindow.NavigateTo(action.Substring("settings/".Length));
+                }
                 else
                 {
                     ShowSettingsWindow();
@@ -224,6 +241,41 @@ namespace ModernFlyouts
 
         private void WireModuleEvents()
         {
+            _lockKeysModule.CanInterceptAudioKeys = () => _audioModule != null && _audioModule.IsAvailable;
+            _lockKeysModule.CanInterceptMediaKeys = () =>
+                _mediaModule != null && _mediaModule.LatestSnapshot != null && _mediaModule.LatestSnapshot.HasActiveSession;
+
+            _lockKeysModule.VolumeKeyIntercepted += (s, args) =>
+            {
+                if (args.IsMuteToggle)
+                {
+                    _audioModule.ToggleMuteAndNotifyFlyout();
+                }
+                else
+                {
+                    _audioModule.StepVolume(args.DeltaPercent);
+                }
+            };
+
+            _lockKeysModule.MediaKeyIntercepted += async (s, args) =>
+            {
+                if (args.VirtualKey == NativeMethods.VK_MEDIA_PLAY_PAUSE || args.VirtualKey == NativeMethods.VK_MEDIA_STOP)
+                {
+                    await _mediaModule.TogglePlayPauseAsync();
+                }
+                else if (args.VirtualKey == NativeMethods.VK_MEDIA_NEXT_TRACK)
+                {
+                    await _mediaModule.SkipNextAsync();
+                }
+                else if (args.VirtualKey == NativeMethods.VK_MEDIA_PREV_TRACK)
+                {
+                    await _mediaModule.SkipPreviousAsync();
+                }
+                await _mediaModule.RefreshSnapshotAsync();
+                bool includeVolume = AppSettings.Current.ShowVolumeOnMediaKeys;
+                _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted, includeVolume);
+            };
+
             _audioModule.StateChanged += (s, args) =>
             {
                 if (args.TriggerFlyout)
@@ -238,7 +290,28 @@ namespace ModernFlyouts
 
             _mediaModule.MediaUpdated += (s, snap) =>
             {
-                _flyoutWindow.UpdateLiveMediaIfVisible(snap);
+                string key = snap.HasActiveSession
+                    ? snap.SourceApp + "|" + snap.Title + "|" + snap.Artist
+                    : string.Empty;
+                string previous = _lastTrackKey;
+                if (key.Length > 0) _lastTrackKey = key;
+
+                bool trackChanged = key.Length > 0
+                    && !string.IsNullOrEmpty(previous)
+                    && key != previous
+                    && snap.IsPlaying;
+
+                if (trackChanged && AppSettings.Current.ShowOnTrackChange && !AppSettings.Current.FlyoutsPaused)
+                {
+                    _flyoutWindow.ShowAudioAndMediaFlyout(
+                        _audioModule.CurrentVolumePercent,
+                        _audioModule.IsMuted,
+                        AppSettings.Current.ShowVolumeOnMediaKeys);
+                }
+                else
+                {
+                    _flyoutWindow.UpdateLiveMediaIfVisible(snap);
+                }
             };
 
             _brightnessModule.BrightnessChanged += (s, args) =>
@@ -297,7 +370,8 @@ namespace ModernFlyouts
             try
             {
                 _ipcRunning = false;
-                NativeMethods.SuppressLegacyNativeOsd(false);
+                AppSettings.FlushPendingSave();
+                NativeMethods.StopOsdWatcher();
                 ThemeManager.Shutdown();
 
                 if (_trayManager != null) _trayManager.Dispose();

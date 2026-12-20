@@ -1,33 +1,33 @@
 # ModernFlyouts (Fluent Design OSD)
 
-A lightweight, native **C# / WPF** utility for **Windows 10 & Windows 11** that replaces legacy system hardware indicators (OSD) with modern **Fluent Design** flyouts featuring hardware-accelerated **DWM Acrylic blur**, **9 built-in languages**, multi-session media controls, and multi-monitor support.
+A lightweight, native **C# / WPF** utility for **Windows 10 & Windows 11** that replaces legacy and bottom-center system hardware indicators (OSD) with modern **Fluent Design** flyouts featuring hardware-accelerated **DWM Acrylic blur**, **9 built-in languages**, multi-session media controls, and multi-monitor support.
 
 ## Features
 
 - **Audio & Media (`SMTC`):**
-  - Displays the **active audio output device name** (e.g., Speakers, Headphones, Bluetooth headsets) with automatic switch detection.
-  - Interactive master volume slider, `Mute` toggle, and customizable mouse-wheel volume step (`1%`–`10%`) directly over the flyout.
-  - Native Windows `GlobalSystemMediaTransportControlsSessionManager` integration: track title, artist, source app badge, album artwork thumbnail, **interactive timeline seekbar with live timecodes**, **multi-player session switcher (`< 1/2 >`)**, and playback controls (`Play/Pause`, `Previous`, `Next`, `Shuffle`, `Repeat`).
+  - Displays the **active audio output device name** with an automatic **Headphones / Speakers / Display** icon and live Bluetooth/headset switch detection.
+  - Interactive master volume slider (dimmed when muted), `Mute` toggle, independent **volume key step** & **mouse-wheel step** (`1%`–`10%`).
+  - Native Windows `GlobalSystemMediaTransportControlsSessionManager` integration: track title, artist, source app badge, bordered album artwork thumbnail (dimmed on pause), **interactive timeline seekbar with live timecodes**, **multi-player session switcher (`< 1/2 >`)**, circular accent **Play/Pause** button, and `Previous` / `Next` / `Shuffle` / `Repeat` controls.
+  - Optional **Show Flyout on Track Change** to automatically display the media card when a new song starts.
+- **Windows 11 & OEM Bottom OSD Suppression:**
+  - Directly intercepts hardware Volume & Media keys via `WH_KEYBOARD_LL` and drives CoreAudio/`SMTC` natively so Windows 11's bottom volume bar never appears.
+  - Real-time `SetWinEventHook` suppression for legacy Windows OSD (`NativeHWNDHost`), Windows 11 bottom brightness pill, Logitech Options+ (`logioptionsplus_agent`), and Lenovo Hotkeys (`FnHotkeyUtility`) bottom popups.
 - **System Hardware & Key Indicators:**
-  - **Display Brightness:** interactive brightness slider and live hardware backlight monitoring via `WMI`.
+  - **Display Brightness:** labeled interactive brightness slider and live hardware backlight monitoring via `WMI`.
   - **Airplane Mode:** monitors Windows wireless radios (`Wi-Fi`, `Bluetooth`, `MobileBroadband`).
   - **Lock Keys:** non-intrusive indicators for `Caps Lock`, `Num Lock`, `Scroll Lock`, and `Insert / Overtype` (ignores `Ctrl+Insert` and `Shift+Insert` clipboard shortcuts).
 - **Multi-Language Support (Instant Hot-Switch, No Restart):**
   - Automatic Windows UI language detection (`Auto`) + **9 built-in languages**:
     - English, Русский (Russian), Қазақша (Kazakh), Español (Spanish), Deutsch (German), Français (French), Türkçe (Turkish), 中文 (简体), 日本語 (Japanese).
-- **Fluent Design & Personalization:**
-  - Native **Acrylic** backdrop blur (`DWM`), Windows 11 rounded corners, and custom dark/light Fluent dropdowns.
-  - **Windows Accent Color Sync** (`DWM`) + 6 curated Fluent color presets (`Blue`, `Emerald`, `Violet`, `Rose`, `Amber`, `Teal`).
-  - **Multi-Monitor Support:** choose Primary Monitor, Active Cursor Monitor, or any specific connected display.
-  - **Flyout Scale (`85%`–`125%`)**, customizable opacity, smooth animations toggle, free drag-and-drop (`TopBar`), and 6 alignment presets (`Top Left`, `Bottom Center` Win 11 style, etc.).
-  - **No-Activate OSD (`WS_EX_NOACTIVATE`):** clicking controls or dragging sliders never steals focus from full-screen games or active windows.
-  - **Quick Summon Shortcut (`Ctrl + Alt + F`):** reveal the Audio & Media flyout anytime without changing system volume.
-  - **Presets & Windows Default Apps Integration (`.mflyout` & `modernflyouts://`):**
-    - Export and import theme/layout configuration presets as `.mflyout` files.
-    - Supports `modernflyouts://settings`, `modernflyouts://show`, `modernflyouts://brightness`, `modernflyouts://pause`, and `modernflyouts://resume` protocol links.
-    - Automatically registers in **Windows Settings → Apps → Default apps** (`RegisteredApplications`).
+- **Redesigned Fluent Settings & Personalization:**
+  - **Live Flyout Preview** card inside Settings that reacts in real time to theme, accent color, opacity, and scale changes.
+  - **Interactive Accent Color Swatches** (Windows DWM Accent Sync + 6 curated Fluent color presets) and thin Fluent scrollbars.
+  - **Visual 6-Zone Screen Placement Picker** + multi-monitor selection (Primary Monitor, Active Cursor Monitor, or specific display) and free drag-and-drop via `TopBar`.
+  - **No-Activate OSD (`WS_EX_NOACTIVATE`):** never steals focus from full-screen games or active windows.
+  - **Quick Summon Shortcut (`Ctrl + Alt + F`)**, **`.mflyout` Presets** (export/import), **`modernflyouts://` URL protocol** (`settings`, `settings/appearance`, `settings/modules`, `settings/about`, `show`, `brightness`, `pause`, `resume`), and **Windows Default Apps** integration.
+  - **About & Diagnostics Page:** quick links to GitHub, rotating error log (`error.log`), settings folder, shortcuts reference, atomic debounced config saves, and one-click Reset to Defaults.
 - **Windows Setup Installer (`ModernFlyouts_Setup.exe`):**
-  - Self-contained single-file Setup Wizard (with `English` / `Русский` / `Қазақша` selector), Desktop & Start Menu shortcuts, optional Windows startup launch, silent install mode (`/S`), and `Uninstall.exe` integrated into **Windows Settings → Installed Apps**.
+  - Self-contained single-file Setup Wizard (with `English` / `Русский` / `Қазақша` selector), Desktop & Start Menu shortcuts, optional Windows startup launch, silent install mode (`/S`), and `Uninstall.exe` integrated into **Windows Settings → Installed Apps** & **Default Apps**.
 
 ## Download
 
@@ -51,7 +51,7 @@ Output installer: `dist\ModernFlyouts_Setup.exe`
 
 ## Project Structure
 
-- `Core/` — persistent configuration (`AppSettings`), 9-language hot-switch engine (`LocalizationManager`), dynamic Light/Dark + Windows Accent theming (`ThemeManager`), Win32/DWM P/Invoke (`NativeMethods`), and `WinRT` async bridge (`WinRtBridge`).
+- `Core/` — atomic debounced settings & presets (`AppSettings`), 9-language hot-switch engine (`LocalizationManager`), dynamic Light/Dark + Windows Accent theming (`ThemeManager`), Win32/DWM/WinEvent OSD suppressor (`NativeMethods`), Windows Default Apps registration (`ShellRegistration`), rotating crash logger (`Logger`), and `WinRT` async bridge (`WinRtBridge`).
 - `Modules/` — system modules for `AudioModule` (CoreAudio + friendly device name), `MediaModule` (`SMTC` + multi-session + seeking), `BrightnessModule` (`WMI`), `AirplaneModeModule` (`Radios`), and `LockKeysModule` (`WH_KEYBOARD_LL` + `Ctrl+Alt+F`).
 - `UI/` — `FlyoutWindow`, `SettingsWindow`, and `TrayIconManager`.
 - `Installer/` — multi-resolution `.ico` generator, multilingual `SetupWizardProgram.cs`, `UninstallerProgram.cs`, and packaging script.

@@ -44,6 +44,7 @@ namespace ModernFlyouts.Core
             RegisterTurkish();
             RegisterChinese();
             RegisterJapanese();
+            RegisterExtras();
         }
 
         public static void ApplyLanguage(string requestedCode)
@@ -89,6 +90,48 @@ namespace ModernFlyouts.Core
             }
 
             return key;
+        }
+
+        // Row layout: key, en, ru, kk, es, de, fr, tr, zh, ja
+        private static void RegisterExtras()
+        {
+            string[] langs = { "en", "ru", "kk", "es", "de", "fr", "tr", "zh", "ja" };
+            string[][] rows = new string[][]
+            {
+                new[] { "NavAbout", "About", "О программе", "Бағдарлама туралы", "Acerca de", "Über", "À propos", "Hakkında", "关于", "情報" },
+                new[] { "SecGeneral", "General", "Основные", "Негізгі", "General", "Allgemein", "Général", "Genel", "常规", "一般" },
+                new[] { "SecSurface", "Background & effects", "Фон и эффекты", "Фон және әсерлер", "Fondo y efectos", "Hintergrund & Effekte", "Fond et effets", "Arka plan ve efektler", "背景与效果", "背景とエフェクト" },
+                new[] { "SecBehavior", "Behavior", "Поведение", "Мінез-құлық", "Comportamiento", "Verhalten", "Comportement", "Davranış", "行为", "動作" },
+                new[] { "SecPlacement", "Placement", "Размещение", "Орналасуы", "Ubicación", "Platzierung", "Emplacement", "Konum", "放置", "配置" },
+                new[] { "SecTiming", "Timing", "Время показа", "Көрсету уақыты", "Tiempo", "Zeitsteuerung", "Durée", "Zamanlama", "计时", "表示時間" },
+                new[] { "SecSystem", "System", "Система", "Жүйе", "Sistema", "System", "Système", "Sistem", "系统", "システム" },
+                new[] { "SecPresets", "Presets", "Пресеты", "Пресеттер", "Preajustes", "Voreinstellungen", "Préréglages", "Ön ayarlar", "预设", "プリセット" },
+                new[] { "PreviewCardTitle", "Live preview", "Предпросмотр", "Алдын ала қарау", "Vista previa", "Live-Vorschau", "Aperçu en direct", "Canlı önizleme", "实时预览", "ライブプレビュー" },
+                new[] { "KeyStepLabel", "Volume key step:", "Шаг громкости клавишами:", "Пернелермен дыбыс қадамы:", "Paso de volumen con teclas:", "Lautstärkeschritt (Tasten):", "Pas du volume (touches) :", "Tuşlarla ses adımı:", "音量键调节步长：", "音量キーの変更幅：" },
+                new[] { "TrackChangeOpt", "Show flyout when the track changes", "Показывать панель при смене трека", "Трек ауысқанда панельді көрсету", "Mostrar panel al cambiar de pista", "Flyout bei Titelwechsel anzeigen", "Afficher le panneau au changement de piste", "Parça değişince paneli göster", "切换曲目时显示面板", "トラック変更時にフライアウトを表示" },
+                new[] { "AboutVersion", "Version", "Версия", "Нұсқа", "Versión", "Version", "Version", "Sürüm", "版本", "バージョン" },
+                new[] { "AboutDesc", "Fluent Design volume, media, brightness and key indicators for Windows.", "Индикаторы громкости, медиа, яркости и клавиш в стиле Fluent Design для Windows.", "Windows үшін Fluent Design дыбыс, медиа, жарықтық және перне индикаторлары.", "Indicadores Fluent Design de volumen, multimedia, brillo y teclas para Windows.", "Fluent-Design-Anzeigen für Lautstärke, Medien, Helligkeit und Tasten unter Windows.", "Indicateurs Fluent Design pour le volume, les médias, la luminosité et les touches sous Windows.", "Windows için Fluent Design ses, medya, parlaklık ve tuş göstergeleri.", "适用于 Windows 的 Fluent Design 音量、媒体、亮度和按键指示器。", "Windows 向けの Fluent Design 音量・メディア・明るさ・キー表示。" },
+                new[] { "BtnOpenGitHub", "GitHub page", "Страница GitHub", "GitHub беті", "Página de GitHub", "GitHub-Seite", "Page GitHub", "GitHub sayfası", "GitHub 主页", "GitHub ページ" },
+                new[] { "BtnOpenLog", "Open error log", "Открыть журнал ошибок", "Қате журналын ашу", "Abrir registro de errores", "Fehlerprotokoll öffnen", "Ouvrir le journal d'erreurs", "Hata günlüğünü aç", "打开错误日志", "エラーログを開く" },
+                new[] { "BtnOpenFolder", "Open settings folder", "Открыть папку настроек", "Баптаулар қалтасын ашу", "Abrir carpeta de ajustes", "Einstellungsordner öffnen", "Ouvrir le dossier des paramètres", "Ayarlar klasörünü aç", "打开设置文件夹", "設定フォルダーを開く" },
+                new[] { "ResetTitle", "Reset all settings", "Сбросить все настройки", "Барлық баптауларды қалпына келтіру", "Restablecer toda la configuración", "Alle Einstellungen zurücksetzen", "Réinitialiser tous les paramètres", "Tüm ayarları sıfırla", "重置所有设置", "すべての設定をリセット" },
+                new[] { "ResetDesc", "Restore every option to its default value. Presets saved as .mflyout files are not affected.", "Вернуть все параметры к значениям по умолчанию. Сохранённые файлы .mflyout не затрагиваются.", "Барлық параметрлерді бастапқы мәнге қайтару. Сақталған .mflyout файлдарына әсер етпейді.", "Restaura todas las opciones a sus valores predeterminados. Los archivos .mflyout guardados no se ven afectados.", "Setzt alle Optionen auf die Standardwerte zurück. Gespeicherte .mflyout-Dateien bleiben unverändert.", "Rétablit toutes les options à leurs valeurs par défaut. Les fichiers .mflyout enregistrés ne sont pas affectés.", "Tüm seçenekleri varsayılan değerlere döndürür. Kaydedilen .mflyout dosyaları etkilenmez.", "将所有选项恢复为默认值。已保存的 .mflyout 文件不受影响。", "すべてのオプションを既定値に戻します。保存済みの .mflyout ファイルには影響しません。" },
+                new[] { "BtnReset", "Reset", "Сбросить", "Қалпына келтіру", "Restablecer", "Zurücksetzen", "Réinitialiser", "Sıfırla", "重置", "リセット" },
+                new[] { "ResetConfirm", "Reset all settings to defaults?", "Сбросить все настройки к значениям по умолчанию?", "Барлық баптауларды бастапқы күйге келтіру керек пе?", "¿Restablecer toda la configuración a los valores predeterminados?", "Alle Einstellungen auf die Standardwerte zurücksetzen?", "Réinitialiser tous les paramètres par défaut ?", "Tüm ayarlar varsayılana sıfırlansın mı?", "要将所有设置恢复为默认值吗？", "すべての設定を既定値に戻しますか？" },
+                new[] { "BrightnessLabel", "Display brightness", "Яркость экрана", "Экран жарықтығы", "Brillo de pantalla", "Bildschirmhelligkeit", "Luminosité de l'écran", "Ekran parlaklığı", "屏幕亮度", "画面の明るさ" },
+                new[] { "TipsCardTitle", "Shortcuts & Quick Tips", "Горячие клавиши и советы", "Перне тіркесімдері мен кеңестер", "Atajos y consejos", "Tastenkürzel & Tipps", "Raccourcis et astuces", "Kısayollar ve İpuçları", "快捷键与使用技巧", "ショートカットとヒント" },
+                new[] { "TipHotkeyDesc", "Summon the Audio & Media flyout anytime without changing volume", "Показать панель звука и плеера в любой момент без смены громкости", "Дыбысты өзгертпей дыбыс және медиа панелін кез келген уақытта ашу", "Muestra el panel de audio y medios sin cambiar el volumen", "Audio- & Medien-Flyout jederzeit ohne Lautstärkeänderung öffnen", "Afficher le panneau audio/média sans modifier le volume", "Sesi değiştirmeden ses ve medya panelini istediğiniz an açın", "不改变音量即可随时呼出音频与媒体面板", "音量を変えずにいつでも音量・メディアパネルを表示" },
+                new[] { "TipWheelDesc", "Scroll mouse wheel over the flyout to fine-tune volume or brightness", "Крутите колесо мыши над панелью для точной регулировки громкости и яркости", "Дыбысты немесе жарықтықты дәл реттеу үшін панель үстінде дөңгелекті айналдырыңыз", "Gira la rueda del ratón sobre el panel para ajustar volumen o brillo", "Mausrad über dem Flyout drehen für Lautstärke oder Helligkeit", "Utilisez la molette sur le panneau pour régler le volume ou la luminosité", "Ses veya parlaklığı ayarlamak için panel üzerinde fare tekerleğini kaydırın", "在悬浮面板上滚动鼠标滚轮可微调音量或亮度", "フライアウト上でマウスホイールを回して音量や明るさを微調整" },
+                new[] { "TipProtoDesc", "Control ModernFlyouts from Run (Win+R), scripts or shortcuts", "Управляйте ModernFlyouts из «Выполнить» (Win+R), скриптов и ярлыков", "ModernFlyouts бағдарламасын Win+R, скрипттер немесе таңбашалар арқылы басқарыңыз", "Controla ModernFlyouts desde Ejecutar (Win+R), scripts o accesos directos", "ModernFlyouts über Ausführen (Win+R), Skripte oder Verknüpfungen steuern", "Contrôlez ModernFlyouts via Exécuter (Win+R), scripts ou raccourcis", "Win+R, betikler veya kısayollarla ModernFlyouts'u kontrol edin", "通过运行 (Win+R)、脚本或快捷方式控制 ModernFlyouts", "ファイル名を指定して実行 (Win+R) やショートカットから操作" }
+            };
+
+            foreach (string[] row in rows)
+            {
+                for (int i = 0; i < langs.Length; i++)
+                {
+                    Tables[langs[i]][row[0]] = row[i + 1];
+                }
+            }
         }
 
         private static void RegisterEnglish()
@@ -219,8 +262,8 @@ namespace ModernFlyouts.Core
                 { "HeaderGeneral", "General Behavior & Preview" },
                 { "HotkeyTitle", "Quick Summon Shortcut (Ctrl + Alt + F)" },
                 { "HotkeyDesc", "Show the Audio & Media flyout anytime without changing system volume" },
-                { "HideOsdTitle", "Hide Legacy Windows System OSD" },
-                { "HideOsdDesc", "Suppresses the default NativeHWNDHost banner and restores it on exit" },
+                { "HideOsdTitle", "Hide Windows 11 & OEM Bottom OSD" },
+                { "HideOsdDesc", "Suppresses bottom Windows 11 volume/brightness bars and Logi/Lenovo hotkey popups" },
                 { "StartupTitle", "Launch at Windows Startup" },
                 { "StartupDesc", "Start minimized in the system tray automatically at sign-in" },
                 { "PauseTitle", "Temporarily Pause Flyouts" },
@@ -368,8 +411,8 @@ namespace ModernFlyouts.Core
                 { "HeaderGeneral", "Система и проверка" },
                 { "HotkeyTitle", "Горячая клавиша вызова (Ctrl + Alt + F)" },
                 { "HotkeyDesc", "Показать панель звука и плеера в любой момент без смены громкости" },
-                { "HideOsdTitle", "Скрывать устаревший системный OSD" },
-                { "HideOsdDesc", "Подавляет стандартное окно NativeHWNDHost и восстанавливает при выходе" },
+                { "HideOsdTitle", "Скрывать нижние системные и OEM-индикаторы" },
+                { "HideOsdDesc", "Блокирует нижнюю полосу громкости/яркости Windows 11 и всплывающие окна Logi/Lenovo" },
                 { "StartupTitle", "Автозапуск с Windows" },
                 { "StartupDesc", "Запускать свернутым в системный трей при входе в систему" },
                 { "PauseTitle", "Приостановить индикаторы" },

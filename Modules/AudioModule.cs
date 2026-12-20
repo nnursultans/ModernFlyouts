@@ -419,6 +419,60 @@ namespace ModernFlyouts.Modules
             }
         }
 
+        public void StepVolume(int deltaPercent)
+        {
+            int pct;
+            bool muted;
+            if (ReadHardwareState(out pct, out muted))
+            {
+                _lastPercent = pct;
+                _lastMuted = muted;
+            }
+
+            int next = Math.Max(0, Math.Min(100, CurrentVolumePercent + deltaPercent));
+            SetVolumePercent(next, suppressFlyoutTrigger: true);
+            if (deltaPercent > 0 && _lastMuted)
+            {
+                SetMuted(false, suppressFlyoutTrigger: true);
+            }
+
+            var handler = StateChanged;
+            if (handler != null)
+            {
+                handler(this, new AudioStateEventArgs
+                {
+                    VolumePercent = _lastPercent,
+                    IsMuted = _lastMuted,
+                    DeviceName = CurrentDeviceName,
+                    TriggerFlyout = true
+                });
+            }
+        }
+
+        public void ToggleMuteAndNotifyFlyout()
+        {
+            int pct;
+            bool muted;
+            if (ReadHardwareState(out pct, out muted))
+            {
+                _lastPercent = pct;
+                _lastMuted = muted;
+            }
+
+            SetMuted(!_lastMuted, suppressFlyoutTrigger: true);
+            var handler = StateChanged;
+            if (handler != null)
+            {
+                handler(this, new AudioStateEventArgs
+                {
+                    VolumePercent = CurrentVolumePercent,
+                    IsMuted = _lastMuted,
+                    DeviceName = CurrentDeviceName,
+                    TriggerFlyout = true
+                });
+            }
+        }
+
         public void ToggleMute()
         {
             SetMuted(!_lastMuted, suppressFlyoutTrigger: true);

@@ -1,13 +1,19 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace ModernFlyouts.Core
 {
     internal static class NativeMethods
     {
         // Window Styles & Activation
+        public const int GWL_STYLE = -16;
         public const int GWL_EXSTYLE = -20;
+        public const long WS_CHILD = 0x40000000L;
+        public const int WS_EX_TOPMOST = 0x00000008;
+        public const int WS_EX_TRANSPARENT = 0x00000020;
         public const int WS_EX_TOOLWINDOW = 0x00000080;
         public const int WS_EX_NOACTIVATE = 0x08000000;
 
@@ -77,6 +83,24 @@ namespace ModernFlyouts.Core
             public int X;
             public int Y;
         }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct RECT
+        {
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
+        }
+
+        public delegate void WinEventDelegate(
+            IntPtr hWinEventHook,
+            uint eventType,
+            IntPtr hwnd,
+            int idObject,
+            int idChild,
+            uint dwEventThread,
+            uint dwmsEventTime);
 
         [StructLayout(LayoutKind.Sequential)]
         public struct MARGINS
@@ -178,6 +202,41 @@ namespace ModernFlyouts.Core
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsWindowVisible(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        public static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+
+        [DllImport("user32.dll")]
+        public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr SetWinEventHook(
+            uint eventMin,
+            uint eventMax,
+            IntPtr hmodWinEventProc,
+            WinEventDelegate lpfnWinEventProc,
+            uint idProcess,
+            uint idThread,
+            uint dwFlags);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool UnhookWinEvent(IntPtr hWinEventHook);
+
         public static bool IsKeyToggled(int vkCode)
         {
             return (GetKeyState(vkCode) & 0x0001) != 0;
@@ -268,6 +327,182 @@ namespace ModernFlyouts.Core
         }
 
         private static IntPtr _cachedNativeOsdHwnd = IntPtr.Zero;
+        private static IntPtr _winEventHookShow = IntPtr.Zero;
+        private static IntPtr _winEventHookLoc = IntPtr.Zero;
+        private static readonly WinEventDelegate WinEventCallback = OnWinEventNotification;
+        private static readonly Dictionary<uint, string> PidNameCache = new Dictionary<uint, string>();
+        private static DateTime _pidCacheResetUtc = DateTime.UtcNow;
+
+        private const uint EVENT_OBJECT_SHOW = 0x8002;
+        private const uint EVENT_OBJECT_LOCATIONCHANGE = 0x800B;
+        private const uint WINEVENT_OUTOFCONTEXT = 0x0000;
+        private const uint WINEVENT_SKIPOWNPROCESS = 0x0002;
+        private const uint SWP_NOMOVE = 0x0002;
+        private const uint SWP_NOZORDER = 0x0004;
+        private const uint SWP_NOACTIVATE = 0x0010;
+
+        public static void StartOsdWatcher()
+        {
+            if (_winEventHookShow == IntPtr.Zero)
+            {
+                _winEventHookShow = SetWinEventHook(
+                    EVENT_OBJECT_SHOW,
+                    EVENT_OBJECT_SHOW,
+                    IntPtr.Zero,
+                    WinEventCallback,
+                    0,
+                    0,
+                    WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+            }
+
+            if (_winEventHookLoc == IntPtr.Zero)
+            {
+                _winEventHookLoc = SetWinEventHook(
+                    EVENT_OBJECT_LOCATIONCHANGE,
+                    EVENT_OBJECT_LOCATIONCHANGE,
+                    IntPtr.Zero,
+                    WinEventCallback,
+                    0,
+                    0,
+                    WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+            }
+
+            if (AppSettings.Current.HideDefaultWindowsOSD)
+            {
+                SuppressLegacyNativeOsd(true);
+            }
+        }
+
+        public static void StopOsdWatcher()
+        {
+            if (_winEventHookShow != IntPtr.Zero)
+            {
+                try { UnhookWinEvent(_winEventHookShow); } catch { }
+                _winEventHookShow = IntPtr.Zero;
+            }
+            if (_winEventHookLoc != IntPtr.Zero)
+            {
+                try { UnhookWinEvent(_winEventHookLoc); } catch { }
+                _winEventHookLoc = IntPtr.Zero;
+            }
+            SuppressLegacyNativeOsd(false);
+        }
+
+        private static void OnWinEventNotification(
+            IntPtr hWinEventHook,
+            uint eventType,
+            IntPtr hwnd,
+            int idObject,
+            int idChild,
+            uint dwEventThread,
+            uint dwmsEventTime)
+        {
+            // Only top-level OBJID_WINDOW (0) notifications when OSD suppression is active
+            if (idObject != 0 || idChild != 0 || hwnd == IntPtr.Zero) return;
+            var settings = AppSettings.Current;
+            if (!settings.HideDefaultWindowsOSD || settings.FlyoutsPaused) return;
+            if (!IsWindowVisible(hwnd)) return;
+
+            long style = GetWindowLongPtr(hwnd, GWL_STYLE).ToInt64();
+            if ((style & WS_CHILD) != 0) return;
+
+            RECT rect;
+            if (!GetWindowRect(hwnd, out rect)) return;
+            int w = rect.Right - rect.Left;
+            int h = rect.Bottom - rect.Top;
+            if (w <= 10 || h <= 10 || w > 520 || h > 360) return;
+
+            var clsSb = new StringBuilder(128);
+            if (GetClassName(hwnd, clsSb, clsSb.Capacity) <= 0) return;
+            string cls = clsSb.ToString();
+
+            // 1. Legacy Windows 8/10 NativeHWNDHost OSD
+            if (string.Equals(cls, "NativeHWNDHost", StringComparison.Ordinal))
+            {
+                if (FindWindowEx(hwnd, IntPtr.Zero, "DirectUIHWND", "") != IntPtr.Zero)
+                {
+                    _cachedNativeOsdHwnd = hwnd;
+                    ShowWindow(hwnd, SW_HIDE);
+                }
+                return;
+            }
+
+            // 2. Windows 11 22H2+/24H2+ bottom hardware indicator pill (Explorer WASDK island)
+            if (string.Equals(cls, "XamlExplorerHostIslandWindow_WASDK", StringComparison.Ordinal))
+            {
+                var titleSb = new StringBuilder(64);
+                GetWindowText(hwnd, titleSb, titleSb.Capacity);
+                if (titleSb.Length == 0 && w >= 120 && w <= 460 && h >= 32 && h <= 140)
+                {
+                    var screen = System.Windows.Forms.Screen.PrimaryScreen;
+                    if (screen != null && rect.Top > (int)(screen.Bounds.Height * 0.68))
+                    {
+                        SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+                    }
+                }
+                return;
+            }
+
+            // 3. Logitech Options+ bottom click-through OSD overlay (Caps Lock / Volume / Hotkeys)
+            if (cls.StartsWith("Qt", StringComparison.Ordinal))
+            {
+                long exStyle = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
+                bool isClickThroughTool = (exStyle & WS_EX_TOOLWINDOW) != 0 && (exStyle & WS_EX_TRANSPARENT) != 0;
+                if (isClickThroughTool)
+                {
+                    var titleSb = new StringBuilder(64);
+                    GetWindowText(hwnd, titleSb, titleSb.Capacity);
+                    if (string.Equals(titleSb.ToString(), "logioptionsplus_agent", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ShowWindow(hwnd, SW_HIDE);
+                        return;
+                    }
+                }
+            }
+
+            // 4. Lenovo FnHotkeyUtility / FnHotkeyCapsLKNumLK bottom square OSD (160x160 #32770)
+            if (string.Equals(cls, "#32770", StringComparison.Ordinal) ||
+                string.Equals(cls, "FNHOTKEYCAPSLKNUMLK", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(cls, "FNForMonitorMic", StringComparison.OrdinalIgnoreCase))
+            {
+                if (w <= 320 && h <= 320)
+                {
+                    uint pid;
+                    GetWindowThreadProcessId(hwnd, out pid);
+                    string procName = ResolveProcessNameCached(pid);
+                    if (procName.StartsWith("FnHotkey", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ShowWindow(hwnd, SW_HIDE);
+                    }
+                }
+            }
+        }
+
+        private static string ResolveProcessNameCached(uint pid)
+        {
+            if (pid == 0) return string.Empty;
+            if ((DateTime.UtcNow - _pidCacheResetUtc).TotalSeconds > 45)
+            {
+                PidNameCache.Clear();
+                _pidCacheResetUtc = DateTime.UtcNow;
+            }
+
+            string cached;
+            if (PidNameCache.TryGetValue(pid, out cached)) return cached;
+
+            string resolved = string.Empty;
+            try
+            {
+                using (var p = Process.GetProcessById((int)pid))
+                {
+                    resolved = p.ProcessName ?? string.Empty;
+                }
+            }
+            catch { }
+
+            PidNameCache[pid] = resolved;
+            return resolved;
+        }
 
         public static void SuppressLegacyNativeOsd(bool hide)
         {

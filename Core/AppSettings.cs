@@ -34,6 +34,8 @@ namespace ModernFlyouts.Core
             ShowMediaInAudioFlyout = true;
             ShowVolumeOnMediaKeys = true;
             VolumeWheelStep = 2;
+            VolumeKeyStep = 2;
+            ShowOnTrackChange = false;
             BrightnessModuleEnabled = true;
             AirplaneModeModuleEnabled = true;
             LockKeysModuleEnabled = true;
@@ -73,6 +75,8 @@ namespace ModernFlyouts.Core
         public bool ShowMediaInAudioFlyout { get; set; }
         public bool ShowVolumeOnMediaKeys { get; set; }
         public int VolumeWheelStep { get; set; }
+        public int VolumeKeyStep { get; set; }
+        public bool ShowOnTrackChange { get; set; }
         public bool BrightnessModuleEnabled { get; set; }
         public bool AirplaneModeModuleEnabled { get; set; }
         public bool LockKeysModuleEnabled { get; set; }
@@ -128,9 +132,52 @@ namespace ModernFlyouts.Core
             Current.ClampValues();
         }
 
+        private static System.Windows.Threading.DispatcherTimer _saveTimer;
+        private static bool _savePending;
+
+        // UI updates immediately; the disk write is debounced so dragging a slider
+        // does not rewrite settings.xml and the registry on every tick.
         public void Save(bool notify = true)
         {
             ClampValues();
+            _savePending = true;
+
+            var app = System.Windows.Application.Current;
+            if (app != null)
+            {
+                if (_saveTimer == null)
+                {
+                    _saveTimer = new System.Windows.Threading.DispatcherTimer
+                    {
+                        Interval = TimeSpan.FromMilliseconds(400)
+                    };
+                    _saveTimer.Tick += (s, e) =>
+                    {
+                        _saveTimer.Stop();
+                        FlushPendingSave();
+                    };
+                }
+                _saveTimer.Stop();
+                _saveTimer.Start();
+            }
+            else
+            {
+                FlushPendingSave();
+            }
+
+            if (notify)
+            {
+                NotifyChanged();
+            }
+        }
+
+        public static void FlushPendingSave()
+        {
+            if (!_savePending) return;
+            _savePending = false;
+            if (_saveTimer != null) _saveTimer.Stop();
+
+            var settings = Current;
             try
             {
                 if (!Directory.Exists(SettingsDir))
@@ -138,21 +185,28 @@ namespace ModernFlyouts.Core
                     Directory.CreateDirectory(SettingsDir);
                 }
 
+                // Write to a temp file first so a crash mid-write cannot corrupt settings.xml
+                string tmp = SettingsPath + ".tmp";
                 var serializer = new XmlSerializer(typeof(AppSettings));
-                using (var stream = new FileStream(SettingsPath, FileMode.Create, FileAccess.Write))
+                using (var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write))
                 {
-                    serializer.Serialize(stream, this);
+                    serializer.Serialize(stream, settings);
                 }
 
-                ApplyStartupRegistry();
-            }
-            catch
-            {
-            }
+                if (File.Exists(SettingsPath))
+                {
+                    File.Replace(tmp, SettingsPath, null);
+                }
+                else
+                {
+                    File.Move(tmp, SettingsPath);
+                }
 
-            if (notify)
+                settings.ApplyStartupRegistry();
+            }
+            catch (Exception ex)
             {
-                NotifyChanged();
+                Logger.Error("Saving settings", ex);
             }
         }
 
@@ -163,6 +217,16 @@ namespace ModernFlyouts.Core
             {
                 handler(Current, EventArgs.Empty);
             }
+        }
+
+        public static void ResetToDefaults()
+        {
+            var fresh = new AppSettings();
+            fresh.ClampValues();
+            Current = fresh;
+            LocalizationManager.ApplyLanguage(fresh.Language);
+            ThemeManager.ApplyCurrentTheme();
+            fresh.Save(notify: true);
         }
 
         public void ExportPreset(string filePath)
@@ -214,6 +278,8 @@ namespace ModernFlyouts.Core
             if (HideTimeoutMs > 15000) HideTimeoutMs = 15000;
             if (VolumeWheelStep < 1) VolumeWheelStep = 1;
             if (VolumeWheelStep > 10) VolumeWheelStep = 10;
+            if (VolumeKeyStep < 1) VolumeKeyStep = 1;
+            if (VolumeKeyStep > 10) VolumeKeyStep = 10;
             if (string.IsNullOrWhiteSpace(Theme)) Theme = "System";
             if (string.IsNullOrWhiteSpace(AccentColorMode)) AccentColorMode = "Windows";
             if (string.IsNullOrWhiteSpace(TopBarMode)) TopBarMode = "Hover";

@@ -23,19 +23,36 @@ namespace ModernFlyouts.Modules
         public string StatusText { get; set; }
     }
 
+    public sealed class VolumeKeyInterceptEventArgs : EventArgs
+    {
+        public int DeltaPercent { get; set; }
+        public bool IsMuteToggle { get; set; }
+    }
+
+    public sealed class MediaKeyInterceptEventArgs : EventArgs
+    {
+        public int VirtualKey { get; set; }
+    }
+
     public sealed class LockKeysModule : IDisposable
     {
         private const int VK_F = 0x46;
 
         private IntPtr _hookHandle = IntPtr.Zero;
-        // Keep delegate alive on instance to prevent GC collection
         private readonly NativeMethods.LowLevelKeyboardProc _hookCallback;
         private bool _insertOvertypeActive;
+        private bool _muteKeyHeld;
+        private bool _mediaKeyHeld;
+
+        public Func<bool> CanInterceptAudioKeys { get; set; }
+        public Func<bool> CanInterceptMediaKeys { get; set; }
 
         public event EventHandler<LockKeyEventArgs> LockKeyTriggered;
         public event EventHandler VolumeOrMediaKeyTriggered;
         public event EventHandler MediaOnlyKeyTriggered;
         public event EventHandler QuickSummonTriggered;
+        public event EventHandler<VolumeKeyInterceptEventArgs> VolumeKeyIntercepted;
+        public event EventHandler<MediaKeyInterceptEventArgs> MediaKeyIntercepted;
 
         public LockKeysModule()
         {
@@ -69,6 +86,20 @@ namespace ModernFlyouts.Modules
             return ctrl && alt && !shift;
         }
 
+        private bool ShouldSwallowVolumeKeys()
+        {
+            var s = AppSettings.Current;
+            if (!s.HideDefaultWindowsOSD || !s.AudioModuleEnabled || s.FlyoutsPaused) return false;
+            return CanInterceptAudioKeys != null && CanInterceptAudioKeys();
+        }
+
+        private bool ShouldSwallowMediaKeys()
+        {
+            var s = AppSettings.Current;
+            if (!s.HideDefaultWindowsOSD || !s.AudioModuleEnabled || !s.ShowMediaInAudioFlyout || s.FlyoutsPaused) return false;
+            return CanInterceptMediaKeys != null && CanInterceptMediaKeys();
+        }
+
         private IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam)
         {
             if (nCode >= 0)
@@ -80,9 +111,35 @@ namespace ModernFlyouts.Modules
                 var info = (NativeMethods.KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(NativeMethods.KBDLLHOOKSTRUCT));
                 int vk = (int)info.vkCode;
 
-                if (isKeyDown)
+                // 1. Hardware Volume Keys: intercept directly so Windows 11 & OEM bottom volume bars never trigger
+                if (vk == NativeMethods.VK_VOLUME_UP || vk == NativeMethods.VK_VOLUME_DOWN || vk == NativeMethods.VK_VOLUME_MUTE)
                 {
-                    if (vk == NativeMethods.VK_VOLUME_UP || vk == NativeMethods.VK_VOLUME_DOWN || vk == NativeMethods.VK_VOLUME_MUTE)
+                    if (ShouldSwallowVolumeKeys())
+                    {
+                        if (isKeyDown)
+                        {
+                            if (vk == NativeMethods.VK_VOLUME_UP)
+                            {
+                                DispatchAction(() => RaiseVolumeIntercept(AppSettings.Current.VolumeKeyStep, false));
+                            }
+                            else if (vk == NativeMethods.VK_VOLUME_DOWN)
+                            {
+                                DispatchAction(() => RaiseVolumeIntercept(-AppSettings.Current.VolumeKeyStep, false));
+                            }
+                            else if (vk == NativeMethods.VK_VOLUME_MUTE && !_muteKeyHeld)
+                            {
+                                _muteKeyHeld = true;
+                                DispatchAction(() => RaiseVolumeIntercept(0, true));
+                            }
+                        }
+                        else if (isKeyUp && vk == NativeMethods.VK_VOLUME_MUTE)
+                        {
+                            _muteKeyHeld = false;
+                        }
+                        return new IntPtr(1);
+                    }
+
+                    if (isKeyDown)
                     {
                         DispatchAction(() =>
                         {
@@ -90,8 +147,31 @@ namespace ModernFlyouts.Modules
                             if (h != null) h(this, EventArgs.Empty);
                         });
                     }
-                    else if (vk == NativeMethods.VK_MEDIA_PLAY_PAUSE || vk == NativeMethods.VK_MEDIA_NEXT_TRACK ||
-                             vk == NativeMethods.VK_MEDIA_PREV_TRACK || vk == NativeMethods.VK_MEDIA_STOP)
+                }
+                // 2. Hardware Media Transport Keys
+                else if (vk == NativeMethods.VK_MEDIA_PLAY_PAUSE || vk == NativeMethods.VK_MEDIA_NEXT_TRACK ||
+                         vk == NativeMethods.VK_MEDIA_PREV_TRACK || vk == NativeMethods.VK_MEDIA_STOP)
+                {
+                    if (ShouldSwallowMediaKeys())
+                    {
+                        if (isKeyDown && !_mediaKeyHeld)
+                        {
+                            _mediaKeyHeld = true;
+                            int capturedVk = vk;
+                            DispatchAction(() =>
+                            {
+                                var h = MediaKeyIntercepted;
+                                if (h != null) h(this, new MediaKeyInterceptEventArgs { VirtualKey = capturedVk });
+                            });
+                        }
+                        else if (isKeyUp)
+                        {
+                            _mediaKeyHeld = false;
+                        }
+                        return new IntPtr(1);
+                    }
+
+                    if (isKeyDown)
                     {
                         DispatchAction(() =>
                         {
@@ -99,16 +179,18 @@ namespace ModernFlyouts.Modules
                             if (h != null) h(this, EventArgs.Empty);
                         });
                     }
-                    else if (vk == VK_F && AppSettings.Current.GlobalSummonHotkeyEnabled && IsCtrlAltOnlyPressed())
+                }
+                // 3. Global Summon Shortcut (Ctrl + Alt + F)
+                else if (isKeyDown && vk == VK_F && AppSettings.Current.GlobalSummonHotkeyEnabled && IsCtrlAltOnlyPressed())
+                {
+                    DispatchAction(() =>
                     {
-                        DispatchAction(() =>
-                        {
-                            var h = QuickSummonTriggered;
-                            if (h != null) h(this, EventArgs.Empty);
-                        });
-                    }
+                        var h = QuickSummonTriggered;
+                        if (h != null) h(this, EventArgs.Empty);
+                    });
                 }
 
+                // 4. Lock Keys (Caps Lock, Num Lock, Scroll Lock, Insert)
                 if (isKeyUp)
                 {
                     if (vk == NativeMethods.VK_CAPITAL)
@@ -133,6 +215,19 @@ namespace ModernFlyouts.Modules
             }
 
             return NativeMethods.CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+        }
+
+        private void RaiseVolumeIntercept(int delta, bool muteToggle)
+        {
+            var h = VolumeKeyIntercepted;
+            if (h != null)
+            {
+                h(this, new VolumeKeyInterceptEventArgs
+                {
+                    DeltaPercent = delta,
+                    IsMuteToggle = muteToggle
+                });
+            }
         }
 
         private void ScheduleLockCheck(LockKeyKind kind, int vkCode)
@@ -196,7 +291,7 @@ namespace ModernFlyouts.Modules
         {
             if (Application.Current != null)
             {
-                Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Normal, action);
+                Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Send, action);
             }
         }
 

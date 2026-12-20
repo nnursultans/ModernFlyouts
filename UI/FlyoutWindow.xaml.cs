@@ -121,6 +121,7 @@ namespace ModernFlyouts.UI
             RepeatBtn.ToolTip = LocalizationManager.Get("RepeatTooltip");
             PrevSessionBtn.ToolTip = LocalizationManager.Get("PrevSessionTooltip");
             NextSessionBtn.ToolTip = LocalizationManager.Get("NextSessionTooltip");
+            BrightnessLabelText.Text = LocalizationManager.Get("BrightnessLabel");
         }
 
         private void OnSettingsChanged(object sender, EventArgs e)
@@ -415,8 +416,11 @@ namespace ModernFlyouts.UI
             _updatingAudioUi = true;
             try
             {
-                AudioDeviceNameText.Text = _audio.CurrentDeviceName;
+                string devName = _audio.CurrentDeviceName;
+                AudioDeviceNameText.Text = devName;
+                AudioDeviceGlyphText.Text = ResolveDeviceGlyph(devName);
                 VolumeSlider.Value = percent;
+                VolumeSlider.Opacity = isMuted ? 0.45 : 1.0;
                 VolumeValueText.Text = isMuted ? LocalizationManager.Get("MutedLabel") : percent.ToString();
                 VolumeValueText.FontSize = isMuted ? 11.5 : 14;
                 VolumeGlyphText.Text = ResolveVolumeGlyph(percent, isMuted);
@@ -428,6 +432,24 @@ namespace ModernFlyouts.UI
             {
                 _updatingAudioUi = false;
             }
+        }
+
+        private static string ResolveDeviceGlyph(string deviceName)
+        {
+            if (!string.IsNullOrEmpty(deviceName))
+            {
+                string low = deviceName.ToLowerInvariant();
+                if (low.Contains("headphone") || low.Contains("headset") || low.Contains("airpods") ||
+                    low.Contains("buds") || low.Contains("ear") || low.Contains("наушник") || low.Contains("гарнитур"))
+                {
+                    return "\uE7F6"; // Headphones
+                }
+                if (low.Contains("hdmi") || low.Contains("monitor") || low.Contains("display") || low.Contains("tv"))
+                {
+                    return "\uE7F4"; // Display
+                }
+            }
+            return "\uE767"; // Speakers
         }
 
         private static string ResolveVolumeGlyph(int percent, bool isMuted)
@@ -480,6 +502,7 @@ namespace ModernFlyouts.UI
             }
 
             PlayPauseGlyph.Text = snap.IsPlaying ? "\uE769" : "\uE768";
+            AlbumArtBorder.Opacity = snap.IsPlaying ? 1.0 : 0.55;
             PlayPauseBtn.IsEnabled = snap.CanPlayPause;
             PrevTrackBtn.IsEnabled = snap.CanSkipPrevious;
             NextTrackBtn.IsEnabled = snap.CanSkipNext;

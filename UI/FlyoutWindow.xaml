@@ -28,7 +28,7 @@
             Background="{DynamicResource FlyoutSurfaceBrush}"
             BorderBrush="{DynamicResource FlyoutBorderBrush}"
             BorderThickness="1"
-            CornerRadius="12"
+            CornerRadius="8"
             Padding="12,8,12,12">
         <Border.LayoutTransform>
             <ScaleTransform x:Name="FlyoutScaleTransform" ScaleX="1" ScaleY="1" />
@@ -128,17 +128,19 @@
                         Background="Transparent"
                         MouseWheel="OnAudioSectionMouseWheel">
                 <!-- Active Audio Output Device Label -->
-                <StackPanel Orientation="Horizontal" Margin="4,0,4,3">
-                    <TextBlock Text="&#xE7F5;"
+                <StackPanel Orientation="Horizontal" Margin="4,0,4,4">
+                    <TextBlock x:Name="AudioDeviceGlyphText"
+                               Text="&#xE767;"
                                FontFamily="{StaticResource FluentIconsFont}"
-                               FontSize="10.5"
+                               FontSize="12"
                                Foreground="{DynamicResource AccentBrush}"
                                VerticalAlignment="Center"
-                               Margin="0,0,6,0" />
+                               Margin="0,0,7,0" />
                     <TextBlock x:Name="AudioDeviceNameText"
                                Text="System Audio"
-                               FontSize="11"
+                               FontSize="11.5"
                                Foreground="{DynamicResource SecondaryTextBrush}"
+                               VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis"
                                MaxWidth="300" />
                 </StackPanel>
@@ -288,6 +290,8 @@
                             </Border>
                             <Border x:Name="AlbumArtBorder"
                                     CornerRadius="8"
+                                    BorderBrush="{DynamicResource FlyoutBorderBrush}"
+                                    BorderThickness="1"
                                     Visibility="Collapsed">
                                 <Border.Background>
                                     <ImageBrush x:Name="AlbumArtBrush" Stretch="UniformToFill" />
@@ -360,15 +364,41 @@
 
                         <Button x:Name="PlayPauseBtn"
                                 Grid.Column="2"
-                                Width="40"
-                                Height="34"
-                                Margin="4,0"
-                                Style="{StaticResource FluentIconButtonStyle}"
+                                Width="38"
+                                Height="38"
+                                Margin="6,0"
+                                Foreground="{DynamicResource PrimaryTextBrush}"
+                                Focusable="False"
+                                Cursor="Hand"
                                 Click="OnPlayPauseClick">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="PlayCircle"
+                                            CornerRadius="19"
+                                            Background="{DynamicResource AccentSubtleBrush}"
+                                            BorderBrush="{DynamicResource AccentBrush}"
+                                            BorderThickness="1">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="PlayCircle" Property="Background" Value="{DynamicResource AccentBrush}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="PlayCircle" Property="Opacity" Value="0.82" />
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter Property="Opacity" Value="0.38" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
                             <TextBlock x:Name="PlayPauseGlyph"
                                        Text="&#xE768;"
                                        FontFamily="{StaticResource FluentIconsFont}"
-                                       FontSize="17" />
+                                       FontSize="16"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                         </Button>
 
                         <Button x:Name="NextTrackBtn"
@@ -401,11 +431,17 @@
             </Border>
 
             <!-- 3. BRIGHTNESS SECTION -->
-            <Grid x:Name="BrightnessSection"
-                  Visibility="Collapsed"
-                  Margin="0,2,0,2"
-                  Background="Transparent"
-                  MouseWheel="OnBrightnessSectionMouseWheel">
+            <StackPanel x:Name="BrightnessSection"
+                        Visibility="Collapsed"
+                        Margin="0,2,0,2"
+                        Background="Transparent"
+                        MouseWheel="OnBrightnessSectionMouseWheel">
+                <TextBlock x:Name="BrightnessLabelText"
+                           Text="Display brightness"
+                           FontSize="11"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           Margin="4,0,4,3" />
+                <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="38" />
                     <ColumnDefinition Width="*" />
@@ -440,7 +476,8 @@
                            VerticalAlignment="Center"
                            HorizontalAlignment="Right"
                            Margin="0,0,4,0" />
-            </Grid>
+                </Grid>
+            </StackPanel>
 
             <!-- 4. LOCK KEYS & AIRPLANE MODE INDICATOR SECTION -->
             <Grid x:Name="StatusIndicatorSection"

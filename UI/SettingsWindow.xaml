@@ -2,14 +2,15 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="ModernFlyouts — Settings"
-        Width="820"
-        Height="610"
-        MinWidth="700"
-        MinHeight="500"
+        Width="920"
+        Height="680"
+        MinWidth="780"
+        MinHeight="560"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource SettingsBgBrush}"
         Foreground="{DynamicResource PrimaryTextBrush}"
-        FontFamily="Segoe UI Variable Text, Segoe UI">
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        UseLayoutRounding="True">
 
     <Window.Resources>
         <Style x:Key="NavTabStyle" TargetType="RadioButton">
@@ -59,51 +60,53 @@
             <Setter Property="Background" Value="{DynamicResource SettingsCardBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="CornerRadius" Value="9" />
             <Setter Property="Padding" Value="16,13" />
-            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentSubtleBrush}" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
     </Window.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="232" />
+            <ColumnDefinition Width="240" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- LEFT SIDEBAR -->
+        <!-- ================= SIDEBAR ================= -->
         <Border Grid.Column="0"
                 Background="{DynamicResource SettingsSidebarBrush}"
                 BorderBrush="{DynamicResource SettingsCardBorderBrush}"
                 BorderThickness="0,0,1,0"
-                Padding="14,18">
+                Padding="14,20">
             <DockPanel>
-                <!-- Brand Header -->
-                <StackPanel DockPanel.Dock="Top" Margin="4,0,4,20">
+                <StackPanel DockPanel.Dock="Top" Margin="4,0,4,22">
                     <StackPanel Orientation="Horizontal">
-                        <Border Width="34"
-                                Height="34"
-                                CornerRadius="9"
-                                Background="{DynamicResource AccentBrush}">
+                        <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource AccentBrush}">
                             <TextBlock Text="&#xE995;"
                                        FontFamily="{StaticResource FluentIconsFont}"
-                                       FontSize="16"
+                                       FontSize="18"
                                        Foreground="{DynamicResource OnAccentBrush}"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
                         </Border>
-                        <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                        <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="ModernFlyouts"
-                                           FontSize="15"
+                                           FontSize="15.5"
                                            FontWeight="Bold"
                                            Foreground="{DynamicResource PrimaryTextBrush}" />
-                                <TextBlock Text=" v1.1"
+                                <TextBlock x:Name="SidebarVersionText"
+                                           Text="v1.3.0"
                                            FontSize="11"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource AccentBrush}"
                                            VerticalAlignment="Bottom"
-                                           Margin="4,0,0,1" />
+                                           Margin="6,0,0,1" />
                             </StackPanel>
                             <TextBlock x:Name="SubtitleText"
                                        Text="Fluent Design OSD"
@@ -113,7 +116,6 @@
                     </StackPanel>
                 </StackPanel>
 
-                <!-- Footer Quick Preview Button -->
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
                     <Button x:Name="SidebarShowFlyoutBtn"
                             Content="Show Flyout"
@@ -128,441 +130,483 @@
                                Margin="0,8,0,0" />
                 </StackPanel>
 
-                <!-- Navigation Menu -->
                 <StackPanel>
-                    <RadioButton x:Name="NavAppearance"
-                                 Style="{StaticResource NavTabStyle}"
-                                 IsChecked="True"
-                                 Checked="OnNavTabChecked">
+                    <RadioButton x:Name="NavAppearance" GroupName="SettingsNav" Style="{StaticResource NavTabStyle}" IsChecked="True" Checked="OnNavTabChecked">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE790;" FontFamily="{StaticResource FluentIconsFont}" FontSize="15" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <TextBlock Text="&#xE771;" FontFamily="{StaticResource FluentIconsFont}" FontSize="15" VerticalAlignment="Center" Margin="0,0,11,0" />
                             <TextBlock x:Name="NavAppearanceText" Text="Appearance" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
-
-                    <RadioButton x:Name="NavLayout"
-                                 Style="{StaticResource NavTabStyle}"
-                                 Checked="OnNavTabChecked">
+                    <RadioButton x:Name="NavLayout" GroupName="SettingsNav" Style="{StaticResource NavTabStyle}" Checked="OnNavTabChecked">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE81D;" FontFamily="{StaticResource FluentIconsFont}" FontSize="15" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource FluentIconsFont}" FontSize="15" VerticalAlignment="Center" Margin="0,0,11,0" />
                             <TextBlock x:Name="NavLayoutText" Text="Position &amp; Display" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
-
-                    <RadioButton x:Name="NavModules"
-                                 Style="{StaticResource NavTabStyle}"
-                                 Checked="OnNavTabChecked">
+                    <RadioButton x:Name="NavModules" GroupName="SettingsNav" Style="{StaticResource NavTabStyle}" Checked="OnNavTabChecked">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE71D;" FontFamily="{StaticResource FluentIconsFont}" FontSize="15" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <TextBlock Text="&#xE71D;" FontFamily="{StaticResource FluentIconsFont}" FontSize="15" VerticalAlignment="Center" Margin="0,0,11,0" />
                             <TextBlock x:Name="NavModulesText" Text="Modules" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
-
-                    <RadioButton x:Name="NavGeneral"
-                                 Style="{StaticResource NavTabStyle}"
-                                 Checked="OnNavTabChecked">
+                    <RadioButton x:Name="NavGeneral" GroupName="SettingsNav" Style="{StaticResource NavTabStyle}" Checked="OnNavTabChecked">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE713;" FontFamily="{StaticResource FluentIconsFont}" FontSize="15" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <TextBlock Text="&#xE713;" FontFamily="{StaticResource FluentIconsFont}" FontSize="15" VerticalAlignment="Center" Margin="0,0,11,0" />
                             <TextBlock x:Name="NavGeneralText" Text="General &amp; Preview" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavAbout" GroupName="SettingsNav" Style="{StaticResource NavTabStyle}" Checked="OnNavTabChecked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE946;" FontFamily="{StaticResource FluentIconsFont}" FontSize="15" VerticalAlignment="Center" Margin="0,0,11,0" />
+                            <TextBlock x:Name="NavAboutText" Text="About" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
                 </StackPanel>
             </DockPanel>
         </Border>
 
-        <!-- RIGHT CONTENT AREA -->
-        <ScrollViewer Grid.Column="1"
-                      VerticalScrollBarVisibility="Auto"
-                      Padding="26,22,26,22">
+        <!-- ================= CONTENT ================= -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="28,24,22,24">
             <Grid>
-                <!-- PAGE 1: APPEARANCE & LANGUAGE -->
+
+                <!-- ============ PAGE 1: APPEARANCE ============ -->
                 <StackPanel x:Name="PageAppearance" Visibility="Visible">
-                    <TextBlock x:Name="HeaderAppearanceText"
-                               Text="Appearance &amp; Language"
-                               FontSize="21"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,16" />
+                    <TextBlock x:Name="HeaderAppearanceText" Style="{StaticResource PageHeaderStyle}" Text="Appearance &amp; Language" />
 
-                    <!-- Language Selection -->
-                    <Border Style="{StaticResource SettingCardStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                <TextBlock x:Name="LangTitleText" Text="Interface Language" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock x:Name="LangDescText"
-                                           Text="Instant language switch across flyouts, settings, and tray menu"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <ComboBox x:Name="LanguageCombo"
-                                      Grid.Column="1"
-                                      Width="195"
-                                      Style="{StaticResource FluentComboBoxStyle}"
-                                      SelectionChanged="OnLanguageComboChanged" />
-                        </Grid>
-                    </Border>
-
-                    <!-- Theme Selection -->
-                    <Border Style="{StaticResource SettingCardStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                <TextBlock x:Name="ThemeTitleText" Text="Flyout Color Theme" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock x:Name="ThemeDescText"
-                                           Text="Match Windows theme automatically or override manually"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <ComboBox x:Name="ThemeCombo"
-                                      Grid.Column="1"
-                                      Width="195"
-                                      Style="{StaticResource FluentComboBoxStyle}"
-                                      SelectionChanged="OnThemeComboChanged" />
-                        </Grid>
-                    </Border>
-
-                    <!-- Accent Color Selection -->
-                    <Border Style="{StaticResource SettingCardStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                <TextBlock x:Name="AccentTitleText" Text="Accent Color" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock x:Name="AccentDescText"
-                                           Text="Sync with Windows DWM accent color or select a preset palette"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <Ellipse Grid.Column="1"
-                                     Width="16"
-                                     Height="16"
-                                     Fill="{DynamicResource AccentBrush}"
-                                     Stroke="{DynamicResource FlyoutBorderBrush}"
-                                     StrokeThickness="1"
-                                     VerticalAlignment="Center"
-                                     Margin="0,0,10,0" />
-                            <ComboBox x:Name="AccentCombo"
-                                      Grid.Column="2"
-                                      Width="195"
-                                      Style="{StaticResource FluentComboBoxStyle}"
-                                      SelectionChanged="OnAccentComboChanged" />
-                        </Grid>
-                    </Border>
-
-                    <!-- Acrylic Blur -->
-                    <Border Style="{StaticResource SettingCardStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock x:Name="AcrylicTitleText" Text="Acrylic Blur Effect" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock x:Name="AcrylicDescText"
-                                           Text="Translucent Fluent surface with hardware DWM backdrop blur"
-                                           FontSize="12"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <CheckBox x:Name="AcrylicToggle"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FluentToggleSwitchStyle}"
-                                      Click="OnControlToggled" />
-                        </Grid>
-                    </Border>
-
-                    <!-- Opacity Slider -->
-                    <Border Style="{StaticResource SettingCardStyle}">
+                    <!-- Live preview -->
+                    <Border Style="{StaticResource SettingCardStyle}" Padding="16,14,16,16">
                         <StackPanel>
-                            <Grid Margin="0,0,0,10">
-                                <StackPanel>
-                                    <TextBlock x:Name="OpacityTitleText" Text="Background Opacity" FontSize="14" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="OpacityDescText"
-                                               Text="Tint intensity over the Acrylic blur backdrop"
-                                               FontSize="12"
-                                               Foreground="{DynamicResource SecondaryTextBrush}"
-                                               Margin="0,2,0,0" />
-                                </StackPanel>
-                                <TextBlock x:Name="OpacityPercentText"
-                                           Text="86%"
-                                           FontSize="14"
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource AccentBrush}"
-                                           HorizontalAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
-                            <Slider x:Name="OpacitySlider"
-                                    Minimum="30"
-                                    Maximum="100"
-                                    TickFrequency="1"
-                                    IsSnapToTickEnabled="True"
-                                    Style="{StaticResource FluentSliderStyle}"
-                                    ValueChanged="OnOpacitySliderChanged" />
+                            <TextBlock x:Name="PreviewCardTitleText" Style="{StaticResource CardTitleStyle}" Text="Live preview" Margin="0,0,0,10" />
+                            <Border Height="108" CornerRadius="9" ClipToBounds="True">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#FF2B1B5E" Offset="0" />
+                                        <GradientStop Color="#FFC2417A" Offset="0.55" />
+                                        <GradientStop Color="#FFF2A03D" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Border Width="300"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Background="{DynamicResource FlyoutSurfaceBrush}"
+                                        BorderBrush="{DynamicResource FlyoutBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="12"
+                                        Padding="12,9,12,10"
+                                        RenderTransformOrigin="0.5,0.5">
+                                    <Border.RenderTransform>
+                                        <ScaleTransform x:Name="MockScale" ScaleX="1" ScaleY="1" />
+                                    </Border.RenderTransform>
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="4,0,0,3">
+                                            <TextBlock Text="&#xE767;" FontFamily="{StaticResource FluentIconsFont}" FontSize="11.5" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <TextBlock Text="ModernFlyouts" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" />
+                                        </StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="34" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="34" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="&#xE995;" FontFamily="{StaticResource FluentIconsFont}" FontSize="17" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center" />
+                                            <Grid Grid.Column="1" Height="20" VerticalAlignment="Center" Margin="2,0,8,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="4*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="6*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Height="4" CornerRadius="2,0,0,2" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                                                <Grid Grid.Column="1" Width="18" Height="18">
+                                                    <Ellipse Fill="{DynamicResource SliderThumbBgBrush}" Stroke="{DynamicResource FlyoutBorderBrush}" StrokeThickness="1" />
+                                                    <Ellipse Width="10" Height="10" Fill="{DynamicResource AccentBrush}" />
+                                                </Grid>
+                                                <Border Grid.Column="2" Height="4" CornerRadius="0,2,2,0" Background="{DynamicResource SliderTrackBrush}" VerticalAlignment="Center" />
+                                            </Grid>
+                                            <TextBlock Grid.Column="2" Text="40" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </Border>
                         </StackPanel>
                     </Border>
 
-                    <!-- Scale Slider -->
-                    <Border Style="{StaticResource SettingCardStyle}">
-                        <StackPanel>
-                            <Grid Margin="0,0,0,10">
-                                <StackPanel>
-                                    <TextBlock x:Name="ScaleTitleText" Text="Flyout Scale" FontSize="14" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="ScaleDescText"
-                                               Text="Adjust the visual size of the on-screen flyout panel"
-                                               FontSize="12"
-                                               Foreground="{DynamicResource SecondaryTextBrush}"
-                                               Margin="0,2,0,0" />
-                                </StackPanel>
-                                <TextBlock x:Name="ScalePercentText"
-                                           Text="100%"
-                                           FontSize="14"
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource AccentBrush}"
-                                           HorizontalAlignment="Right"
-                                           VerticalAlignment="Center" />
-                            </Grid>
-                            <Slider x:Name="ScaleSlider"
-                                    Minimum="85"
-                                    Maximum="125"
-                                    TickFrequency="5"
-                                    IsSnapToTickEnabled="True"
-                                    Style="{StaticResource FluentSliderStyle}"
-                                    ValueChanged="OnScaleSliderChanged" />
-                        </StackPanel>
-                    </Border>
+                    <TextBlock x:Name="SecGeneralText" Style="{StaticResource SectionLabelStyle}" Text="General" />
 
-                    <!-- TopBar Mode -->
                     <Border Style="{StaticResource SettingCardStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                <TextBlock x:Name="TopBarTitleText" Text="Top Control Bar (TopBar)" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock x:Name="TopBarDescText"
-                                           Text="Header bar for dragging, pinning, resetting position, and dismissing"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           Margin="0,2,0,0" />
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE774;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="LangTitleText" Style="{StaticResource CardTitleStyle}" Text="Interface Language" />
+                                <TextBlock x:Name="LangDescText" Style="{StaticResource CardDescStyle}" Text="Instant language switch" />
                             </StackPanel>
-                            <ComboBox x:Name="TopBarCombo"
-                                      Grid.Column="1"
-                                      Width="195"
-                                      Style="{StaticResource FluentComboBoxStyle}"
-                                      SelectionChanged="OnTopBarComboChanged" />
+                            <ComboBox x:Name="LanguageCombo" Grid.Column="2" Width="200" Style="{StaticResource FluentComboBoxStyle}" SelectionChanged="OnLanguageComboChanged" />
                         </Grid>
                     </Border>
 
-                    <!-- Animations Toggle -->
                     <Border Style="{StaticResource SettingCardStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock x:Name="AnimTitleText" Text="Smooth Slide &amp; Fade Animations" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock x:Name="AnimDescText"
-                                           Text="Enable hardware-accelerated entrance and exit transitions"
-                                           FontSize="12"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           Margin="0,2,0,0" />
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE771;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="ThemeTitleText" Style="{StaticResource CardTitleStyle}" Text="Flyout Color Theme" />
+                                <TextBlock x:Name="ThemeDescText" Style="{StaticResource CardDescStyle}" Text="Match Windows or override" />
                             </StackPanel>
-                            <CheckBox x:Name="AnimationsToggle"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FluentToggleSwitchStyle}"
-                                      Click="OnControlToggled" />
+                            <ComboBox x:Name="ThemeCombo" Grid.Column="2" Width="200" Style="{StaticResource FluentComboBoxStyle}" SelectionChanged="OnThemeComboChanged" />
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE790;" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock x:Name="AccentTitleText" Style="{StaticResource CardTitleStyle}" Text="Accent Color" />
+                                    <TextBlock x:Name="AccentDescText" Style="{StaticResource CardDescStyle}" Text="Sync with Windows or pick a preset" />
+                                </StackPanel>
+                                <ComboBox x:Name="AccentCombo" Grid.Column="2" Width="200" Style="{StaticResource FluentComboBoxStyle}" SelectionChanged="OnAccentComboChanged" />
+                            </Grid>
+
+                            <!-- Interactive Quick Color Swatches -->
+                            <StackPanel x:Name="AccentSwatchPanel" Orientation="Horizontal" Margin="48,12,0,2">
+                                <Button Tag="Windows" Width="26" Height="26" Margin="0,0,8,0" ToolTip="Windows Accent" Cursor="Hand" Click="OnAccentSwatchClick">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
+                                                <Border CornerRadius="10">
+                                                    <Border.Background>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="#FF60CDFF" Offset="0" />
+                                                            <GradientStop Color="#FFA78BFA" Offset="0.5" />
+                                                            <GradientStop Color="#FFFB7185" Offset="1" />
+                                                        </LinearGradientBrush>
+                                                    </Border.Background>
+                                                </Border>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Tag="Blue" Width="26" Height="26" Margin="0,0,8,0" ToolTip="Fluent Blue" Cursor="Hand" Click="OnAccentSwatchClick">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
+                                                <Ellipse Fill="#FF60CDFF" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Tag="Emerald" Width="26" Height="26" Margin="0,0,8,0" ToolTip="Emerald Green" Cursor="Hand" Click="OnAccentSwatchClick">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
+                                                <Ellipse Fill="#FF34D399" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Tag="Violet" Width="26" Height="26" Margin="0,0,8,0" ToolTip="Royal Violet" Cursor="Hand" Click="OnAccentSwatchClick">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
+                                                <Ellipse Fill="#FFA78BFA" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Tag="Rose" Width="26" Height="26" Margin="0,0,8,0" ToolTip="Crimson Rose" Cursor="Hand" Click="OnAccentSwatchClick">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
+                                                <Ellipse Fill="#FFFB7185" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Tag="Amber" Width="26" Height="26" Margin="0,0,8,0" ToolTip="Warm Amber" Cursor="Hand" Click="OnAccentSwatchClick">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
+                                                <Ellipse Fill="#FFFBBF24" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Tag="Teal" Width="26" Height="26" ToolTip="Ocean Teal" Cursor="Hand" Click="OnAccentSwatchClick">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
+                                                <Ellipse Fill="#FF2DD4BF" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock x:Name="SecSurfaceText" Style="{StaticResource SectionLabelStyle}" Text="Background &amp; effects" />
+
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE706;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="AcrylicTitleText" Style="{StaticResource CardTitleStyle}" Text="Acrylic Blur Effect" />
+                                <TextBlock x:Name="AcrylicDescText" Style="{StaticResource CardDescStyle}" Text="Translucent surface with DWM blur" />
+                            </StackPanel>
+                            <CheckBox x:Name="AcrylicToggle" Grid.Column="2" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE7B3;" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock x:Name="OpacityTitleText" Style="{StaticResource CardTitleStyle}" Text="Background Opacity" />
+                                    <TextBlock x:Name="OpacityDescText" Style="{StaticResource CardDescStyle}" Text="Tint intensity" />
+                                </StackPanel>
+                                <TextBlock x:Name="OpacityPercentText" Grid.Column="2" Text="86%" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                            </Grid>
+                            <Slider x:Name="OpacitySlider" Minimum="30" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Style="{StaticResource FluentSliderStyle}" Margin="48,8,0,0" ValueChanged="OnOpacitySliderChanged" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE740;" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock x:Name="ScaleTitleText" Style="{StaticResource CardTitleStyle}" Text="Flyout Scale" />
+                                    <TextBlock x:Name="ScaleDescText" Style="{StaticResource CardDescStyle}" Text="Visual size of the panel" />
+                                </StackPanel>
+                                <TextBlock x:Name="ScalePercentText" Grid.Column="2" Text="100%" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                            </Grid>
+                            <Slider x:Name="ScaleSlider" Minimum="85" Maximum="125" TickFrequency="5" IsSnapToTickEnabled="True" Style="{StaticResource FluentSliderStyle}" Margin="48,8,0,0" ValueChanged="OnScaleSliderChanged" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock x:Name="SecBehaviorText" Style="{StaticResource SectionLabelStyle}" Text="Behavior" />
+
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE76F;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="TopBarTitleText" Style="{StaticResource CardTitleStyle}" Text="Top Control Bar (TopBar)" />
+                                <TextBlock x:Name="TopBarDescText" Style="{StaticResource CardDescStyle}" Text="Drag, pin, reset, dismiss" />
+                            </StackPanel>
+                            <ComboBox x:Name="TopBarCombo" Grid.Column="2" Width="200" Style="{StaticResource FluentComboBoxStyle}" SelectionChanged="OnTopBarComboChanged" />
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE895;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="AnimTitleText" Style="{StaticResource CardTitleStyle}" Text="Smooth Slide &amp; Fade Animations" />
+                                <TextBlock x:Name="AnimDescText" Style="{StaticResource CardDescStyle}" Text="Entrance and exit transitions" />
+                            </StackPanel>
+                            <CheckBox x:Name="AnimationsToggle" Grid.Column="2" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
                         </Grid>
                     </Border>
                 </StackPanel>
 
-                <!-- PAGE 2: POSITION, MONITOR & TIMEOUT -->
+                <!-- ============ PAGE 2: POSITION & DISPLAY ============ -->
                 <StackPanel x:Name="PageLayout" Visibility="Collapsed">
-                    <TextBlock x:Name="HeaderLayoutText"
-                               Text="Position, Monitor &amp; Timing"
-                               FontSize="21"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,16" />
+                    <TextBlock x:Name="HeaderLayoutText" Style="{StaticResource PageHeaderStyle}" Text="Position, Monitor &amp; Timing" />
 
-                    <!-- Monitor Selection -->
+                    <TextBlock x:Name="SecPlacementText" Style="{StaticResource SectionLabelStyle}" Text="Placement" Margin="4,2,0,8" />
+
                     <Border Style="{StaticResource SettingCardStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                <TextBlock x:Name="MonitorTitleText" Text="Target Display" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock x:Name="MonitorDescText"
-                                           Text="Choose which monitor shows the flyout in multi-display setups"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           Margin="0,2,0,0" />
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE7F4;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="MonitorTitleText" Style="{StaticResource CardTitleStyle}" Text="Target Display" />
+                                <TextBlock x:Name="MonitorDescText" Style="{StaticResource CardDescStyle}" Text="Which monitor shows the flyout" />
                             </StackPanel>
-                            <ComboBox x:Name="MonitorCombo"
-                                      Grid.Column="1"
-                                      Width="215"
-                                      Style="{StaticResource FluentComboBoxStyle}"
-                                      SelectionChanged="OnMonitorComboChanged" />
+                            <ComboBox x:Name="MonitorCombo" Grid.Column="2" Width="220" Style="{StaticResource FluentComboBoxStyle}" SelectionChanged="OnMonitorComboChanged" />
                         </Grid>
                     </Border>
 
-                    <!-- Screen Alignment -->
-                    <Border Style="{StaticResource SettingCardStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                <TextBlock x:Name="AlignTitleText" Text="Screen Placement" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock x:Name="AlignDescText"
-                                           Text="Pick an alignment anchor or drag the flyout freely via TopBar"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <ComboBox x:Name="AlignmentCombo"
-                                      Grid.Column="1"
-                                      Width="215"
-                                      Style="{StaticResource FluentComboBoxStyle}"
-                                      SelectionChanged="OnAlignmentComboChanged" />
-                        </Grid>
-                    </Border>
-
-                    <!-- Reset Position Card -->
-                    <Border Style="{StaticResource SettingCardStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock x:Name="ResetCoordTitleText" Text="Reset Coordinates" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock x:Name="ResetCoordDescText"
-                                           Text="Snap the flyout back to the default top-left corner"
-                                           FontSize="12"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <Button x:Name="ResetCoordBtn"
-                                    Grid.Column="1"
-                                    Content="Reset Position"
-                                    Style="{StaticResource FluentSecondaryButtonStyle}"
-                                    Click="OnResetDefaultPosClick" />
-                        </Grid>
-                    </Border>
-
-                    <!-- Timeout Slider -->
                     <Border Style="{StaticResource SettingCardStyle}">
                         <StackPanel>
-                            <Grid Margin="0,0,0,10">
-                                <StackPanel>
-                                    <TextBlock x:Name="TimeoutTitleText" Text="Auto-Hide Timeout" FontSize="14" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="TimeoutDescText"
-                                               Text="Countdown automatically pauses while your mouse hovers over the flyout"
-                                               FontSize="12"
-                                               Foreground="{DynamicResource SecondaryTextBrush}"
-                                               Margin="0,2,0,0" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE81D;" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock x:Name="AlignTitleText" Style="{StaticResource CardTitleStyle}" Text="Screen Placement" />
+                                    <TextBlock x:Name="AlignDescText" Style="{StaticResource CardDescStyle}" Text="Anchor or free drag" />
                                 </StackPanel>
-                                <TextBlock x:Name="TimeoutValueText"
-                                           Text="3.0 sec"
-                                           FontSize="14"
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource AccentBrush}"
-                                           HorizontalAlignment="Right"
-                                           VerticalAlignment="Center" />
+                                <ComboBox x:Name="AlignmentCombo" Grid.Column="2" Width="220" Style="{StaticResource FluentComboBoxStyle}" SelectionChanged="OnAlignmentComboChanged" />
                             </Grid>
-                            <Slider x:Name="TimeoutSlider"
-                                    Minimum="1000"
-                                    Maximum="10000"
-                                    TickFrequency="250"
-                                    IsSnapToTickEnabled="True"
-                                    Style="{StaticResource FluentSliderStyle}"
-                                    ValueChanged="OnTimeoutSliderChanged" />
+
+                            <!-- Visual 6-Zone Screen Anchor Picker -->
+                            <Border Margin="48,14,0,2"
+                                    Width="270"
+                                    Height="132"
+                                    HorizontalAlignment="Left"
+                                    CornerRadius="9"
+                                    Background="{DynamicResource SettingsBgBrush}"
+                                    BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                                    BorderThickness="1.5"
+                                    Padding="12,11,12,7">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="10" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Button x:Name="ZoneTopLeft" Tag="TopLeft" Grid.Row="0" Grid.Column="0" Width="56" Height="20" HorizontalAlignment="Left" VerticalAlignment="Top" Style="{StaticResource FluentSecondaryButtonStyle}" Padding="0" Click="OnAlignmentZoneClick" ToolTip="Top Left" />
+                                    <Button x:Name="ZoneTopCenter" Tag="TopCenter" Grid.Row="0" Grid.Column="1" Width="56" Height="20" HorizontalAlignment="Center" VerticalAlignment="Top" Style="{StaticResource FluentSecondaryButtonStyle}" Padding="0" Click="OnAlignmentZoneClick" ToolTip="Top Center" />
+                                    <Button x:Name="ZoneTopRight" Tag="TopRight" Grid.Row="0" Grid.Column="2" Width="56" Height="20" HorizontalAlignment="Right" VerticalAlignment="Top" Style="{StaticResource FluentSecondaryButtonStyle}" Padding="0" Click="OnAlignmentZoneClick" ToolTip="Top Right" />
+
+                                    <Button x:Name="ZoneBottomLeft" Tag="BottomLeft" Grid.Row="1" Grid.Column="0" Width="56" Height="20" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,7" Style="{StaticResource FluentSecondaryButtonStyle}" Padding="0" Click="OnAlignmentZoneClick" ToolTip="Bottom Left" />
+                                    <Button x:Name="ZoneBottomCenter" Tag="BottomCenter" Grid.Row="1" Grid.Column="1" Width="56" Height="20" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,7" Style="{StaticResource FluentSecondaryButtonStyle}" Padding="0" Click="OnAlignmentZoneClick" ToolTip="Bottom Center (Win 11)" />
+                                    <Button x:Name="ZoneBottomRight" Tag="BottomRight" Grid.Row="1" Grid.Column="2" Width="56" Height="20" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,7" Style="{StaticResource FluentSecondaryButtonStyle}" Padding="0" Click="OnAlignmentZoneClick" ToolTip="Bottom Right" />
+
+                                    <!-- Miniature Taskbar Indicator -->
+                                    <Border Grid.Row="2" Grid.ColumnSpan="3" Height="4" CornerRadius="2" Background="{DynamicResource SubtleHoverBrush}" VerticalAlignment="Bottom" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE72C;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="ResetCoordTitleText" Style="{StaticResource CardTitleStyle}" Text="Reset Coordinates" />
+                                <TextBlock x:Name="ResetCoordDescText" Style="{StaticResource CardDescStyle}" Text="Back to the top-left corner" />
+                            </StackPanel>
+                            <Button x:Name="ResetCoordBtn" Grid.Column="2" Content="Reset Position" Style="{StaticResource FluentSecondaryButtonStyle}" Click="OnResetDefaultPosClick" />
+                        </Grid>
+                    </Border>
+
+                    <TextBlock x:Name="SecTimingText" Style="{StaticResource SectionLabelStyle}" Text="Timing" />
+
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE916;" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TimeoutTitleText" Style="{StaticResource CardTitleStyle}" Text="Auto-Hide Timeout" />
+                                    <TextBlock x:Name="TimeoutDescText" Style="{StaticResource CardDescStyle}" Text="Pauses while the mouse hovers" />
+                                </StackPanel>
+                                <TextBlock x:Name="TimeoutValueText" Grid.Column="2" Text="3.0 sec" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                            </Grid>
+                            <Slider x:Name="TimeoutSlider" Minimum="1000" Maximum="10000" TickFrequency="250" IsSnapToTickEnabled="True" Style="{StaticResource FluentSliderStyle}" Margin="48,8,0,0" ValueChanged="OnTimeoutSliderChanged" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
 
-                <!-- PAGE 3: MODULES -->
+                <!-- ============ PAGE 3: MODULES ============ -->
                 <StackPanel x:Name="PageModules" Visibility="Collapsed">
-                    <TextBlock x:Name="HeaderModulesText"
-                               Text="Flyout Modules"
-                               FontSize="21"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,16" />
+                    <TextBlock x:Name="HeaderModulesText" Style="{StaticResource PageHeaderStyle}" Text="Flyout Modules" />
 
-                    <!-- Audio & Media -->
                     <Border Style="{StaticResource SettingCardStyle}">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock x:Name="AudioModTitleText" Text="Audio &amp; Media Module" FontSize="14" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="AudioModDescText"
-                                               Text="System volume slider, device name, and SMTC media player card"
-                                               FontSize="12"
-                                               Foreground="{DynamicResource SecondaryTextBrush}"
-                                               Margin="0,2,0,0" />
+                                <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE767;" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock x:Name="AudioModTitleText" Style="{StaticResource CardTitleStyle}" Text="Audio &amp; Media Module" />
+                                    <TextBlock x:Name="AudioModDescText" Style="{StaticResource CardDescStyle}" Text="Volume, device name, SMTC card" />
                                 </StackPanel>
-                                <CheckBox x:Name="AudioModuleToggle"
-                                          Grid.Column="1"
-                                          Style="{StaticResource FluentToggleSwitchStyle}"
-                                          Click="OnControlToggled" />
+                                <CheckBox x:Name="AudioModuleToggle" Grid.Column="2" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
                             </Grid>
 
-                            <Border Height="1" Background="{DynamicResource SettingsCardBorderBrush}" Margin="0,12" />
+                            <Border Height="1" Background="{DynamicResource SettingsCardBorderBrush}" Margin="0,13,0,12" />
 
-                            <CheckBox x:Name="ShowMediaToggle"
-                                      Content="Show active media player card"
-                                      Style="{StaticResource FluentToggleSwitchStyle}"
-                                      Margin="0,0,0,10"
-                                      Click="OnControlToggled" />
-
-                            <CheckBox x:Name="ShowVolOnMediaKeysToggle"
-                                      Content="Show volume slider on media keys"
-                                      Style="{StaticResource FluentToggleSwitchStyle}"
-                                      Margin="0,0,0,12"
-                                      Click="OnControlToggled" />
+                            <CheckBox x:Name="ShowMediaToggle" Content="Show active media player card" Style="{StaticResource FluentToggleSwitchStyle}" Margin="0,0,0,10" Click="OnControlToggled" />
+                            <CheckBox x:Name="ShowVolOnMediaKeysToggle" Content="Show volume slider on media keys" Style="{StaticResource FluentToggleSwitchStyle}" Margin="0,0,0,10" Click="OnControlToggled" />
+                            <CheckBox x:Name="TrackChangeToggle" Content="Show flyout when the track changes" Style="{StaticResource FluentToggleSwitchStyle}" Margin="0,0,0,14" Click="OnControlToggled" />
 
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock x:Name="WheelStepLabelText"
-                                           Grid.Column="0"
-                                           Text="Mouse wheel volume step:"
-                                           FontSize="13"
-                                           Foreground="{DynamicResource PrimaryTextBrush}"
-                                           VerticalAlignment="Center" />
-                                <ComboBox x:Name="WheelStepCombo"
-                                          Grid.Column="1"
-                                          Width="110"
-                                          Style="{StaticResource FluentComboBoxStyle}"
-                                          SelectionChanged="OnWheelStepComboChanged">
+                                <TextBlock x:Name="WheelStepLabelText" Text="Mouse wheel volume step:" FontSize="13" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center" />
+                                <ComboBox x:Name="WheelStepCombo" Grid.Column="1" Width="110" Style="{StaticResource FluentComboBoxStyle}" SelectionChanged="OnWheelStepComboChanged">
+                                    <ComboBoxItem Tag="1" Content="1%" />
+                                    <ComboBoxItem Tag="2" Content="2%" />
+                                    <ComboBoxItem Tag="5" Content="5%" />
+                                    <ComboBoxItem Tag="10" Content="10%" />
+                                </ComboBox>
+                            </Grid>
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="KeyStepLabelText" Text="Volume key step:" FontSize="13" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center" />
+                                <ComboBox x:Name="KeyStepCombo" Grid.Column="1" Width="110" Style="{StaticResource FluentComboBoxStyle}" SelectionChanged="OnKeyStepComboChanged">
                                     <ComboBoxItem Tag="1" Content="1%" />
                                     <ComboBoxItem Tag="2" Content="2%" />
                                     <ComboBoxItem Tag="5" Content="5%" />
@@ -572,268 +616,261 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Brightness -->
                     <Border Style="{StaticResource SettingCardStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock x:Name="BrightModTitleText" Text="Display Brightness Module" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock x:Name="BrightnessSupportLabel"
-                                           Text="Hardware WMI backlight control"
-                                           FontSize="12"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           Margin="0,2,0,0" />
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE706;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="BrightModTitleText" Style="{StaticResource CardTitleStyle}" Text="Display Brightness Module" />
+                                <TextBlock x:Name="BrightnessSupportLabel" Style="{StaticResource CardDescStyle}" Text="Hardware WMI backlight control" />
                             </StackPanel>
-                            <CheckBox x:Name="BrightnessModuleToggle"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FluentToggleSwitchStyle}"
-                                      Click="OnControlToggled" />
+                            <CheckBox x:Name="BrightnessModuleToggle" Grid.Column="2" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
                         </Grid>
                     </Border>
 
-                    <!-- Airplane Mode -->
                     <Border Style="{StaticResource SettingCardStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock x:Name="AirModTitleText" Text="Airplane Mode Module" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock x:Name="AirModDescText"
-                                           Text="Shows notification when wireless radios are toggled on or off"
-                                           FontSize="12"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           Margin="0,2,0,0" />
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE709;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="AirModTitleText" Style="{StaticResource CardTitleStyle}" Text="Airplane Mode Module" />
+                                <TextBlock x:Name="AirModDescText" Style="{StaticResource CardDescStyle}" Text="Notification on radio changes" />
                             </StackPanel>
-                            <CheckBox x:Name="AirplaneModuleToggle"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FluentToggleSwitchStyle}"
-                                      Click="OnControlToggled" />
+                            <CheckBox x:Name="AirplaneModuleToggle" Grid.Column="2" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
                         </Grid>
                     </Border>
 
-                    <!-- Lock Keys -->
                     <Border Style="{StaticResource SettingCardStyle}">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock x:Name="LockModTitleText" Text="Lock Keys Module" FontSize="14" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="LockModDescText"
-                                               Text="Non-intrusive indicators for Caps, Num, Scroll Lock, and Insert"
-                                               FontSize="12"
-                                               Foreground="{DynamicResource SecondaryTextBrush}"
-                                               Margin="0,2,0,0" />
+                                <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE765;" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock x:Name="LockModTitleText" Style="{StaticResource CardTitleStyle}" Text="Lock Keys Module" />
+                                    <TextBlock x:Name="LockModDescText" Style="{StaticResource CardDescStyle}" Text="Caps, Num, Scroll Lock, Insert" />
                                 </StackPanel>
-                                <CheckBox x:Name="LockKeysModuleToggle"
-                                          Grid.Column="1"
-                                          Style="{StaticResource FluentToggleSwitchStyle}"
-                                          Click="OnControlToggled" />
+                                <CheckBox x:Name="LockKeysModuleToggle" Grid.Column="2" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
                             </Grid>
 
-                            <Border Height="1" Background="{DynamicResource SettingsCardBorderBrush}" Margin="0,12" />
+                            <Border Height="1" Background="{DynamicResource SettingsCardBorderBrush}" Margin="0,13,0,10" />
 
                             <UniformGrid Columns="2" Rows="2">
-                                <CheckBox x:Name="CapsLockToggle"
-                                          Content="Caps Lock"
-                                          Style="{StaticResource FluentToggleSwitchStyle}"
-                                          Margin="0,4"
-                                          Click="OnControlToggled" />
-                                <CheckBox x:Name="NumLockToggle"
-                                          Content="Num Lock"
-                                          Style="{StaticResource FluentToggleSwitchStyle}"
-                                          Margin="0,4"
-                                          Click="OnControlToggled" />
-                                <CheckBox x:Name="ScrollLockToggle"
-                                          Content="Scroll Lock"
-                                          Style="{StaticResource FluentToggleSwitchStyle}"
-                                          Margin="0,4"
-                                          Click="OnControlToggled" />
-                                <CheckBox x:Name="InsertKeyToggle"
-                                          Content="Insert / Overtype"
-                                          Style="{StaticResource FluentToggleSwitchStyle}"
-                                          Margin="0,4"
-                                          Click="OnControlToggled" />
+                                <CheckBox x:Name="CapsLockToggle" Content="Caps Lock" Style="{StaticResource FluentToggleSwitchStyle}" Margin="0,5" Click="OnControlToggled" />
+                                <CheckBox x:Name="NumLockToggle" Content="Num Lock" Style="{StaticResource FluentToggleSwitchStyle}" Margin="0,5" Click="OnControlToggled" />
+                                <CheckBox x:Name="ScrollLockToggle" Content="Scroll Lock" Style="{StaticResource FluentToggleSwitchStyle}" Margin="0,5" Click="OnControlToggled" />
+                                <CheckBox x:Name="InsertKeyToggle" Content="Insert / Overtype" Style="{StaticResource FluentToggleSwitchStyle}" Margin="0,5" Click="OnControlToggled" />
                             </UniformGrid>
                         </StackPanel>
                     </Border>
                 </StackPanel>
 
-                <!-- PAGE 4: GENERAL & TEST -->
+                <!-- ============ PAGE 4: GENERAL & PREVIEW ============ -->
                 <StackPanel x:Name="PageGeneral" Visibility="Collapsed">
-                    <TextBlock x:Name="HeaderGeneralText"
-                               Text="General Behavior &amp; Preview"
-                               FontSize="21"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,16" />
+                    <TextBlock x:Name="HeaderGeneralText" Style="{StaticResource PageHeaderStyle}" Text="General Behavior &amp; Preview" />
 
-                    <!-- Global Hotkey -->
+                    <TextBlock x:Name="SecSystemText" Style="{StaticResource SectionLabelStyle}" Text="System" Margin="4,2,0,8" />
+
                     <Border Style="{StaticResource SettingCardStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                <TextBlock x:Name="HotkeyTitleText" Text="Quick Summon Shortcut (Ctrl + Alt + F)" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock x:Name="HotkeyDescText"
-                                           Text="Show the Audio &amp; Media flyout anytime without changing system volume"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           Margin="0,2,0,0" />
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE765;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="HotkeyTitleText" Style="{StaticResource CardTitleStyle}" Text="Quick Summon Shortcut (Ctrl + Alt + F)" />
+                                <TextBlock x:Name="HotkeyDescText" Style="{StaticResource CardDescStyle}" Text="Show the flyout anytime" />
                             </StackPanel>
-                            <CheckBox x:Name="HotkeyToggle"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FluentToggleSwitchStyle}"
-                                      Click="OnControlToggled" />
+                            <CheckBox x:Name="HotkeyToggle" Grid.Column="2" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
                         </Grid>
                     </Border>
 
-                    <!-- Hide Default OSD -->
                     <Border Style="{StaticResource SettingCardStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                <TextBlock x:Name="HideOsdTitleText" Text="Hide Legacy Windows System OSD" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock x:Name="HideOsdDescText"
-                                           Text="Suppresses the default NativeHWNDHost banner and restores it on exit"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           Margin="0,2,0,0" />
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE7B3;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="HideOsdTitleText" Style="{StaticResource CardTitleStyle}" Text="Hide Windows 11 &amp; OEM Bottom OSD" />
+                                <TextBlock x:Name="HideOsdDescText" Style="{StaticResource CardDescStyle}" Text="Suppresses system volume popups" />
                             </StackPanel>
-                            <CheckBox x:Name="HideDefaultOsdToggle"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FluentToggleSwitchStyle}"
-                                      Click="OnControlToggled" />
+                            <CheckBox x:Name="HideDefaultOsdToggle" Grid.Column="2" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
                         </Grid>
                     </Border>
 
-                    <!-- Run at Startup -->
                     <Border Style="{StaticResource SettingCardStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                <TextBlock x:Name="StartupTitleText" Text="Launch at Windows Startup" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock x:Name="StartupDescText"
-                                           Text="Start minimized in the system tray automatically at sign-in"
-                                           FontSize="12"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           Margin="0,2,0,0" />
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE7E8;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="StartupTitleText" Style="{StaticResource CardTitleStyle}" Text="Launch at Windows Startup" />
+                                <TextBlock x:Name="StartupDescText" Style="{StaticResource CardDescStyle}" Text="Start minimized in the tray" />
                             </StackPanel>
-                            <CheckBox x:Name="StartupToggle"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FluentToggleSwitchStyle}"
-                                      Click="OnControlToggled" />
+                            <CheckBox x:Name="StartupToggle" Grid.Column="2" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
                         </Grid>
                     </Border>
 
-                    <!-- Pause Flyouts -->
                     <Border Style="{StaticResource SettingCardStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                <TextBlock x:Name="PauseTitleText" Text="Temporarily Pause Flyouts" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock x:Name="PauseDescText"
-                                           Text="Suppresses all popups without closing the background app"
-                                           FontSize="12"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           Margin="0,2,0,0" />
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE769;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="PauseTitleText" Style="{StaticResource CardTitleStyle}" Text="Temporarily Pause Flyouts" />
+                                <TextBlock x:Name="PauseDescText" Style="{StaticResource CardDescStyle}" Text="Suppress popups without closing the app" />
                             </StackPanel>
-                            <CheckBox x:Name="PauseFlyoutsToggle"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FluentToggleSwitchStyle}"
-                                      Click="OnControlToggled" />
+                            <CheckBox x:Name="PauseFlyoutsToggle" Grid.Column="2" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
                         </Grid>
                     </Border>
 
-                    <!-- Preset Export / Import (.mflyout) -->
+                    <TextBlock x:Name="SecPresetsText" Style="{StaticResource SectionLabelStyle}" Text="Presets" />
+
                     <Border Style="{StaticResource SettingCardStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                <TextBlock x:Name="PresetTitleText" Text="Configuration Presets (.mflyout)" FontSize="14" FontWeight="SemiBold" />
-                                <TextBlock x:Name="PresetDescText"
-                                           Text="Export or import theme, position, and module presets (registered in Windows Default Apps)"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           Margin="0,2,0,0" />
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE74E;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="PresetTitleText" Style="{StaticResource CardTitleStyle}" Text="Configuration Presets (.mflyout)" />
+                                <TextBlock x:Name="PresetDescText" Style="{StaticResource CardDescStyle}" Text="Export or import presets" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button x:Name="BtnExportPreset"
-                                        Content="Export Preset..."
-                                        Style="{StaticResource FluentSecondaryButtonStyle}"
-                                        Margin="0,0,8,0"
-                                        Click="OnExportPresetClick" />
-                                <Button x:Name="BtnImportPreset"
-                                        Content="Import Preset..."
-                                        Style="{StaticResource FluentSecondaryButtonStyle}"
-                                        Click="OnImportPresetClick" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="BtnExportPreset" Content="Export Preset..." Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,0" Click="OnExportPresetClick" />
+                                <Button x:Name="BtnImportPreset" Content="Import Preset..." Style="{StaticResource FluentSecondaryButtonStyle}" Click="OnImportPresetClick" />
                             </StackPanel>
                         </Grid>
                     </Border>
 
-                    <!-- Interactive Demo / Test Suite -->
                     <Border Style="{StaticResource SettingCardStyle}">
                         <StackPanel>
-                            <TextBlock x:Name="PreviewTitleText" Text="Interactive Module Preview" FontSize="14" FontWeight="SemiBold" />
-                            <TextBlock x:Name="PreviewDescText"
-                                       Text="Click any button below to test that flyout immediately:"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource SecondaryTextBrush}"
-                                       Margin="0,2,0,12" />
-
+                            <TextBlock x:Name="PreviewTitleText" Style="{StaticResource CardTitleStyle}" Text="Interactive Module Preview" />
+                            <TextBlock x:Name="PreviewDescText" Style="{StaticResource CardDescStyle}" Text="Click a button to test that flyout" Margin="0,2,0,12" />
                             <WrapPanel>
-                                <Button x:Name="BtnPreviewAudio"
-                                        Content="Audio &amp; Media"
-                                        Style="{StaticResource FluentSecondaryButtonStyle}"
-                                        Margin="0,0,8,8"
-                                        Click="OnTestAudioClick" />
-                                <Button x:Name="BtnPreviewBright"
-                                        Content="Brightness"
-                                        Style="{StaticResource FluentSecondaryButtonStyle}"
-                                        Margin="0,0,8,8"
-                                        Click="OnTestBrightnessClick" />
-                                <Button x:Name="BtnPreviewAir"
-                                        Content="Airplane Mode"
-                                        Style="{StaticResource FluentSecondaryButtonStyle}"
-                                        Margin="0,0,8,8"
-                                        Click="OnTestAirplaneClick" />
-                                <Button x:Name="BtnPreviewCaps"
-                                        Content="Caps Lock"
-                                        Style="{StaticResource FluentSecondaryButtonStyle}"
-                                        Margin="0,0,8,8"
-                                        Click="OnTestCapsLockClick" />
-                                <Button x:Name="BtnPreviewInsert"
-                                        Content="Insert / Overtype"
-                                        Style="{StaticResource FluentSecondaryButtonStyle}"
-                                        Margin="0,0,8,8"
-                                        Click="OnTestInsertClick" />
+                                <Button x:Name="BtnPreviewAudio" Content="Audio &amp; Media" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnTestAudioClick" />
+                                <Button x:Name="BtnPreviewBright" Content="Brightness" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnTestBrightnessClick" />
+                                <Button x:Name="BtnPreviewAir" Content="Airplane Mode" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnTestAirplaneClick" />
+                                <Button x:Name="BtnPreviewCaps" Content="Caps Lock" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnTestCapsLockClick" />
+                                <Button x:Name="BtnPreviewInsert" Content="Insert / Overtype" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnTestInsertClick" />
                             </WrapPanel>
                         </StackPanel>
                     </Border>
                 </StackPanel>
+
+                <!-- ============ PAGE 5: ABOUT ============ -->
+                <StackPanel x:Name="PageAbout" Visibility="Collapsed">
+                    <TextBlock x:Name="HeaderAboutText" Style="{StaticResource PageHeaderStyle}" Text="About" />
+
+                    <Border Style="{StaticResource SettingCardStyle}" Padding="22,20">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="68" Height="68" CornerRadius="17" Background="{DynamicResource AccentBrush}">
+                                    <TextBlock Text="&#xE995;" FontFamily="{StaticResource FluentIconsFont}" FontSize="32" Foreground="{DynamicResource OnAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Margin="18,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="ModernFlyouts" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                        <TextBlock x:Name="AboutVersionLabelText" Text="Version" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}" />
+                                        <TextBlock x:Name="AboutVersionValueText" Text="1.3.0" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Margin="7,0,0,0" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <TextBlock x:Name="AboutDescText" Style="{StaticResource CardDescStyle}" FontSize="13" Margin="0,16,0,0" Text="Fluent Design indicators for Windows." />
+
+                            <WrapPanel Margin="0,16,0,0">
+                                <Button x:Name="BtnOpenGitHub" Content="GitHub page" Style="{StaticResource FluentAccentButtonStyle}" Margin="0,0,8,8" Click="OnOpenGitHubClick" />
+                                <Button x:Name="BtnOpenLog" Content="Open error log" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnOpenLogClick" />
+                                <Button x:Name="BtnOpenFolder" Content="Open settings folder" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnOpenFolderClick" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Shortcuts & Quick Tips Card -->
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE765;" /></Border>
+                                <TextBlock x:Name="TipsCardTitleText" Style="{StaticResource CardTitleStyle}" Text="Shortcuts &amp; Quick Tips" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <Grid Margin="0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="155" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border HorizontalAlignment="Left" Background="{DynamicResource SettingsBgBrush}" BorderBrush="{DynamicResource SettingsCardBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="8,3">
+                                    <TextBlock Text="Ctrl + Alt + F" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
+                                </Border>
+                                <TextBlock x:Name="TipHotkeyDescText" Grid.Column="1" Style="{StaticResource CardDescStyle}" Margin="0" VerticalAlignment="Center" Text="Summon the Audio &amp; Media flyout anytime" />
+                            </Grid>
+
+                            <Grid Margin="0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="155" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border HorizontalAlignment="Left" Background="{DynamicResource SettingsBgBrush}" BorderBrush="{DynamicResource SettingsCardBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="8,3">
+                                    <TextBlock Text="Mouse Wheel" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
+                                </Border>
+                                <TextBlock x:Name="TipWheelDescText" Grid.Column="1" Style="{StaticResource CardDescStyle}" Margin="0" VerticalAlignment="Center" Text="Scroll over the flyout to adjust volume or brightness" />
+                            </Grid>
+
+                            <Grid Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="155" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border HorizontalAlignment="Left" Background="{DynamicResource SettingsBgBrush}" BorderBrush="{DynamicResource SettingsCardBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="8,3">
+                                    <TextBlock Text="modernflyouts://" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
+                                </Border>
+                                <TextBlock x:Name="TipProtoDescText" Grid.Column="1" Style="{StaticResource CardDescStyle}" Margin="0" VerticalAlignment="Center" Text="Control from Run (Win+R), scripts or shortcuts" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE72C;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="ResetTitleText" Style="{StaticResource CardTitleStyle}" Text="Reset all settings" />
+                                <TextBlock x:Name="ResetDescText" Style="{StaticResource CardDescStyle}" Text="Restore defaults" />
+                            </StackPanel>
+                            <Button x:Name="BtnReset" Grid.Column="2" Content="Reset" Style="{StaticResource FluentDangerButtonStyle}" Click="OnResetAllClick" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
             </Grid>
         </ScrollViewer>
     </Grid>
