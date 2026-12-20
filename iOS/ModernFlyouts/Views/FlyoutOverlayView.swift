@@ -291,8 +291,8 @@ struct FlyoutOverlayView: View {
                         .frame(width: 40, height: 40)
                         .background(
                             Circle()
-                                .fill(accent.opacity(0.22))
-                                .overlay(Circle().strokeBorder(accent, lineWidth: 1.2))
+                                .fill(settings.accentGradient.opacity(0.24))
+                                .overlay(Circle().strokeBorder(settings.accentGradient, lineWidth: 1.4))
                         )
                 }
                 .padding(.horizontal, 6)
@@ -403,8 +403,13 @@ struct FlyoutOverlayView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
                 .background(
-                    Capsule()
-                        .fill(isActive ? accent : Color.white.opacity(0.12))
+                    Group {
+                        if isActive {
+                            Capsule().fill(settings.accentGradient)
+                        } else {
+                            Capsule().fill(Color.white.opacity(0.12))
+                        }
+                    }
                 )
         }
         .padding(.vertical, 4)

@@ -282,9 +282,9 @@
                                 <ComboBox x:Name="AccentCombo" Grid.Column="2" Width="200" Style="{StaticResource FluentComboBoxStyle}" SelectionChanged="OnAccentComboChanged" />
                             </Grid>
 
-                            <!-- Interactive Quick Color Swatches -->
-                            <StackPanel x:Name="AccentSwatchPanel" Orientation="Horizontal" Margin="48,12,0,2">
-                                <Button Tag="Windows" Width="26" Height="26" Margin="0,0,8,0" ToolTip="Windows Accent" Cursor="Hand" Click="OnAccentSwatchClick">
+                            <!-- Interactive Quick Color Swatches (Solids & Gradients) -->
+                            <WrapPanel x:Name="AccentSwatchPanel" Margin="48,12,0,0">
+                                <Button Tag="Windows" Width="26" Height="26" Margin="0,0,8,8" ToolTip="Windows Accent" Cursor="Hand" Click="OnAccentSwatchClick">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
@@ -301,7 +301,7 @@
                                         </ControlTemplate>
                                     </Button.Template>
                                 </Button>
-                                <Button Tag="Blue" Width="26" Height="26" Margin="0,0,8,0" ToolTip="Fluent Blue" Cursor="Hand" Click="OnAccentSwatchClick">
+                                <Button Tag="Blue" Width="26" Height="26" Margin="0,0,8,8" ToolTip="Fluent Blue" Cursor="Hand" Click="OnAccentSwatchClick">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
@@ -310,7 +310,7 @@
                                         </ControlTemplate>
                                     </Button.Template>
                                 </Button>
-                                <Button Tag="Emerald" Width="26" Height="26" Margin="0,0,8,0" ToolTip="Emerald Green" Cursor="Hand" Click="OnAccentSwatchClick">
+                                <Button Tag="Emerald" Width="26" Height="26" Margin="0,0,8,8" ToolTip="Emerald Green" Cursor="Hand" Click="OnAccentSwatchClick">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
@@ -319,7 +319,7 @@
                                         </ControlTemplate>
                                     </Button.Template>
                                 </Button>
-                                <Button Tag="Violet" Width="26" Height="26" Margin="0,0,8,0" ToolTip="Royal Violet" Cursor="Hand" Click="OnAccentSwatchClick">
+                                <Button Tag="Violet" Width="26" Height="26" Margin="0,0,8,8" ToolTip="Royal Violet" Cursor="Hand" Click="OnAccentSwatchClick">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
@@ -328,7 +328,7 @@
                                         </ControlTemplate>
                                     </Button.Template>
                                 </Button>
-                                <Button Tag="Rose" Width="26" Height="26" Margin="0,0,8,0" ToolTip="Crimson Rose" Cursor="Hand" Click="OnAccentSwatchClick">
+                                <Button Tag="Rose" Width="26" Height="26" Margin="0,0,8,8" ToolTip="Crimson Rose" Cursor="Hand" Click="OnAccentSwatchClick">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
@@ -337,7 +337,7 @@
                                         </ControlTemplate>
                                     </Button.Template>
                                 </Button>
-                                <Button Tag="Amber" Width="26" Height="26" Margin="0,0,8,0" ToolTip="Warm Amber" Cursor="Hand" Click="OnAccentSwatchClick">
+                                <Button Tag="Amber" Width="26" Height="26" Margin="0,0,8,8" ToolTip="Warm Amber" Cursor="Hand" Click="OnAccentSwatchClick">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
@@ -346,7 +346,7 @@
                                         </ControlTemplate>
                                     </Button.Template>
                                 </Button>
-                                <Button Tag="Teal" Width="26" Height="26" ToolTip="Ocean Teal" Cursor="Hand" Click="OnAccentSwatchClick">
+                                <Button Tag="Teal" Width="26" Height="26" Margin="0,0,8,8" ToolTip="Ocean Teal" Cursor="Hand" Click="OnAccentSwatchClick">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
@@ -355,7 +355,116 @@
                                         </ControlTemplate>
                                     </Button.Template>
                                 </Button>
-                            </StackPanel>
+                                <Button Tag="Indigo" Width="26" Height="26" Margin="0,0,8,8" ToolTip="Indigo" Cursor="Hand" Click="OnAccentSwatchClick">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
+                                                <Ellipse Fill="#FF818CF8" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Tag="Coral" Width="26" Height="26" Margin="0,0,8,8" ToolTip="Coral Orange" Cursor="Hand" Click="OnAccentSwatchClick">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
+                                                <Ellipse Fill="#FFFB923C" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Tag="Silver" Width="26" Height="26" Margin="0,0,8,8" ToolTip="Silver Graphite" Cursor="Hand" Click="OnAccentSwatchClick">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
+                                                <Ellipse Fill="#FFCBD5E1" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Tag="GradientSunset" Width="26" Height="26" Margin="0,0,8,8" ToolTip="Gradient: Sunset" Cursor="Hand" Click="OnAccentSwatchClick">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
+                                                <Ellipse>
+                                                    <Ellipse.Fill>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="#FFFF6B6B" Offset="0" />
+                                                            <GradientStop Color="#FFF59E0B" Offset="1" />
+                                                        </LinearGradientBrush>
+                                                    </Ellipse.Fill>
+                                                </Ellipse>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Tag="GradientOcean" Width="26" Height="26" Margin="0,0,8,8" ToolTip="Gradient: Ocean" Cursor="Hand" Click="OnAccentSwatchClick">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
+                                                <Ellipse>
+                                                    <Ellipse.Fill>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="#FF38BDF8" Offset="0" />
+                                                            <GradientStop Color="#FF6366F1" Offset="1" />
+                                                        </LinearGradientBrush>
+                                                    </Ellipse.Fill>
+                                                </Ellipse>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Tag="GradientAurora" Width="26" Height="26" Margin="0,0,8,8" ToolTip="Gradient: Aurora" Cursor="Hand" Click="OnAccentSwatchClick">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
+                                                <Ellipse>
+                                                    <Ellipse.Fill>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="#FF34D399" Offset="0" />
+                                                            <GradientStop Color="#FF22D3EE" Offset="0.5" />
+                                                            <GradientStop Color="#FF818CF8" Offset="1" />
+                                                        </LinearGradientBrush>
+                                                    </Ellipse.Fill>
+                                                </Ellipse>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Tag="GradientNeon" Width="26" Height="26" Margin="0,0,8,8" ToolTip="Gradient: Neon" Cursor="Hand" Click="OnAccentSwatchClick">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
+                                                <Ellipse>
+                                                    <Ellipse.Fill>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="#FFEC4899" Offset="0" />
+                                                            <GradientStop Color="#FF8B5CF6" Offset="0.5" />
+                                                            <GradientStop Color="#FF38BDF8" Offset="1" />
+                                                        </LinearGradientBrush>
+                                                    </Ellipse.Fill>
+                                                </Ellipse>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Tag="GradientGold" Width="26" Height="26" Margin="0,0,8,8" ToolTip="Gradient: Gold" Cursor="Hand" Click="OnAccentSwatchClick">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Ring" CornerRadius="13" Padding="2" BorderThickness="2" BorderBrush="Transparent">
+                                                <Ellipse>
+                                                    <Ellipse.Fill>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="#FFFDE047" Offset="0" />
+                                                            <GradientStop Color="#FFF59E0B" Offset="1" />
+                                                        </LinearGradientBrush>
+                                                    </Ellipse.Fill>
+                                                </Ellipse>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </WrapPanel>
                         </StackPanel>
                     </Border>
 

@@ -109,6 +109,41 @@ namespace ModernFlyouts.Core
             return c;
         }
 
+        private static Color[] ResolveAccentGradient(string mode, bool isDark)
+        {
+            if (string.Equals(mode, "GradientSunset", StringComparison.OrdinalIgnoreCase))
+            {
+                return isDark
+                    ? new[] { Color.FromRgb(255, 107, 107), Color.FromRgb(245, 158, 11) }
+                    : new[] { Color.FromRgb(225, 29, 72), Color.FromRgb(217, 119, 6) };
+            }
+            if (string.Equals(mode, "GradientOcean", StringComparison.OrdinalIgnoreCase))
+            {
+                return isDark
+                    ? new[] { Color.FromRgb(56, 189, 248), Color.FromRgb(99, 102, 241) }
+                    : new[] { Color.FromRgb(2, 132, 199), Color.FromRgb(79, 70, 229) };
+            }
+            if (string.Equals(mode, "GradientAurora", StringComparison.OrdinalIgnoreCase))
+            {
+                return isDark
+                    ? new[] { Color.FromRgb(52, 211, 153), Color.FromRgb(34, 211, 238), Color.FromRgb(129, 140, 248) }
+                    : new[] { Color.FromRgb(5, 150, 105), Color.FromRgb(8, 145, 178), Color.FromRgb(79, 70, 229) };
+            }
+            if (string.Equals(mode, "GradientNeon", StringComparison.OrdinalIgnoreCase))
+            {
+                return isDark
+                    ? new[] { Color.FromRgb(236, 72, 153), Color.FromRgb(139, 92, 246), Color.FromRgb(56, 189, 248) }
+                    : new[] { Color.FromRgb(219, 39, 119), Color.FromRgb(124, 58, 237), Color.FromRgb(2, 132, 199) };
+            }
+            if (string.Equals(mode, "GradientGold", StringComparison.OrdinalIgnoreCase))
+            {
+                return isDark
+                    ? new[] { Color.FromRgb(253, 224, 71), Color.FromRgb(245, 158, 11) }
+                    : new[] { Color.FromRgb(202, 138, 4), Color.FromRgb(180, 83, 9) };
+            }
+            return null;
+        }
+
         private static Color ResolveAccentColor(string mode, bool isDark)
         {
             if (string.Equals(mode, "Blue", StringComparison.OrdinalIgnoreCase))
@@ -123,6 +158,12 @@ namespace ModernFlyouts.Core
                 return isDark ? Color.FromRgb(251, 191, 36) : Color.FromRgb(217, 119, 6);
             if (string.Equals(mode, "Teal", StringComparison.OrdinalIgnoreCase))
                 return isDark ? Color.FromRgb(45, 212, 191) : Color.FromRgb(13, 148, 136);
+            if (string.Equals(mode, "Indigo", StringComparison.OrdinalIgnoreCase))
+                return isDark ? Color.FromRgb(129, 140, 248) : Color.FromRgb(79, 70, 229);
+            if (string.Equals(mode, "Coral", StringComparison.OrdinalIgnoreCase))
+                return isDark ? Color.FromRgb(251, 146, 60) : Color.FromRgb(234, 88, 12);
+            if (string.Equals(mode, "Silver", StringComparison.OrdinalIgnoreCase))
+                return isDark ? Color.FromRgb(203, 213, 225) : Color.FromRgb(71, 85, 105);
 
             return DetectWindowsAccentColor(isDark);
         }
@@ -159,16 +200,43 @@ namespace ModernFlyouts.Core
             double opacity = settings.UseAcrylicBlur ? settings.FlyoutOpacity : 1.0;
             byte alpha = (byte)Math.Max(60, Math.Min(255, (int)Math.Round(opacity * 255.0)));
 
-            Color accent = ResolveAccentColor(settings.AccentColorMode, isDark);
-            Color accentHover = Lighten(accent, 0.16);
-            Color onAccent = ComputeOnAccentColor(accent);
-
             var res = Application.Current.Resources;
+            Color[] gradStops = ResolveAccentGradient(settings.AccentColorMode, isDark);
 
-            res["AccentBrush"] = CreateBrush(accent);
-            res["AccentHoverBrush"] = CreateBrush(accentHover);
-            res["OnAccentBrush"] = CreateBrush(onAccent);
-            res["AccentSubtleBrush"] = CreateBrush(Color.FromArgb(40, accent.R, accent.G, accent.B));
+            if (gradStops != null && gradStops.Length >= 2)
+            {
+                Color[] hoverStops = new Color[gradStops.Length];
+                Color[] subtleStops = new Color[gradStops.Length];
+                int rSum = 0, gSum = 0, bSum = 0;
+                for (int i = 0; i < gradStops.Length; i++)
+                {
+                    hoverStops[i] = Lighten(gradStops[i], 0.14);
+                    subtleStops[i] = Color.FromArgb(44, gradStops[i].R, gradStops[i].G, gradStops[i].B);
+                    rSum += gradStops[i].R;
+                    gSum += gradStops[i].G;
+                    bSum += gradStops[i].B;
+                }
+                Color avgColor = Color.FromRgb(
+                    (byte)(rSum / gradStops.Length),
+                    (byte)(gSum / gradStops.Length),
+                    (byte)(bSum / gradStops.Length));
+
+                res["AccentBrush"] = CreateGradientBrush(gradStops);
+                res["AccentHoverBrush"] = CreateGradientBrush(hoverStops);
+                res["OnAccentBrush"] = CreateBrush(ComputeOnAccentColor(avgColor));
+                res["AccentSubtleBrush"] = CreateGradientBrush(subtleStops);
+            }
+            else
+            {
+                Color accent = ResolveAccentColor(settings.AccentColorMode, isDark);
+                Color accentHover = Lighten(accent, 0.16);
+                Color onAccent = ComputeOnAccentColor(accent);
+
+                res["AccentBrush"] = CreateBrush(accent);
+                res["AccentHoverBrush"] = CreateBrush(accentHover);
+                res["OnAccentBrush"] = CreateBrush(onAccent);
+                res["AccentSubtleBrush"] = CreateBrush(Color.FromArgb(40, accent.R, accent.G, accent.B));
+            }
 
             if (isDark)
             {
@@ -225,6 +293,22 @@ namespace ModernFlyouts.Core
         private static SolidColorBrush CreateBrush(Color color)
         {
             var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            return brush;
+        }
+
+        private static LinearGradientBrush CreateGradientBrush(Color[] stops)
+        {
+            var brush = new LinearGradientBrush
+            {
+                StartPoint = new Point(0, 0),
+                EndPoint = new Point(1, 0.4)
+            };
+            double denom = Math.Max(1, stops.Length - 1);
+            for (int i = 0; i < stops.Length; i++)
+            {
+                brush.GradientStops.Add(new GradientStop(stops[i], i / denom));
+            }
             brush.Freeze();
             return brush;
         }

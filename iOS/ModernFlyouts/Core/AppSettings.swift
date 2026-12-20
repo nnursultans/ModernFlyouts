@@ -24,30 +24,60 @@ public enum AccentPreset: String, CaseIterable, Codable, Identifiable {
     case amber
     case teal
     case indigo
+    case coral
+    case silver
+    case gradientSunset
+    case gradientOcean
+    case gradientAurora
+    case gradientNeon
+    case gradientGold
 
     public var id: String { rawValue }
 
-    public var color: Color {
+    public var gradientColors: [Color] {
         switch self {
-        case .blue:    return Color(red: 0.38, green: 0.80, blue: 1.00) // #60CDFF
-        case .emerald: return Color(red: 0.20, green: 0.83, blue: 0.60) // #34D399
-        case .violet:  return Color(red: 0.65, green: 0.55, blue: 0.98) // #A78BFA
-        case .rose:    return Color(red: 0.98, green: 0.44, blue: 0.52) // #FB7185
-        case .amber:   return Color(red: 0.98, green: 0.75, blue: 0.14) // #FBBF24
-        case .teal:    return Color(red: 0.18, green: 0.83, blue: 0.75) // #2DD4BF
-        case .indigo:  return Color(red: 0.51, green: 0.55, blue: 0.97) // #818CF8
+        case .blue:           return [Color(red: 0.38, green: 0.80, blue: 1.00)]
+        case .emerald:        return [Color(red: 0.20, green: 0.83, blue: 0.60)]
+        case .violet:         return [Color(red: 0.65, green: 0.55, blue: 0.98)]
+        case .rose:           return [Color(red: 0.98, green: 0.44, blue: 0.52)]
+        case .amber:          return [Color(red: 0.98, green: 0.75, blue: 0.14)]
+        case .teal:           return [Color(red: 0.18, green: 0.83, blue: 0.75)]
+        case .indigo:         return [Color(red: 0.51, green: 0.55, blue: 0.97)]
+        case .coral:          return [Color(red: 0.98, green: 0.57, blue: 0.24)]
+        case .silver:         return [Color(red: 0.80, green: 0.84, blue: 0.88)]
+        case .gradientSunset: return [Color(red: 1.00, green: 0.42, blue: 0.42), Color(red: 0.96, green: 0.62, blue: 0.04)]
+        case .gradientOcean:  return [Color(red: 0.22, green: 0.74, blue: 0.97), Color(red: 0.39, green: 0.40, blue: 0.95)]
+        case .gradientAurora: return [Color(red: 0.20, green: 0.83, blue: 0.60), Color(red: 0.13, green: 0.83, blue: 0.93), Color(red: 0.51, green: 0.55, blue: 0.97)]
+        case .gradientNeon:   return [Color(red: 0.93, green: 0.28, blue: 0.60), Color(red: 0.55, green: 0.36, blue: 0.96), Color(red: 0.22, green: 0.74, blue: 0.97)]
+        case .gradientGold:   return [Color(red: 0.99, green: 0.88, blue: 0.28), Color(red: 0.96, green: 0.62, blue: 0.04)]
         }
+    }
+
+    public var color: Color {
+        gradientColors.first ?? Color(red: 0.38, green: 0.80, blue: 1.00)
+    }
+
+    public var gradient: LinearGradient {
+        let colors = gradientColors.count > 1 ? gradientColors : [color, color]
+        return LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
     public var hex: String {
         switch self {
-        case .blue:    return "#60CDFF"
-        case .emerald: return "#34D399"
-        case .violet:  return "#A78BFA"
-        case .rose:    return "#FB7185"
-        case .amber:   return "#FBBF24"
-        case .teal:    return "#2DD4BF"
-        case .indigo:  return "#818CF8"
+        case .blue:           return "#60CDFF"
+        case .emerald:        return "#34D399"
+        case .violet:         return "#A78BFA"
+        case .rose:           return "#FB7185"
+        case .amber:          return "#FBBF24"
+        case .teal:           return "#2DD4BF"
+        case .indigo:         return "#818CF8"
+        case .coral:          return "#FB923C"
+        case .silver:         return "#CBD5E1"
+        case .gradientSunset: return "#FF6B6B"
+        case .gradientOcean:  return "#38BDF8"
+        case .gradientAurora: return "#22D3EE"
+        case .gradientNeon:   return "#EC4899"
+        case .gradientGold:   return "#F59E0B"
         }
     }
 }
@@ -164,6 +194,10 @@ public final class AppSettings: ObservableObject {
 
     public var accentColor: Color {
         accentPreset.color
+    }
+
+    public var accentGradient: LinearGradient {
+        accentPreset.gradient
     }
 
     public func makePresetPayload() -> FlyoutPresetPayload {

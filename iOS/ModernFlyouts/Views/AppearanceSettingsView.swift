@@ -75,15 +75,15 @@ struct AppearanceSettingsView: View {
                     .pickerStyle(.segmented)
                 }
 
-                // Interactive Accent Color Swatches
+                // Interactive Accent Color Swatches (Solids & Gradients)
                 Section(t("appearance.accent")) {
-                    HStack(spacing: 12) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 7), spacing: 10) {
                         ForEach(AccentPreset.allCases) { preset in
                             Button {
                                 settings.accentPreset = preset
                             } label: {
                                 Circle()
-                                    .fill(preset.color)
+                                    .fill(preset.gradient)
                                     .frame(width: 28, height: 28)
                                     .padding(3)
                                     .overlay(
@@ -97,7 +97,6 @@ struct AppearanceSettingsView: View {
                             .buttonStyle(.plain)
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 4)
                 }
 

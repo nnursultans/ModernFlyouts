@@ -160,6 +160,14 @@ namespace ModernFlyouts.UI
             AccentCombo.Items.Add(new ComboBoxItem { Tag = "Rose", Content = LocalizationManager.Get("AccentRose") });
             AccentCombo.Items.Add(new ComboBoxItem { Tag = "Amber", Content = LocalizationManager.Get("AccentAmber") });
             AccentCombo.Items.Add(new ComboBoxItem { Tag = "Teal", Content = LocalizationManager.Get("AccentTeal") });
+            AccentCombo.Items.Add(new ComboBoxItem { Tag = "Indigo", Content = LocalizationManager.Get("AccentIndigo") });
+            AccentCombo.Items.Add(new ComboBoxItem { Tag = "Coral", Content = LocalizationManager.Get("AccentCoral") });
+            AccentCombo.Items.Add(new ComboBoxItem { Tag = "Silver", Content = LocalizationManager.Get("AccentSilver") });
+            AccentCombo.Items.Add(new ComboBoxItem { Tag = "GradientSunset", Content = LocalizationManager.Get("AccentGradSunset") });
+            AccentCombo.Items.Add(new ComboBoxItem { Tag = "GradientOcean", Content = LocalizationManager.Get("AccentGradOcean") });
+            AccentCombo.Items.Add(new ComboBoxItem { Tag = "GradientAurora", Content = LocalizationManager.Get("AccentGradAurora") });
+            AccentCombo.Items.Add(new ComboBoxItem { Tag = "GradientNeon", Content = LocalizationManager.Get("AccentGradNeon") });
+            AccentCombo.Items.Add(new ComboBoxItem { Tag = "GradientGold", Content = LocalizationManager.Get("AccentGradGold") });
 
             TopBarCombo.Items.Clear();
             TopBarCombo.Items.Add(new ComboBoxItem { Tag = "Hover", Content = LocalizationManager.Get("TopBarHover") });
