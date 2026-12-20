@@ -826,7 +826,8 @@
                             <TextBlock x:Name="AboutDescText" Style="{StaticResource CardDescStyle}" FontSize="13" Margin="0,16,0,0" Text="Fluent Design indicators for Windows." />
 
                             <WrapPanel Margin="0,16,0,0">
-                                <Button x:Name="BtnOpenGitHub" Content="GitHub page" Style="{StaticResource FluentAccentButtonStyle}" Margin="0,0,8,8" Click="OnOpenGitHubClick" />
+                                <Button x:Name="BtnCheckUpdates" Content="Check for updates" Style="{StaticResource FluentAccentButtonStyle}" Margin="0,0,8,8" Click="OnCheckUpdatesClick" />
+                                <Button x:Name="BtnOpenGitHub" Content="GitHub page" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnOpenGitHubClick" />
                                 <Button x:Name="BtnOpenLog" Content="Open error log" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnOpenLogClick" />
                                 <Button x:Name="BtnOpenFolder" Content="Open settings folder" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnOpenFolderClick" />
                             </WrapPanel>

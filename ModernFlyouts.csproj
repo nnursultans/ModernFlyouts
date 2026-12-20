@@ -117,6 +117,7 @@
     <Compile Include="Core\NativeMethods.cs" />
     <Compile Include="Core\ShellRegistration.cs" />
     <Compile Include="Core\ThemeManager.cs" />
+    <Compile Include="Core\UpdateChecker.cs" />
     <Compile Include="Core\WinRtBridge.cs" />
     <Compile Include="Modules\AudioModule.cs" />
     <Compile Include="Modules\MediaModule.cs" />

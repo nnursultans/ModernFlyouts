@@ -21,6 +21,9 @@ namespace ModernFlyouts.UI
 
         private bool _loadingUi;
         private bool _allowClose;
+        private bool _checkingUpdates;
+
+        public event EventHandler<ReleaseUpdateInfo> UpdateInstallRequested;
 
         public SettingsWindow(
             FlyoutWindow flyout,
@@ -34,6 +37,10 @@ namespace ModernFlyouts.UI
             _airplane = airplane;
 
             InitializeComponent();
+            if (NativeMethods.IsPackagedMsix)
+            {
+                BtnCheckUpdates.Visibility = Visibility.Collapsed;
+            }
             ApplyVersionLabels();
             PopulateLanguageDropdown();
             ApplyLocalization();
@@ -279,6 +286,7 @@ namespace ModernFlyouts.UI
                 HeaderAboutText.Text = LocalizationManager.Get("NavAbout");
                 AboutVersionLabelText.Text = LocalizationManager.Get("AboutVersion");
                 AboutDescText.Text = LocalizationManager.Get("AboutDesc");
+                BtnCheckUpdates.Content = LocalizationManager.Get("BtnCheckUpdates");
                 BtnOpenGitHub.Content = LocalizationManager.Get("BtnOpenGitHub");
                 BtnOpenLog.Content = LocalizationManager.Get("BtnOpenLog");
                 BtnOpenFolder.Content = LocalizationManager.Get("BtnOpenFolder");
@@ -703,6 +711,54 @@ namespace ModernFlyouts.UI
         }
 
         // --- About & Diagnostics Handlers ---
+
+        private async void OnCheckUpdatesClick(object sender, RoutedEventArgs e)
+        {
+            if (_checkingUpdates || NativeMethods.IsPackagedMsix) return;
+            _checkingUpdates = true;
+            BtnCheckUpdates.IsEnabled = false;
+            BtnCheckUpdates.Content = LocalizationManager.Get("UpdateChecking");
+
+            try
+            {
+                var update = await UpdateChecker.CheckForUpdateAsync();
+                if (update == null)
+                {
+                    MessageBox.Show(
+                        this,
+                        LocalizationManager.Get("UpdateUpToDate"),
+                        "ModernFlyouts",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+                    return;
+                }
+
+                string prompt = string.Format(LocalizationManager.Get("UpdateAvailableFmt"), update.TagName);
+                var choice = MessageBox.Show(
+                    this,
+                    prompt,
+                    "ModernFlyouts",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Question);
+
+                if (choice == MessageBoxResult.Yes)
+                {
+                    BtnCheckUpdates.Content = LocalizationManager.Get("UpdateDownloading");
+                    var h = UpdateInstallRequested;
+                    if (h != null)
+                    {
+                        h(this, update);
+                        return;
+                    }
+                }
+            }
+            finally
+            {
+                _checkingUpdates = false;
+                BtnCheckUpdates.IsEnabled = true;
+                BtnCheckUpdates.Content = LocalizationManager.Get("BtnCheckUpdates");
+            }
+        }
 
         private void OnOpenGitHubClick(object sender, RoutedEventArgs e)
         {

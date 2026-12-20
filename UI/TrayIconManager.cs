@@ -23,6 +23,9 @@ namespace ModernFlyouts.UI
         public event EventHandler ShowFlyoutRequested;
         public event EventHandler OpenSettingsRequested;
         public event EventHandler ExitRequested;
+        public event EventHandler<ReleaseUpdateInfo> UpdateBalloonClicked;
+
+        private ReleaseUpdateInfo _pendingUpdateInfo;
 
         public TrayIconManager()
         {
@@ -74,10 +77,32 @@ namespace ModernFlyouts.UI
             };
 
             _notifyIcon.DoubleClick += (s, e) => { var h = OpenSettingsRequested; if (h != null) h(this, EventArgs.Empty); };
+            _notifyIcon.BalloonTipClicked += (s, e) =>
+            {
+                var info = _pendingUpdateInfo;
+                if (info != null)
+                {
+                    var h = UpdateBalloonClicked;
+                    if (h != null) h(this, info);
+                }
+            };
 
             ApplyLocalization();
             AppSettings.SettingsChanged += OnSettingsChanged;
             LocalizationManager.LanguageChanged += OnLanguageChanged;
+        }
+
+        public void ShowUpdateBalloon(ReleaseUpdateInfo info)
+        {
+            if (info == null) return;
+            _pendingUpdateInfo = info;
+            try
+            {
+                string title = LocalizationManager.Get("UpdateBalloonTitle");
+                string body = string.Format(LocalizationManager.Get("UpdateBalloonBodyFmt"), info.TagName);
+                _notifyIcon.ShowBalloonTip(7000, title, body, ToolTipIcon.Info);
+            }
+            catch { }
         }
 
         private void OnLanguageChanged(object sender, EventArgs e)

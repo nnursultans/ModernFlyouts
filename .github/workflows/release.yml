@@ -1,0 +1,190 @@
+name: Release (Windows + MSIX + iOS)
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and update (e.g. v1.4.2)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  resolve-version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.ver.outputs.tag }}
+      version: ${{ steps.ver.outputs.version }}
+      version4: ${{ steps.ver.outputs.version4 }}
+    steps:
+      - id: ver
+        shell: bash
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          VER="${VER#V}"
+          VER="${VER%%-*}"
+          VER4="${VER}.0"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "version4=${VER4}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release: tag=${TAG}, version=${VER}, version4=${VER4}"
+
+  build-windows:
+    needs: resolve-version
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Stamp release version ${{ needs.resolve-version.outputs.version }}
+        shell: pwsh
+        run: |
+          $ver = "${{ needs.resolve-version.outputs.version }}"
+          $ver4 = "${{ needs.resolve-version.outputs.version4 }}"
+
+          function Update-VersionInFile([string]$path, [scriptblock]$transform) {
+            $raw = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
+            $updated = & $transform $raw
+            [System.IO.File]::WriteAllText($path, $updated, [System.Text.UTF8Encoding]::new($false))
+          }
+
+          Update-VersionInFile "Properties\AssemblyInfo.cs" {
+            param($c)
+            $c = [regex]::Replace($c, 'AssemblyVersion\("[^"]+"\)', "AssemblyVersion(`"$ver4`")")
+            [regex]::Replace($c, 'AssemblyFileVersion\("[^"]+"\)', "AssemblyFileVersion(`"$ver4`")")
+          }
+
+          Update-VersionInFile "Installer\SetupWizardProgram.cs" {
+            param($c)
+            $c = [regex]::Replace($c, 'AssemblyVersion\("[^"]+"\)', "AssemblyVersion(`"$ver4`")")
+            $c = [regex]::Replace($c, 'AssemblyFileVersion\("[^"]+"\)', "AssemblyFileVersion(`"$ver4`")")
+            $c = [regex]::Replace($c, 'public const string AppVersion = "[^"]+";', "public const string AppVersion = `"$ver`";")
+            [regex]::Replace($c, 'ModernFlyouts \d+\.\d+\.\d+', "ModernFlyouts $ver")
+          }
+
+          Update-VersionInFile "Installer\UninstallerProgram.cs" {
+            param($c)
+            $c = [regex]::Replace($c, 'AssemblyVersion\("[^"]+"\)', "AssemblyVersion(`"$ver4`")")
+            [regex]::Replace($c, 'AssemblyFileVersion\("[^"]+"\)', "AssemblyFileVersion(`"$ver4`")")
+          }
+
+      - name: Build Windows portable EXE and Setup Wizard
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File Installer\build_installer.ps1
+
+      - name: Build Windows MSIX package
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File Packaging\MSIX\build_msix.ps1 -Version "${{ needs.resolve-version.outputs.version4 }}"
+
+      - name: Collect Windows artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path release-win -Force | Out-Null
+          Copy-Item "bin\Release\ModernFlyouts.exe" "release-win\ModernFlyouts.exe"
+          Copy-Item "dist\ModernFlyouts_Setup.exe" "release-win\ModernFlyouts_Setup.exe"
+          Copy-Item "dist\ModernFlyouts_*.msix" "release-win\"
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: release-win/*
+
+  build-ios:
+    needs: resolve-version
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: iOS
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Stamp iOS MARKETING_VERSION ${{ needs.resolve-version.outputs.version }}
+        run: |
+          sed -i '' 's/MARKETING_VERSION: "[^"]*"/MARKETING_VERSION: "${{ needs.resolve-version.outputs.version }}"/' project.yml
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild \
+            -project ModernFlyouts.xcodeproj \
+            -scheme ModernFlyouts \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Package unsigned .ipa
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/ModernFlyouts.app Payload/
+          zip -r ModernFlyouts-iOS-unsigned.ipa Payload
+
+      - name: Upload iOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-ios
+          path: iOS/ModernFlyouts-iOS-unsigned.ipa
+
+  publish-release:
+    needs: [resolve-version, build-windows, build-ios]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ needs.resolve-version.outputs.tag }}
+    steps:
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-windows
+          path: release-assets
+
+      - name: Download iOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: release-ios
+          path: release-assets
+
+      - name: Create or update GitHub Release with fresh assets
+        run: |
+          ls -la release-assets
+
+          if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --repo "${{ github.repository }}" \
+              --title "ModernFlyouts $TAG" \
+              --generate-notes \
+              --latest
+          else
+            # Remove any outdated .msix assets with a different filename before uploading fresh ones
+            NEW_MSIX=$(basename release-assets/ModernFlyouts_*.msix)
+            OLD_ASSETS=$(gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[].name')
+            for asset in $OLD_ASSETS; do
+              if [[ "$asset" == *.msix && "$asset" != "$NEW_MSIX" ]]; then
+                gh release delete-asset "$TAG" "$asset" --repo "${{ github.repository }}" --yes || true
+              fi
+            done
+          fi
+
+          gh release upload "$TAG" release-assets/* --repo "${{ github.repository }}" --clobber

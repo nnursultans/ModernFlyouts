@@ -82,16 +82,19 @@ namespace ModernFlyouts
             _flyoutWindow.OpenSettingsRequested += (s, args) => ShowSettingsWindow();
 
             _settingsWindow = new SettingsWindow(_flyoutWindow, _audioModule, _brightnessModule, _airplaneModule);
+            _settingsWindow.UpdateInstallRequested += async (s, info) => await ApplyUpdateAndRestartAsync(info);
 
             _trayManager = new TrayIconManager();
             _trayManager.ShowFlyoutRequested += (s, args) =>
                 _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted);
             _trayManager.OpenSettingsRequested += (s, args) => ShowSettingsWindow();
             _trayManager.ExitRequested += (s, args) => ExitApplication();
+            _trayManager.UpdateBalloonClicked += async (s, info) => await PromptAndApplyUpdateAsync(info);
 
             WireModuleEvents();
             StartIpcServer();
             NativeMethods.StartOsdWatcher();
+            StartBackgroundUpdateCheck();
 
             bool startMinimized = e.Args != null && e.Args.Any(a =>
                 string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase));
@@ -353,6 +356,60 @@ namespace ModernFlyouts
                 await _mediaModule.RefreshSnapshotAsync();
                 _audioModule.RefreshAndNotify(triggerFlyout: true);
             };
+        }
+
+        private void StartBackgroundUpdateCheck()
+        {
+            if (NativeMethods.IsPackagedMsix) return;
+
+            Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(3500).ConfigureAwait(false);
+                    var info = await UpdateChecker.CheckForUpdateAsync().ConfigureAwait(false);
+                    if (info != null && _trayManager != null)
+                    {
+                        var op = Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            if (_trayManager != null)
+                            {
+                                _trayManager.ShowUpdateBalloon(info);
+                            }
+                        }));
+                        if (op == null) return;
+                    }
+                }
+                catch { }
+            });
+        }
+
+        private async Task PromptAndApplyUpdateAsync(ReleaseUpdateInfo info)
+        {
+            if (info == null) return;
+            string prompt = string.Format(LocalizationManager.Get("UpdateAvailableFmt"), info.TagName);
+            var choice = MessageBox.Show(prompt, "ModernFlyouts", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (choice == MessageBoxResult.Yes)
+            {
+                await ApplyUpdateAndRestartAsync(info);
+            }
+        }
+
+        private async Task ApplyUpdateAndRestartAsync(ReleaseUpdateInfo info)
+        {
+            bool started = await UpdateChecker.DownloadAndApplyUpdateAsync(info, () =>
+            {
+                Dispatcher.BeginInvoke(new Action(ExitApplication));
+            });
+
+            if (!started)
+            {
+                MessageBox.Show(
+                    LocalizationManager.Get("UpdateFailed"),
+                    "ModernFlyouts",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
         }
 
         private void ShowSettingsWindow()
