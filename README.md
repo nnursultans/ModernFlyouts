@@ -64,4 +64,17 @@ Output installer: `dist\SwiftFlyouts_Setup.exe`
 - `UI/` — `FlyoutWindow`, `SettingsWindow`, and `TrayIconManager`.
 - `Installer/` — multi-resolution `.ico` generator, multilingual `SetupWizardProgram.cs`, `UninstallerProgram.cs`, and packaging script.
 - `iOS/` — native Swift / SwiftUI iOS 16.2+ project (`project.yml`, `ModernFlyouts/`, `ModernFlyoutsWidgets/` Live Activity & Dynamic Island, `Shared/`).
-- `.github/workflows/ios-build.yml` — automated `macos-14` Xcode build producing unsigned `.ipa` artifacts.
+- `.github/workflows/ios-build.yml` — automated `macos-latest` Xcode build producing unsigned `.ipa` artifacts.
+
+## Code Signing Policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- **Committers and Reviewers:** [@nnursultans](https://github.com/nnursultans)
+- **Approvers:** [@nnursultans](https://github.com/nnursultans)
+- **Build Environment:** All release binaries (`SwiftFlyouts.exe`, `SwiftFlyouts_Setup.exe`, `Uninstall.exe`) are built strictly from source on public GitHub Actions runners via [`.github/workflows/release.yml`](.github/workflows/release.yml).
+- **Privacy Policy:** This program will not transfer any information to other networked systems unless specifically requested by the user (see [PRIVACY.md](PRIVACY.md)).
+
+## License
+
+Released under the [MIT License](LICENSE).
