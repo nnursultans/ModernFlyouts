@@ -84,8 +84,10 @@ struct FlyoutOverlayView: View {
                     system.cancelAutoHide()
                 }
                 .onEnded { value in
-                    system.customOffset.width += value.translation.width
-                    system.customOffset.height += value.translation.height
+                    let nextX = system.customOffset.width + value.translation.width
+                    let nextY = system.customOffset.height + value.translation.height
+                    system.customOffset.width = min(140, max(-140, nextX))
+                    system.customOffset.height = min(140, max(-140, nextY))
                     settings.alignmentPreset = .custom
                 }
         )
@@ -156,10 +158,16 @@ struct FlyoutOverlayView: View {
                         get: { audio.volume },
                         set: { val in
                             audio.setVolume(val)
-                            syncLive()
                         }
                     ),
-                    in: 0...1
+                    in: 0...1,
+                    onEditingChanged: { editing in
+                        if editing {
+                            system.cancelAutoHide()
+                        } else {
+                            syncLive()
+                        }
+                    }
                 )
                 .tint(accent)
                 .opacity(audio.isMuted ? 0.45 : 1.0)
@@ -227,7 +235,9 @@ struct FlyoutOverlayView: View {
                         ),
                         in: 0...max(1, media.durationSeconds),
                         onEditingChanged: { editing in
-                            if !editing {
+                            if editing {
+                                system.cancelAutoHide()
+                            } else {
                                 isSeeking = false
                                 media.seek(to: seekDraft)
                                 syncLive()
@@ -339,10 +349,16 @@ struct FlyoutOverlayView: View {
                         get: { audio.brightness },
                         set: { val in
                             audio.setBrightness(val)
-                            syncLive()
                         }
                     ),
-                    in: 0...1
+                    in: 0...1,
+                    onEditingChanged: { editing in
+                        if editing {
+                            system.cancelAutoHide()
+                        } else {
+                            syncLive()
+                        }
+                    }
                 )
                 .tint(accent)
 

@@ -74,21 +74,58 @@ public final class AudioBrightnessManager: ObservableObject {
             name: UIScreen.brightnessDidChangeNotification,
             object: nil
         )
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleAppBecameActive),
+            name: UIApplication.didBecomeActiveNotification,
+            object: nil
+        )
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleAudioInterruption(_:)),
+            name: AVAudioSession.interruptionNotification,
+            object: nil
+        )
     }
 
     @objc private func handleRouteChange() {
-        DispatchQueue.main.async {
-            self.refreshOutputRoute()
+        DispatchQueue.main.async { [weak self] in
+            self?.refreshOutputRoute()
         }
     }
 
     @objc private func handleBrightnessChange() {
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
             let level = Double(UIScreen.main.brightness)
             self.brightness = level
             if Date() > self.suppressBrightnessCallbackUntil {
                 self.onHardwareBrightnessChanged?(level)
             }
+        }
+    }
+
+    @objc private func handleAppBecameActive() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.configureAudioSession()
+            self.refreshOutputRoute()
+            self.brightness = Double(UIScreen.main.brightness)
+        }
+    }
+
+    @objc private func handleAudioInterruption(_ notification: Notification) {
+        guard let info = notification.userInfo,
+              let typeRaw = info[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: typeRaw),
+              type == .ended else {
+            return
+        }
+        DispatchQueue.main.async { [weak self] in
+            self?.configureAudioSession()
+            self?.refreshOutputRoute()
         }
     }
 
@@ -134,9 +171,11 @@ public final class AudioBrightnessManager: ObservableObject {
         isMuted = clamped <= 0.001
         if clamped > 0.05 { previousNonZeroVolume = clamped }
 
-        DispatchQueue.main.async {
-            self.hiddenVolumeSlider?.setValue(Float(clamped), animated: false)
-            self.hiddenVolumeSlider?.sendActions(for: .touchUpInside)
+        DispatchQueue.main.async { [weak self] in
+            guard let slider = self?.hiddenVolumeSlider else { return }
+            slider.setValue(Float(clamped), animated: false)
+            slider.sendActions(for: .valueChanged)
+            slider.sendActions(for: .touchUpInside)
         }
     }
 
@@ -182,6 +221,12 @@ public struct HiddenSystemVolumeBridge: UIViewRepresentable {
         view.isUserInteractionEnabled = false
         if let slider = view.subviews.compactMap({ $0 as? UISlider }).first {
             manager.attachSystemVolumeSlider(slider)
+        } else {
+            DispatchQueue.main.async { [weak view, weak manager] in
+                if let slider = view?.subviews.compactMap({ $0 as? UISlider }).first {
+                    manager?.attachSystemVolumeSlider(slider)
+                }
+            }
         }
         return view
     }

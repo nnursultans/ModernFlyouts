@@ -51,7 +51,7 @@ struct GeneralAboutView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("ModernFlyouts for iOS")
                                 .font(.headline)
-                            Text("v1.4.0 · SwiftUI & ActivityKit")
+                            Text("v\(appVersion) · SwiftUI & ActivityKit")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -105,6 +105,10 @@ struct GeneralAboutView: View {
                 Button(t("general.cancel"), role: .cancel) {}
             }
         }
+    }
+
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.4.1"
     }
 
     private func t(_ key: String) -> String {

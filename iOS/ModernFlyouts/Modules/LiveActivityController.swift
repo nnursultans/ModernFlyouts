@@ -12,7 +12,14 @@ public final class LiveActivityController: ObservableObject {
     private var currentActivity: Activity<FlyoutActivityAttributes>?
     #endif
 
-    public init() {}
+    public init() {
+        #if canImport(ActivityKit)
+        if let existing = Activity<FlyoutActivityAttributes>.activities.first(where: { $0.activityState == .active }) {
+            currentActivity = existing
+            isActivityRunning = true
+        }
+        #endif
+    }
 
     public func startOrUpdate(
         settings: AppSettings,
@@ -29,13 +36,18 @@ public final class LiveActivityController: ObservableObject {
         let state = buildState(settings: settings, audio: audio, media: media, system: system)
         let content = ActivityContent(state: state, staleDate: nil)
 
-        if let activity = currentActivity {
-            Task {
+        if let activity = currentActivity, activity.activityState == .active {
+            Task { [weak self] in
                 await activity.update(content)
+                if activity.activityState != .active {
+                    self?.currentActivity = nil
+                    self?.isActivityRunning = false
+                }
             }
             isActivityRunning = true
             return
         }
+        currentActivity = nil
 
         do {
             let attributes = FlyoutActivityAttributes(sessionId: UUID().uuidString)
@@ -56,15 +68,23 @@ public final class LiveActivityController: ObservableObject {
 
     public func stop() {
         #if canImport(ActivityKit)
-        guard let activity = currentActivity else {
+        let activeList = Activity<FlyoutActivityAttributes>.activities
+        if activeList.isEmpty && currentActivity == nil {
             isActivityRunning = false
             return
         }
+        let targetCurrent = currentActivity
+        currentActivity = nil
+        isActivityRunning = false
         Task {
-            let finalContent = ActivityContent(state: activity.content.state, staleDate: nil)
-            await activity.end(finalContent, dismissalPolicy: .immediate)
-            self.currentActivity = nil
-            self.isActivityRunning = false
+            for activity in activeList {
+                let finalContent = ActivityContent(state: activity.content.state, staleDate: nil)
+                await activity.end(finalContent, dismissalPolicy: .immediate)
+            }
+            if let extra = targetCurrent, !activeList.contains(where: { $0.id == extra.id }) {
+                let finalContent = ActivityContent(state: extra.content.state, staleDate: nil)
+                await extra.end(finalContent, dismissalPolicy: .immediate)
+            }
         }
         #endif
     }

@@ -20,15 +20,16 @@ public final class SystemStatusManager: ObservableObject {
     private let pathMonitor = NWPathMonitor()
     private let monitorQueue = DispatchQueue(label: "com.modernflyouts.network")
     private var autoHideWorkItem: DispatchWorkItem?
+    private var autoHideToken = UUID()
     private var hasReceivedInitialNetwork = false
 
     public var onAirplaneStateChanged: ((Bool) -> Void)?
 
     public init() {
         pathMonitor.pathUpdateHandler = { [weak self] path in
-            guard let self = self else { return }
             let offline = (path.status != .satisfied)
-            DispatchQueue.main.async {
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
                 let changed = self.hasReceivedInitialNetwork && (self.isOfflineOrAirplane != offline)
                 self.hasReceivedInitialNetwork = true
                 self.isOfflineOrAirplane = offline
@@ -63,11 +64,14 @@ public final class SystemStatusManager: ObservableObject {
         triggerHaptic(.light, enabled: settings.hapticsEnabled)
 
         autoHideWorkItem?.cancel()
+        let token = UUID()
+        autoHideToken = token
         guard autoHide else { return }
 
+        let enableAnimations = settings.enableAnimations
         let work = DispatchWorkItem { [weak self] in
-            guard let self = self else { return }
-            if settings.enableAnimations {
+            guard let self = self, self.autoHideToken == token else { return }
+            if enableAnimations {
                 withAnimation(.easeInOut(duration: 0.22)) {
                     self.isFlyoutVisible = false
                 }
@@ -81,10 +85,12 @@ public final class SystemStatusManager: ObservableObject {
 
     public func cancelAutoHide() {
         autoHideWorkItem?.cancel()
+        autoHideToken = UUID()
     }
 
     public func hideFlyout(animated: Bool) {
         autoHideWorkItem?.cancel()
+        autoHideToken = UUID()
         if animated {
             withAnimation(.easeInOut(duration: 0.18)) {
                 isFlyoutVisible = false
@@ -94,8 +100,8 @@ public final class SystemStatusManager: ObservableObject {
         }
     }
 
-    public func toggleCapsLockPreview(settings: AppSettings) {
+    public func toggleCapsLockPreview(settings: AppSettings, autoHide: Bool = false) {
         isCapsLockOn.toggle()
-        showFlyout(mode: .capsLock, settings: settings)
+        showFlyout(mode: .capsLock, settings: settings, autoHide: autoHide)
     }
 }

@@ -61,16 +61,22 @@ public final class MediaPlayerManager: ObservableObject {
     }
 
     private func startTicker() {
+        ticker?.invalidate()
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             guard let self = self else { return }
+            guard UIApplication.shared.applicationState == .active else { return }
             if self.isDemoMode {
                 if self.isPlaying && self.durationSeconds > 0 {
                     self.elapsedSeconds += 0.5
                     if self.elapsedSeconds >= self.durationSeconds {
-                        self.skipNext()
+                        if self.repeatMode == 2 {
+                            self.elapsedSeconds = 0
+                        } else {
+                            self.skipNext()
+                        }
                     }
                 }
-            } else if self.hasActiveMedia {
+            } else if self.hasActiveMedia && self.isPlaying {
                 let current = self.player.currentPlaybackTime
                 if current.isFinite && current >= 0 {
                     self.elapsedSeconds = min(self.durationSeconds, current)
@@ -80,7 +86,8 @@ public final class MediaPlayerManager: ObservableObject {
     }
 
     @objc public func syncFromSystemMusic() {
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
             guard let item = self.player.nowPlayingItem else {
                 if !self.isDemoMode {
                     self.hasActiveMedia = false
@@ -92,8 +99,13 @@ public final class MediaPlayerManager: ObservableObject {
             self.isDemoMode = false
             self.hasActiveMedia = true
             self.sourceApp = "Apple Music"
-            self.title = item.title ?? "Unknown Track"
-            self.artist = item.artist ?? item.albumTitle ?? "Apple Music"
+            let newTitle = item.title ?? "Unknown Track"
+            let newArtist = item.artist ?? item.albumTitle ?? "Apple Music"
+            let key = "\(newTitle)|\(newArtist)"
+            let trackChanged = key != self.lastTrackKey
+
+            self.title = newTitle
+            self.artist = newArtist
             self.durationSeconds = max(0, item.playbackDuration)
             let pos = self.player.currentPlaybackTime
             self.elapsedSeconds = (pos.isFinite && pos >= 0) ? min(self.durationSeconds, pos) : 0
@@ -104,10 +116,11 @@ public final class MediaPlayerManager: ObservableObject {
             case .one: self.repeatMode = 2
             default:   self.repeatMode = 0
             }
-            self.artwork = item.artwork?.image(at: CGSize(width: 120, height: 120))
+            if trackChanged || self.artwork == nil {
+                self.artwork = item.artwork?.image(at: CGSize(width: 120, height: 120))
+            }
 
-            let key = "\(self.title)|\(self.artist)"
-            if !self.lastTrackKey.isEmpty && key != self.lastTrackKey && self.isPlaying {
+            if !self.lastTrackKey.isEmpty && trackChanged && self.isPlaying {
                 self.onTrackChanged?()
             }
             self.lastTrackKey = key
