@@ -733,23 +733,10 @@ namespace ModernFlyouts.UI
                     return;
                 }
 
-                string prompt = string.Format(LocalizationManager.Get("UpdateAvailableFmt"), update.TagName);
-                var choice = MessageBox.Show(
-                    this,
-                    prompt,
-                    "ModernFlyouts",
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Question);
-
-                if (choice == MessageBoxResult.Yes)
+                var h = UpdateInstallRequested;
+                if (h != null)
                 {
-                    BtnCheckUpdates.Content = LocalizationManager.Get("UpdateDownloading");
-                    var h = UpdateInstallRequested;
-                    if (h != null)
-                    {
-                        h(this, update);
-                        return;
-                    }
+                    h(this, update);
                 }
             }
             finally

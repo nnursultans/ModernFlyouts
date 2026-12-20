@@ -154,6 +154,11 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TAG: ${{ needs.resolve-version.outputs.tag }}
     steps:
+      - name: Checkout repository (for commit changelog)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Download Windows artifacts
         uses: actions/download-artifact@v4
         with:
@@ -169,16 +174,39 @@ jobs:
       - name: Create or update GitHub Release with fresh assets
         run: |
           ls -la release-assets
+          NEW_MSIX=$(basename release-assets/ModernFlyouts_*.msix)
 
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            PREV_TAG=$(git tag --sort=-v:refname | grep -vx "$TAG" | head -n 1 || true)
+            if [ -n "$PREV_TAG" ]; then
+              COMMITS=$(git log --pretty=format:"- %s" "${PREV_TAG}..${TAG}" || true)
+            else
+              COMMITS=$(git log -n 10 --pretty=format:"- %s" || true)
+            fi
+            {
+              echo "## ModernFlyouts ${TAG}"
+              echo ""
+              echo "### Changes"
+              if [ -n "$COMMITS" ]; then
+                echo "$COMMITS"
+              else
+                echo "- Updated Windows and iOS builds."
+              fi
+              echo ""
+              echo "### Downloads"
+              echo "- **ModernFlyouts_Setup.exe** — Full Windows 10/11 Setup Wizard (${TAG})."
+              echo "- **${NEW_MSIX}** — Windows 10/11 MSIX package (${TAG})."
+              echo "- **ModernFlyouts.exe** — Portable Windows executable (${TAG})."
+              echo "- **ModernFlyouts-iOS-unsigned.ipa** — Unsigned iOS 16.2+ package (${TAG})."
+            } > release_notes.md
+
             gh release create "$TAG" \
               --repo "${{ github.repository }}" \
               --title "ModernFlyouts $TAG" \
-              --generate-notes \
+              --notes-file release_notes.md \
               --latest
           else
             # Remove any outdated .msix assets with a different filename before uploading fresh ones
-            NEW_MSIX=$(basename release-assets/ModernFlyouts_*.msix)
             OLD_ASSETS=$(gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[].name')
             for asset in $OLD_ASSETS; do
               if [[ "$asset" == *.msix && "$asset" != "$NEW_MSIX" ]]; then

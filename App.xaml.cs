@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
 using ModernFlyouts.Core;
 using ModernFlyouts.Modules;
 using ModernFlyouts.UI;
@@ -28,6 +29,9 @@ namespace ModernFlyouts
         private SettingsWindow _settingsWindow;
         private TrayIconManager _trayManager;
         private string _lastTrackKey;
+        private DispatcherTimer _updatePollTimer;
+        private UpdateDialog _activeUpdateDialog;
+        private string _notifiedUpdateTag;
 
         protected override void OnStartup(StartupEventArgs e)
         {
@@ -82,18 +86,19 @@ namespace ModernFlyouts
             _flyoutWindow.OpenSettingsRequested += (s, args) => ShowSettingsWindow();
 
             _settingsWindow = new SettingsWindow(_flyoutWindow, _audioModule, _brightnessModule, _airplaneModule);
-            _settingsWindow.UpdateInstallRequested += async (s, info) => await ApplyUpdateAndRestartAsync(info);
+            _settingsWindow.UpdateInstallRequested += (s, info) => ShowUpdateDialog(info);
 
             _trayManager = new TrayIconManager();
             _trayManager.ShowFlyoutRequested += (s, args) =>
                 _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted);
             _trayManager.OpenSettingsRequested += (s, args) => ShowSettingsWindow();
             _trayManager.ExitRequested += (s, args) => ExitApplication();
-            _trayManager.UpdateBalloonClicked += async (s, info) => await PromptAndApplyUpdateAsync(info);
+            _trayManager.UpdateBalloonClicked += (s, info) => ShowUpdateDialog(info);
 
             WireModuleEvents();
             StartIpcServer();
             NativeMethods.StartOsdWatcher();
+            UpdateChecker.CleanupOldUpdateInstallers();
             StartBackgroundUpdateCheck();
 
             bool startMinimized = e.Args != null && e.Args.Any(a =>
@@ -362,20 +367,37 @@ namespace ModernFlyouts
         {
             if (NativeMethods.IsPackagedMsix) return;
 
+            CheckForUpdateInBackground(initialDelayMs: 3000);
+
+            _updatePollTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromHours(4)
+            };
+            _updatePollTimer.Tick += (s, e) => CheckForUpdateInBackground(initialDelayMs: 0);
+            _updatePollTimer.Start();
+        }
+
+        private void CheckForUpdateInBackground(int initialDelayMs)
+        {
             Task.Run(async () =>
             {
                 try
                 {
-                    await Task.Delay(3500).ConfigureAwait(false);
-                    var info = await UpdateChecker.CheckForUpdateAsync().ConfigureAwait(false);
-                    if (info != null && _trayManager != null)
+                    if (initialDelayMs > 0)
                     {
+                        await Task.Delay(initialDelayMs).ConfigureAwait(false);
+                    }
+                    var info = await UpdateChecker.CheckForUpdateAsync().ConfigureAwait(false);
+                    if (info != null && !string.Equals(info.TagName, _notifiedUpdateTag, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _notifiedUpdateTag = info.TagName;
                         var op = Dispatcher.BeginInvoke(new Action(() =>
                         {
                             if (_trayManager != null)
                             {
                                 _trayManager.ShowUpdateBalloon(info);
                             }
+                            ShowUpdateDialog(info);
                         }));
                         if (op == null) return;
                     }
@@ -384,32 +406,24 @@ namespace ModernFlyouts
             });
         }
 
-        private async Task PromptAndApplyUpdateAsync(ReleaseUpdateInfo info)
+        private void ShowUpdateDialog(ReleaseUpdateInfo info)
         {
-            if (info == null) return;
-            string prompt = string.Format(LocalizationManager.Get("UpdateAvailableFmt"), info.TagName);
-            var choice = MessageBox.Show(prompt, "ModernFlyouts", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (choice == MessageBoxResult.Yes)
-            {
-                await ApplyUpdateAndRestartAsync(info);
-            }
-        }
+            if (info == null || NativeMethods.IsPackagedMsix) return;
 
-        private async Task ApplyUpdateAndRestartAsync(ReleaseUpdateInfo info)
-        {
-            bool started = await UpdateChecker.DownloadAndApplyUpdateAsync(info, () =>
+            if (_activeUpdateDialog != null && _activeUpdateDialog.IsVisible)
             {
-                Dispatcher.BeginInvoke(new Action(ExitApplication));
+                _activeUpdateDialog.Activate();
+                return;
+            }
+
+            _activeUpdateDialog = new UpdateDialog(info, () =>
+            {
+                var op = Dispatcher.BeginInvoke(new Action(ExitApplication));
+                if (op == null) return;
             });
-
-            if (!started)
-            {
-                MessageBox.Show(
-                    LocalizationManager.Get("UpdateFailed"),
-                    "ModernFlyouts",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-            }
+            _activeUpdateDialog.Closed += (s, e) => { _activeUpdateDialog = null; };
+            _activeUpdateDialog.Show();
+            _activeUpdateDialog.Activate();
         }
 
         private void ShowSettingsWindow()
@@ -434,6 +448,11 @@ namespace ModernFlyouts
         private void CleanupResources()
         {
             _ipcRunning = false;
+            if (_updatePollTimer != null)
+            {
+                _updatePollTimer.Stop();
+                _updatePollTimer = null;
+            }
             AppSettings.FlushPendingSave();
             NativeMethods.StopOsdWatcher();
             ThemeManager.Shutdown();

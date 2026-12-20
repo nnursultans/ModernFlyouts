@@ -13,6 +13,7 @@ namespace ModernFlyouts.Core
     {
         public string TagName { get; set; }
         public Version Version { get; set; }
+        public string ReleaseNotes { get; set; }
         public string ReleasePageUrl { get; set; }
         public string SetupDownloadUrl { get; set; }
         public string PortableDownloadUrl { get; set; }
@@ -27,6 +28,19 @@ namespace ModernFlyouts.Core
             Version v = Assembly.GetExecutingAssembly().GetName().Version;
             if (v == null) return new Version(1, 0, 0);
             return new Version(v.Major, v.Minor, Math.Max(0, v.Build));
+        }
+
+        public static void CleanupOldUpdateInstallers()
+        {
+            try
+            {
+                string tempDir = Path.GetTempPath();
+                foreach (string file in Directory.GetFiles(tempDir, "ModernFlyouts_Setup_*.exe"))
+                {
+                    try { File.Delete(file); } catch { }
+                }
+            }
+            catch { }
         }
 
         public static Task<ReleaseUpdateInfo> CheckForUpdateAsync()
@@ -74,6 +88,8 @@ namespace ModernFlyouts.Core
                         ? htmlMatch.Groups[1].Value
                         : "https://github.com/nnursultans/ModernFlyouts/releases/latest";
 
+                    string notes = ExtractJsonStringField(json, "body");
+
                     string setupUrl = null;
                     string portableUrl = null;
                     MatchCollection assetMatches = Regex.Matches(json, "\"browser_download_url\"\\s*:\\s*\"(https://[^\"]+)\"");
@@ -94,6 +110,7 @@ namespace ModernFlyouts.Core
                     {
                         TagName = tag,
                         Version = latest,
+                        ReleaseNotes = CleanNotesForDisplay(notes),
                         ReleasePageUrl = pageUrl,
                         SetupDownloadUrl = setupUrl,
                         PortableDownloadUrl = portableUrl
@@ -106,111 +123,107 @@ namespace ModernFlyouts.Core
             });
         }
 
-        public static Task<bool> DownloadAndApplyUpdateAsync(ReleaseUpdateInfo info, Action requestShutdown)
+        public static async Task<string> DownloadFullInstallerAsync(ReleaseUpdateInfo info, Action<int> onProgressPercent)
         {
-            return Task.Run<bool>(() =>
-            {
-                if (info == null || NativeMethods.IsPackagedMsix) return false;
-
-                try
-                {
-                    ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-
-                    string currentExe = Assembly.GetExecutingAssembly().Location;
-                    string exeDir = Path.GetDirectoryName(currentExe) ?? string.Empty;
-                    bool isInstalled = !string.IsNullOrEmpty(exeDir) &&
-                                       File.Exists(Path.Combine(exeDir, "Uninstall.exe"));
-
-                    string tempDir = Path.GetTempPath();
-                    string verToken = info.Version != null ? info.Version.ToString() : "latest";
-
-                    if (isInstalled && !string.IsNullOrWhiteSpace(info.SetupDownloadUrl))
-                    {
-                        string tempSetup = Path.Combine(tempDir, "ModernFlyouts_Setup_" + verToken + ".exe");
-                        if (!DownloadBinary(info.SetupDownloadUrl, tempSetup))
-                        {
-                            return false;
-                        }
-
-                        string extraFlags = AppSettings.Current.RunAtStartup ? "" : " /NOSTARTUP";
-                        string cmdArgs = string.Format(
-                            "/C ping 127.0.0.1 -n 2 >nul & \"{0}\" /S{1} \"/D={2}\" & start \"\" \"{3}\" & del /f /q \"{0}\" >nul 2>&1",
-                            tempSetup,
-                            extraFlags,
-                            exeDir,
-                            currentExe);
-
-                        StartHiddenCmd(cmdArgs);
-                        if (requestShutdown != null) requestShutdown();
-                        return true;
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(info.PortableDownloadUrl))
-                    {
-                        string tempExe = Path.Combine(tempDir, "ModernFlyouts_new_" + verToken + ".exe");
-                        if (!DownloadBinary(info.PortableDownloadUrl, tempExe))
-                        {
-                            return false;
-                        }
-
-                        string cmdArgs = string.Format(
-                            "/C ping 127.0.0.1 -n 2 >nul & move /Y \"{0}\" \"{1}\" >nul 2>&1 & start \"\" \"{1}\"",
-                            tempExe,
-                            currentExe);
-
-                        StartHiddenCmd(cmdArgs);
-                        if (requestShutdown != null) requestShutdown();
-                        return true;
-                    }
-
-                    return false;
-                }
-                catch (Exception ex)
-                {
-                    Logger.Error("Applying update", ex);
-                    return false;
-                }
-            });
-        }
-
-        private static bool DownloadBinary(string url, string targetPath)
-        {
+            if (info == null || NativeMethods.IsPackagedMsix) return null;
+            string url = info.SetupDownloadUrl;
             if (string.IsNullOrWhiteSpace(url) ||
                 !url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
             {
-                return false;
+                return null;
             }
 
-            if (File.Exists(targetPath))
+            try
             {
-                try { File.Delete(targetPath); } catch { }
-            }
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
 
-            using (var client = new WebClient())
+                string verToken = info.Version != null ? info.Version.ToString() : "latest";
+                string tempSetup = Path.Combine(Path.GetTempPath(), "ModernFlyouts_Setup_" + verToken + ".exe");
+
+                if (File.Exists(tempSetup))
+                {
+                    try { File.Delete(tempSetup); } catch { }
+                }
+
+                using (var client = new WebClient())
+                {
+                    client.Headers[HttpRequestHeader.UserAgent] = "ModernFlyouts/" + GetCurrentVersion().ToString();
+                    client.DownloadProgressChanged += (s, e) =>
+                    {
+                        if (onProgressPercent != null)
+                        {
+                            onProgressPercent(e.ProgressPercentage);
+                        }
+                    };
+                    await client.DownloadFileTaskAsync(new Uri(url), tempSetup).ConfigureAwait(false);
+                }
+
+                var fi = new FileInfo(tempSetup);
+                if (!fi.Exists || fi.Length < 51200)
+                {
+                    try { File.Delete(tempSetup); } catch { }
+                    return null;
+                }
+
+                return tempSetup;
+            }
+            catch (Exception ex)
             {
-                client.Headers[HttpRequestHeader.UserAgent] = "ModernFlyouts/" + GetCurrentVersion().ToString();
-                client.DownloadFile(url, targetPath);
+                Logger.Error("Downloading full installer", ex);
+                return null;
             }
-
-            var fi = new FileInfo(targetPath);
-            if (!fi.Exists || fi.Length < 51200)
-            {
-                try { File.Delete(targetPath); } catch { }
-                return false;
-            }
-
-            return true;
         }
 
-        private static void StartHiddenCmd(string cmdArgs)
+        public static bool LaunchFullInstaller(string installerPath)
         {
-            var psi = new ProcessStartInfo("cmd.exe", cmdArgs)
+            if (string.IsNullOrWhiteSpace(installerPath) || !File.Exists(installerPath))
             {
-                CreateNoWindow = true,
-                UseShellExecute = false,
-                WindowStyle = ProcessWindowStyle.Hidden
-            };
-            Process.Start(psi);
+                return false;
+            }
+
+            try
+            {
+                var psi = new ProcessStartInfo(installerPath)
+                {
+                    UseShellExecute = true
+                };
+                Process.Start(psi);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Launching full installer", ex);
+                return false;
+            }
+        }
+
+        private static string ExtractJsonStringField(string json, string fieldName)
+        {
+            Match m = Regex.Match(json, "\"" + Regex.Escape(fieldName) + "\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
+            if (!m.Success) return string.Empty;
+
+            string raw = m.Groups[1].Value;
+            try
+            {
+                return Regex.Unescape(raw);
+            }
+            catch
+            {
+                return raw.Replace("\\r\\n", "\n").Replace("\\n", "\n").Replace("\\\"", "\"");
+            }
+        }
+
+        private static string CleanNotesForDisplay(string notes)
+        {
+            if (string.IsNullOrWhiteSpace(notes)) return string.Empty;
+            string cleaned = notes.Replace("\r\n", "\n").Trim();
+            cleaned = Regex.Replace(cleaned, "^#{1,4}\\s*", "", RegexOptions.Multiline);
+            cleaned = cleaned.Replace("**", "");
+            if (cleaned.Length > 700)
+            {
+                cleaned = cleaned.Substring(0, 700).TrimEnd() + "...";
+            }
+            return cleaned;
         }
 
         private static Version ParseTagVersion(string tag)

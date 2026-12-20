@@ -14,8 +14,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("ModernFlyouts Uninstaller")]
 [assembly: AssemblyDescription("ModernFlyouts Uninstaller")]
 [assembly: AssemblyProduct("ModernFlyouts")]
-[assembly: AssemblyVersion("1.4.2.0")]
-[assembly: AssemblyFileVersion("1.4.2.0")]
+[assembly: AssemblyVersion("1.4.3.0")]
+[assembly: AssemblyFileVersion("1.4.3.0")]
 
 namespace ModernFlyouts.Uninstaller
 {
