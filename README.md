@@ -26,6 +26,11 @@ A lightweight, native **C# / WPF** utility for **Windows 10 & Windows 11** that 
   - **No-Activate OSD (`WS_EX_NOACTIVATE`):** never steals focus from full-screen games or active windows.
   - **Quick Summon Shortcut (`Ctrl + Alt + F`)**, **`.mflyout` Presets** (export/import), **`modernflyouts://` URL protocol** (`settings`, `settings/appearance`, `settings/modules`, `settings/about`, `show`, `brightness`, `pause`, `resume`), and **Windows Default Apps** integration.
   - **About & Diagnostics Page:** quick links to GitHub, rotating error log (`error.log`), settings folder, shortcuts reference, atomic debounced config saves, and one-click Reset to Defaults.
+- **Windows 10 & Windows 11 Adaptive Engine:**
+  - Full **Windows 10** support (1803–22H2+): adaptive dark title bar (`DWMWA` attributes `20` & `19`), zero-lag drag-safe Win10 Acrylic (`SetWindowCompositionAttribute` with automatic `BlurBehind` while dragging), DPI-aware `SetWindowRgn` rounded corners, selectable **Corner Style** (`Auto`, `Rounded Win 11`, `Sharp Win 10 Classic`), HiDPI `NativeHWNDHost` suppression, and safe `SMTC` guard for pre-1809 builds.
+  - Native **Windows 11** `DWMSBT_TRANSIENTWINDOW` Acrylic and `DWMWCP_ROUND` hardware corners.
+- **iOS Edition (`iOS/` — SwiftUI + Live Activity & Dynamic Island):**
+  - Native **Swift / SwiftUI** app for iOS 16.2+ (`XcodeGen` + automated `macos-14` GitHub Actions `.ipa` builds) featuring Glassmorphism (`.ultraThinMaterial`), Live Activity & Dynamic Island widget (`ModernFlyoutsWidgets`), `AVAudioSession` hardware volume & AirPods/Headphones route detection, `UIScreen` brightness, Apple Music player, 9 languages, and `.mflyout` presets.
 - **Windows Setup Installer (`ModernFlyouts_Setup.exe`):**
   - Self-contained single-file Setup Wizard (with `English` / `Русский` / `Қазақша` selector), Desktop & Start Menu shortcuts, optional Windows startup launch, silent install mode (`/S`), and `Uninstall.exe` integrated into **Windows Settings → Installed Apps** & **Default Apps**.
 
@@ -55,3 +60,5 @@ Output installer: `dist\ModernFlyouts_Setup.exe`
 - `Modules/` — system modules for `AudioModule` (CoreAudio + friendly device name), `MediaModule` (`SMTC` + multi-session + seeking), `BrightnessModule` (`WMI`), `AirplaneModeModule` (`Radios`), and `LockKeysModule` (`WH_KEYBOARD_LL` + `Ctrl+Alt+F`).
 - `UI/` — `FlyoutWindow`, `SettingsWindow`, and `TrayIconManager`.
 - `Installer/` — multi-resolution `.ico` generator, multilingual `SetupWizardProgram.cs`, `UninstallerProgram.cs`, and packaging script.
+- `iOS/` — native Swift / SwiftUI iOS 16.2+ project (`project.yml`, `ModernFlyouts/`, `ModernFlyoutsWidgets/` Live Activity & Dynamic Island, `Shared/`).
+- `.github/workflows/ios-build.yml` — automated `macos-14` Xcode build producing unsigned `.ipa` artifacts.

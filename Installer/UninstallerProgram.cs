@@ -14,8 +14,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("ModernFlyouts Uninstaller")]
 [assembly: AssemblyDescription("ModernFlyouts Uninstaller")]
 [assembly: AssemblyProduct("ModernFlyouts")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
 
 namespace ModernFlyouts.Uninstaller
 {
@@ -26,6 +26,16 @@ namespace ModernFlyouts.Uninstaller
 
         [DllImport("shell32.dll")]
         public static extern void SHChangeNotify(int wEventId, int uFlags, IntPtr dwItem1, IntPtr dwItem2);
+
+        public static void ApplyDarkTitleBar(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero) return;
+            int dark = 1;
+            if (DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int)) != 0)
+            {
+                DwmSetWindowAttribute(hwnd, 19, ref dark, sizeof(int));
+            }
+        }
 
         [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
         public static extern IntPtr FindWindowEx(IntPtr hwndParent, IntPtr hwndChildAfter, string lpszClass, string lpszWindow);
@@ -169,8 +179,7 @@ namespace ModernFlyouts.Uninstaller
             win.SourceInitialized += (s, e) =>
             {
                 IntPtr hwnd = new WindowInteropHelper(win).Handle;
-                int dark = 1;
-                UninstallerNative.DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int));
+                UninstallerNative.ApplyDarkTitleBar(hwnd);
             };
 
             var root = new Grid { Margin = new Thickness(24, 20, 24, 20) };

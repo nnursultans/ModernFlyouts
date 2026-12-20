@@ -1,0 +1,65 @@
+name: ModernFlyouts
+options:
+  bundleIdPrefix: com.modernflyouts
+  deploymentTarget:
+    iOS: "16.2"
+  xcodeVersion: "15.0"
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "1.4.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTS_MACCATALYST: NO
+
+targets:
+  ModernFlyouts:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.2"
+    sources:
+      - path: ModernFlyouts
+      - path: Shared
+    info:
+      path: ModernFlyouts/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.modernflyouts.ios
+        INFOPLIST_FILE: ModernFlyouts/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+    dependencies:
+      - target: ModernFlyoutsWidgets
+        embed: true
+        codeSign: true
+
+  ModernFlyoutsWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.2"
+    sources:
+      - path: ModernFlyoutsWidgets
+      - path: Shared
+    info:
+      path: ModernFlyoutsWidgets/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.modernflyouts.ios.widgets
+        INFOPLIST_FILE: ModernFlyoutsWidgets/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        CODE_SIGN_STYLE: Automatic
+
+schemes:
+  ModernFlyouts:
+    build:
+      targets:
+        ModernFlyouts: all
+        ModernFlyoutsWidgets: all
+    run:
+      config: Debug
+    archive:
+      config: Release

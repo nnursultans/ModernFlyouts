@@ -51,9 +51,10 @@ namespace ModernFlyouts.Core
         public const int SW_RESTORE = 9;
 
         // DWM Attributes
-        public const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
-        public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
-        public const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
+        public const int DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 = 19; // Windows 10 1903/1909
+        public const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;             // Windows 10 20H1+ & Windows 11
+        public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;            // Windows 11+
+        public const int DWMWA_SYSTEMBACKDROP_TYPE = 38;                 // Windows 11 22H2+
 
         public const int DWMWCP_DEFAULT = 0;
         public const int DWMWCP_DONOTROUND = 1;
@@ -192,6 +193,16 @@ namespace ModernFlyouts.Core
         [DllImport("user32.dll")]
         internal static extern int SetWindowCompositionAttribute(IntPtr hwnd, ref WindowCompositionAttributeData data);
 
+        [DllImport("gdi32.dll")]
+        private static extern IntPtr CreateRoundRectRgn(int nLeftRect, int nTopRect, int nRightRect, int nBottomRect, int nWidthEllipse, int nHeightEllipse);
+
+        [DllImport("gdi32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool DeleteObject(IntPtr hObject);
+
+        [DllImport("user32.dll")]
+        private static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, [MarshalAs(UnmanagedType.Bool)] bool bRedraw);
+
         [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
         public static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
 
@@ -249,26 +260,98 @@ namespace ModernFlyouts.Core
                 || (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
         }
 
+        public static int OsBuildNumber
+        {
+            get { return Environment.OSVersion.Version.Build; }
+        }
+
         public static bool IsWindows11OrNewer
         {
-            get { return Environment.OSVersion.Version.Build >= 22000; }
+            get { return OsBuildNumber >= 22000; }
         }
 
         public static bool SupportsSystemBackdrop
         {
-            get { return Environment.OSVersion.Version.Build >= 22523; }
+            get { return OsBuildNumber >= 22523; }
         }
 
-        public static void ApplyWindowBackdrop(IntPtr hwnd, bool isDark, bool useAcrylic, byte tintAlpha)
+        public static bool SupportsWin10Acrylic
+        {
+            get { return OsBuildNumber >= 17134; } // Windows 10 1803+
+        }
+
+        public static bool SupportsSmtcMediaControls
+        {
+            get { return OsBuildNumber >= 17763; } // Windows 10 1809+
+        }
+
+        public static string GetOsDisplayLabel()
+        {
+            int build = OsBuildNumber;
+            string os = build >= 22000 ? "Windows 11" : "Windows 10";
+            string backdrop;
+            if (SupportsSystemBackdrop) backdrop = "DWM Acrylic";
+            else if (SupportsWin10Acrylic) backdrop = "Win10 Acrylic";
+            else backdrop = "Win10 BlurBehind";
+            return string.Format("{0} (Build {1}) · {2}", os, build, backdrop);
+        }
+
+        /// <summary>
+        /// Applies dark/light title bar attribute across both Windows 11 and all Windows 10 builds (1903+).
+        /// </summary>
+        public static void ApplyDarkTitleBar(IntPtr hwnd, bool isDark)
+        {
+            if (hwnd == IntPtr.Zero) return;
+            int darkVal = isDark ? 1 : 0;
+            int hr = DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref darkVal, sizeof(int));
+            if (hr != 0)
+            {
+                DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1, ref darkVal, sizeof(int));
+            }
+        }
+
+        /// <summary>
+        /// Applies rounded or sharp window corners cleanly on both Windows 11 (DWM) and Windows 10 (SetWindowRgn).
+        /// </summary>
+        public static void ApplyWindowCorners(IntPtr hwnd, bool rounded, int pixelWidth, int pixelHeight, int radiusPx)
         {
             if (hwnd == IntPtr.Zero) return;
 
-            int darkVal = isDark ? 1 : 0;
-            DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref darkVal, sizeof(int));
+            if (IsWindows11OrNewer)
+            {
+                int pref = rounded ? DWMWCP_ROUND : DWMWCP_DONOTROUND;
+                DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref pref, sizeof(int));
+                return;
+            }
+
+            // Windows 10: clip HWND + Acrylic backdrop cleanly using CreateRoundRectRgn
+            if (!rounded || pixelWidth <= 0 || pixelHeight <= 0 || radiusPx <= 0)
+            {
+                SetWindowRgn(hwnd, IntPtr.Zero, true);
+                return;
+            }
+
+            int ellipse = radiusPx * 2;
+            IntPtr rgn = CreateRoundRectRgn(0, 0, pixelWidth + 1, pixelHeight + 1, ellipse, ellipse);
+            if (rgn != IntPtr.Zero)
+            {
+                // System owns the region once SetWindowRgn succeeds; delete only on failure
+                if (SetWindowRgn(hwnd, rgn, true) == 0)
+                {
+                    DeleteObject(rgn);
+                }
+            }
+        }
+
+        public static void ApplyWindowBackdrop(IntPtr hwnd, bool isDark, bool useAcrylic, byte tintAlpha, bool roundedCorners = true, bool isDragging = false)
+        {
+            if (hwnd == IntPtr.Zero) return;
+
+            ApplyDarkTitleBar(hwnd, isDark);
 
             if (IsWindows11OrNewer)
             {
-                int cornerPref = DWMWCP_ROUND;
+                int cornerPref = roundedCorners ? DWMWCP_ROUND : DWMWCP_DONOTROUND;
                 DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref cornerPref, sizeof(int));
             }
 
@@ -282,21 +365,37 @@ namespace ModernFlyouts.Core
             }
             else
             {
-                // Windows 10 Acrylic fallback via SetWindowCompositionAttribute
-                ApplyLegacyCompositionAcrylic(hwnd, isDark, useAcrylic, tintAlpha);
+                // Windows 10 (all builds) and Windows 11 21H2
+                ApplyWin10CompositionBlur(hwnd, isDark, useAcrylic, isDragging);
             }
         }
 
-        private static void ApplyLegacyCompositionAcrylic(IntPtr hwnd, bool isDark, bool enable, byte alpha)
+        private static void ApplyWin10CompositionBlur(IntPtr hwnd, bool isDark, bool enable, bool isDragging)
         {
             try
             {
+                // Use minimal alpha (0x01) in AccentPolicy so WPF FlyoutSurfaceBrush controls the exact user opacity
+                // without double-tinting, and switch to BlurBehind while dragging to eliminate the Win10 Acrylic drag-lag bug.
                 uint rgb = isDark ? 0x00202020u : 0x00F3F3F3u;
-                uint gradientColor = ((uint)Math.Max((byte)1, alpha) << 24) | rgb;
+                uint gradientColor = 0x01000000u | rgb;
+
+                AccentState state;
+                if (!enable)
+                {
+                    state = AccentState.ACCENT_DISABLED;
+                }
+                else if (!SupportsWin10Acrylic || isDragging)
+                {
+                    state = AccentState.ACCENT_ENABLE_BLURBEHIND;
+                }
+                else
+                {
+                    state = AccentState.ACCENT_ENABLE_ACRYLICBLURBEHIND;
+                }
 
                 var accent = new AccentPolicy
                 {
-                    AccentState = enable ? AccentState.ACCENT_ENABLE_ACRYLICBLURBEHIND : AccentState.ACCENT_DISABLED,
+                    AccentState = state,
                     AccentFlags = 2,
                     GradientColor = gradientColor,
                     AnimationId = 0
@@ -340,6 +439,7 @@ namespace ModernFlyouts.Core
         private const uint SWP_NOMOVE = 0x0002;
         private const uint SWP_NOZORDER = 0x0004;
         private const uint SWP_NOACTIVATE = 0x0010;
+        private const uint SWP_HIDEWINDOW = 0x0080;
 
         public static void StartOsdWatcher()
         {
@@ -406,26 +506,27 @@ namespace ModernFlyouts.Core
             long style = GetWindowLongPtr(hwnd, GWL_STYLE).ToInt64();
             if ((style & WS_CHILD) != 0) return;
 
-            RECT rect;
-            if (!GetWindowRect(hwnd, out rect)) return;
-            int w = rect.Right - rect.Left;
-            int h = rect.Bottom - rect.Top;
-            if (w <= 10 || h <= 10 || w > 520 || h > 360) return;
-
             var clsSb = new StringBuilder(128);
             if (GetClassName(hwnd, clsSb, clsSb.Capacity) <= 0) return;
             string cls = clsSb.ToString();
 
-            // 1. Legacy Windows 8/10 NativeHWNDHost OSD
+            // 1. Windows 10 (and Windows 8/11 21H2) NativeHWNDHost OSD — checked BEFORE size limit so 150%/200% HiDPI works too
             if (string.Equals(cls, "NativeHWNDHost", StringComparison.Ordinal))
             {
                 if (FindWindowEx(hwnd, IntPtr.Zero, "DirectUIHWND", "") != IntPtr.Zero)
                 {
                     _cachedNativeOsdHwnd = hwnd;
                     ShowWindow(hwnd, SW_HIDE);
+                    SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_HIDEWINDOW);
                 }
                 return;
             }
+
+            RECT rect;
+            if (!GetWindowRect(hwnd, out rect)) return;
+            int w = rect.Right - rect.Left;
+            int h = rect.Bottom - rect.Top;
+            if (w <= 10 || h <= 10 || w > 560 || h > 380) return;
 
             // 2. Windows 11 22H2+/24H2+ bottom hardware indicator pill (Explorer WASDK island)
             if (string.Equals(cls, "XamlExplorerHostIslandWindow_WASDK", StringComparison.Ordinal))
@@ -515,7 +616,15 @@ namespace ModernFlyouts.Core
                     if (directUi != IntPtr.Zero)
                     {
                         _cachedNativeOsdHwnd = hwndParent;
-                        ShowWindow(hwndParent, hide ? SW_HIDE : SW_RESTORE);
+                        if (hide)
+                        {
+                            ShowWindow(hwndParent, SW_HIDE);
+                            SetWindowPos(hwndParent, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_HIDEWINDOW);
+                        }
+                        else
+                        {
+                            ShowWindow(hwndParent, SW_RESTORE);
+                        }
                         break;
                     }
                 }

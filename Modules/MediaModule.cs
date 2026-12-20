@@ -62,6 +62,21 @@ namespace ModernFlyouts.Modules
         public MediaModule()
         {
             LatestSnapshot = new MediaSessionSnapshot();
+            if (NativeMethods.SupportsSmtcMediaControls)
+            {
+                try
+                {
+                    StartSmtcBridge();
+                }
+                catch
+                {
+                }
+            }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void StartSmtcBridge()
+        {
             var initTask = InitializeAsync();
         }
 

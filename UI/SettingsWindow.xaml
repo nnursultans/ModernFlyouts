@@ -185,13 +185,14 @@
                                         <GradientStop Color="#FFF2A03D" Offset="1" />
                                     </LinearGradientBrush>
                                 </Border.Background>
-                                <Border Width="300"
+                                <Border x:Name="MockFlyoutBorder"
+                                        Width="300"
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"
                                         Background="{DynamicResource FlyoutSurfaceBrush}"
                                         BorderBrush="{DynamicResource FlyoutBorderBrush}"
                                         BorderThickness="1"
-                                        CornerRadius="12"
+                                        CornerRadius="8"
                                         Padding="12,9,12,10"
                                         RenderTransformOrigin="0.5,0.5">
                                     <Border.RenderTransform>
@@ -372,6 +373,22 @@
                                 <TextBlock x:Name="AcrylicDescText" Style="{StaticResource CardDescStyle}" Text="Translucent surface with DWM blur" />
                             </StackPanel>
                             <CheckBox x:Name="AcrylicToggle" Grid.Column="2" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE739;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="CornerTitleText" Style="{StaticResource CardTitleStyle}" Text="Flyout Corner Style" />
+                                <TextBlock x:Name="CornerDescText" Style="{StaticResource CardDescStyle}" Text="Rounded Windows 11 style or classic sharp Windows 10 corners" />
+                            </StackPanel>
+                            <ComboBox x:Name="CornerStyleCombo" Grid.Column="2" Width="200" Style="{StaticResource FluentComboBoxStyle}" SelectionChanged="OnCornerStyleComboChanged" />
                         </Grid>
                     </Border>
 
@@ -796,8 +813,13 @@
                                     <TextBlock Text="ModernFlyouts" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" />
                                     <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                                         <TextBlock x:Name="AboutVersionLabelText" Text="Version" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}" />
-                                        <TextBlock x:Name="AboutVersionValueText" Text="1.3.0" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Margin="7,0,0,0" />
+                                        <TextBlock x:Name="AboutVersionValueText" Text="1.3.1" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Margin="7,0,0,0" />
                                     </StackPanel>
+                                    <TextBlock x:Name="AboutOsEnvText"
+                                               Text="Windows 10 / 11"
+                                               FontSize="11.5"
+                                               Foreground="{DynamicResource MutedTextBrush}"
+                                               Margin="0,4,0,0" />
                                 </StackPanel>
                             </StackPanel>
 

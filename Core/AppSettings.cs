@@ -48,6 +48,7 @@ namespace ModernFlyouts.Core
             Theme = "System";
             AccentColorMode = "Windows";
             UseAcrylicBlur = true;
+            CornerStyle = "Auto"; // "Auto", "Rounded", "Sharp"
             FlyoutOpacity = 0.86;
             FlyoutScale = 1.0;
             TopBarMode = "Hover";
@@ -89,6 +90,7 @@ namespace ModernFlyouts.Core
         public string Theme { get; set; }
         public string AccentColorMode { get; set; }
         public bool UseAcrylicBlur { get; set; }
+        public string CornerStyle { get; set; }
         public double FlyoutOpacity { get; set; }
         public double FlyoutScale { get; set; }
         public string TopBarMode { get; set; }
@@ -267,9 +269,17 @@ namespace ModernFlyouts.Core
             }
         }
 
+        public bool UseRoundedCorners()
+        {
+            if (string.Equals(CornerStyle, "Sharp", StringComparison.OrdinalIgnoreCase))
+                return false;
+            return true;
+        }
+
         private void ClampValues()
         {
             if (string.IsNullOrWhiteSpace(Language)) Language = "Auto";
+            if (string.IsNullOrWhiteSpace(CornerStyle)) CornerStyle = "Auto";
             if (FlyoutOpacity < 0.25) FlyoutOpacity = 0.25;
             if (FlyoutOpacity > 1.0) FlyoutOpacity = 1.0;
             if (FlyoutScale < 0.85) FlyoutScale = 0.85;

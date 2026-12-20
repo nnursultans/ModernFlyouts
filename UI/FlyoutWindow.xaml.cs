@@ -153,10 +153,43 @@ namespace ModernFlyouts.UI
         private void RefreshBackdropAndTopBar()
         {
             var settings = AppSettings.Current;
+            bool rounded = settings.UseRoundedCorners();
+            OuterSurface.CornerRadius = rounded ? new CornerRadius(8) : new CornerRadius(0);
+
             byte alpha = (byte)Math.Max(60, Math.Min(255, (int)Math.Round(settings.FlyoutOpacity * 255)));
-            NativeMethods.ApplyWindowBackdrop(_hwnd, ThemeManager.IsDarkEffective, settings.UseAcrylicBlur, alpha);
+            NativeMethods.ApplyWindowBackdrop(_hwnd, ThemeManager.IsDarkEffective, settings.UseAcrylicBlur, alpha, rounded, _isDragging);
+            UpdateWin10WindowRegion();
 
             UpdateTopBarVisibility(IsMouseOver);
+        }
+
+        private void UpdateWin10WindowRegion()
+        {
+            if (_hwnd == IntPtr.Zero || NativeMethods.IsWindows11OrNewer) return;
+
+            bool rounded = AppSettings.Current.UseRoundedCorners();
+            if (!rounded)
+            {
+                NativeMethods.ApplyWindowCorners(_hwnd, false, 0, 0, 0);
+                return;
+            }
+
+            double scaleX = 1.0;
+            double scaleY = 1.0;
+            var source = PresentationSource.FromVisual(this);
+            if (source != null && source.CompositionTarget != null)
+            {
+                scaleX = source.CompositionTarget.TransformToDevice.M11;
+                scaleY = source.CompositionTarget.TransformToDevice.M22;
+            }
+
+            int pxW = (int)Math.Round(ActualWidth * scaleX);
+            int pxH = (int)Math.Round(ActualHeight * scaleY);
+            int radiusPx = (int)Math.Round(8.0 * scaleX);
+            if (pxW > 0 && pxH > 0)
+            {
+                NativeMethods.ApplyWindowCorners(_hwnd, true, pxW, pxH, radiusPx);
+            }
         }
 
         private void UpdateTopBarVisibility(bool hovering)
@@ -694,6 +727,7 @@ namespace ModernFlyouts.UI
 
         private void OnWindowSizeChanged(object sender, SizeChangedEventArgs e)
         {
+            UpdateWin10WindowRegion();
             if (!_isDragging && (e.HeightChanged || e.WidthChanged))
             {
                 ApplyPositionFromSettings();
@@ -710,6 +744,10 @@ namespace ModernFlyouts.UI
             _dragStartTop = Top;
             _isDragging = true;
             _hideTimer.Stop();
+            if (!NativeMethods.SupportsSystemBackdrop)
+            {
+                RefreshBackdropAndTopBar(); // Switch Win10 Acrylic to zero-lag BlurBehind while dragging
+            }
             element.CaptureMouse();
             e.Handled = true;
         }
@@ -749,6 +787,10 @@ namespace ModernFlyouts.UI
             AppSettings.Current.CustomTop = Top;
             AppSettings.Current.Save(notify: true);
 
+            if (!NativeMethods.SupportsSystemBackdrop)
+            {
+                RefreshBackdropAndTopBar(); // Restore Win10 Acrylic after dragging finishes
+            }
             RestartHideTimer();
         }
 

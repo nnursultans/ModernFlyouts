@@ -52,6 +52,7 @@ namespace ModernFlyouts.UI
                 string verStr = string.Format("{0}.{1}.{2}", v.Major, v.Minor, v.Build);
                 SidebarVersionText.Text = "v" + verStr;
                 AboutVersionValueText.Text = verStr;
+                AboutOsEnvText.Text = NativeMethods.GetOsDisplayLabel();
             }
             catch
             {
@@ -79,8 +80,7 @@ namespace ModernFlyouts.UI
         {
             IntPtr hwnd = new WindowInteropHelper(this).Handle;
             if (hwnd == IntPtr.Zero) return;
-            int dark = ThemeManager.IsDarkEffective ? 1 : 0;
-            NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
+            NativeMethods.ApplyDarkTitleBar(hwnd, ThemeManager.IsDarkEffective);
         }
 
         private void OnThemeUpdated(object sender, EventArgs e)
@@ -138,6 +138,11 @@ namespace ModernFlyouts.UI
             TopBarCombo.Items.Add(new ComboBoxItem { Tag = "Always", Content = LocalizationManager.Get("TopBarAlways") });
             TopBarCombo.Items.Add(new ComboBoxItem { Tag = "Hidden", Content = LocalizationManager.Get("TopBarHidden") });
 
+            CornerStyleCombo.Items.Clear();
+            CornerStyleCombo.Items.Add(new ComboBoxItem { Tag = "Auto", Content = LocalizationManager.Get("CornerAuto") });
+            CornerStyleCombo.Items.Add(new ComboBoxItem { Tag = "Rounded", Content = LocalizationManager.Get("CornerRounded") });
+            CornerStyleCombo.Items.Add(new ComboBoxItem { Tag = "Sharp", Content = LocalizationManager.Get("CornerSharp") });
+
             MonitorCombo.Items.Clear();
             MonitorCombo.Items.Add(new ComboBoxItem { Tag = "Primary", Content = LocalizationManager.Get("MonitorPrimary") });
             MonitorCombo.Items.Add(new ComboBoxItem { Tag = "Cursor", Content = LocalizationManager.Get("MonitorCursor") });
@@ -191,6 +196,8 @@ namespace ModernFlyouts.UI
                 AccentDescText.Text = LocalizationManager.Get("AccentDesc");
                 AcrylicTitleText.Text = LocalizationManager.Get("AcrylicTitle");
                 AcrylicDescText.Text = LocalizationManager.Get("AcrylicDesc");
+                CornerTitleText.Text = LocalizationManager.Get("CornerTitle");
+                CornerDescText.Text = LocalizationManager.Get("CornerDesc");
                 OpacityTitleText.Text = LocalizationManager.Get("OpacityTitle");
                 OpacityDescText.Text = LocalizationManager.Get("OpacityDesc");
                 ScaleTitleText.Text = LocalizationManager.Get("ScaleTitle");
@@ -284,6 +291,11 @@ namespace ModernFlyouts.UI
                 SelectComboByTag(AccentCombo, s.AccentColorMode);
                 HighlightActiveAccentSwatch(s.AccentColorMode);
                 AcrylicToggle.IsChecked = s.UseAcrylicBlur;
+                SelectComboByTag(CornerStyleCombo, s.CornerStyle);
+                if (MockFlyoutBorder != null)
+                {
+                    MockFlyoutBorder.CornerRadius = s.UseRoundedCorners() ? new CornerRadius(8) : new CornerRadius(0);
+                }
 
                 int opacityPct = (int)Math.Round(s.FlyoutOpacity * 100.0);
                 OpacitySlider.Value = opacityPct;
@@ -473,6 +485,22 @@ namespace ModernFlyouts.UI
             {
                 AppSettings.Current.TopBarMode = (string)item.Tag;
                 AppSettings.Current.Save(notify: true);
+            }
+        }
+
+        private void OnCornerStyleComboChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loadingUi) return;
+            var item = CornerStyleCombo.SelectedItem as ComboBoxItem;
+            if (item != null && item.Tag is string)
+            {
+                AppSettings.Current.CornerStyle = (string)item.Tag;
+                if (MockFlyoutBorder != null)
+                {
+                    MockFlyoutBorder.CornerRadius = AppSettings.Current.UseRoundedCorners() ? new CornerRadius(8) : new CornerRadius(0);
+                }
+                AppSettings.Current.Save(notify: true);
+                _flyout.ShowAudioAndMediaFlyout(_audio.CurrentVolumePercent, _audio.IsMuted);
             }
         }
 
