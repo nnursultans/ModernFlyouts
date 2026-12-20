@@ -333,6 +333,7 @@ namespace ModernFlyouts.Core
 
         public void ApplyStartupRegistry()
         {
+            if (NativeMethods.IsPackagedMsix) return;
             try
             {
                 using (var key = Registry.CurrentUser.OpenSubKey(StartupRegistryKey, true))

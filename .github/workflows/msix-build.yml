@@ -1,0 +1,53 @@
+name: Build Windows MSIX
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'Packaging/MSIX/**'
+      - '.github/workflows/msix-build.yml'
+  workflow_dispatch:
+    inputs:
+      package_name:
+        description: 'Partner Center Package/Identity/Name (leave default for generic build)'
+        required: false
+        default: 'ModernFlyouts.FluentOSD'
+      display_name:
+        description: 'Reserved Microsoft Store Display Name'
+        required: false
+        default: 'ModernFlyouts'
+      publisher:
+        description: 'Partner Center Package/Identity/Publisher (e.g. CN=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX)'
+        required: false
+        default: 'CN=ModernFlyouts'
+      publisher_display_name:
+        description: 'Partner Center Publisher Display Name'
+        required: false
+        default: 'ModernFlyouts Custom'
+
+jobs:
+  build-msix:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build MSIX package
+        shell: pwsh
+        run: |
+          $pkgName = if ("${{ inputs.package_name }}") { "${{ inputs.package_name }}" } else { "ModernFlyouts.FluentOSD" }
+          $dispName = if ("${{ inputs.display_name }}") { "${{ inputs.display_name }}" } else { "ModernFlyouts" }
+          $pub = if ("${{ inputs.publisher }}") { "${{ inputs.publisher }}" } else { "CN=ModernFlyouts" }
+          $pubDisp = if ("${{ inputs.publisher_display_name }}") { "${{ inputs.publisher_display_name }}" } else { "ModernFlyouts Custom" }
+
+          powershell -NoProfile -ExecutionPolicy Bypass -File Packaging\MSIX\build_msix.ps1 `
+            -PackageName $pkgName `
+            -DisplayName $dispName `
+            -Publisher $pub `
+            -PublisherDisplayName $pubDisp
+
+      - name: Upload MSIX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ModernFlyouts-Windows-MSIX
+          path: dist/*.msix

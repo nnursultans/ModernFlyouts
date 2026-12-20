@@ -2,6 +2,7 @@
 bin/
 obj/
 Installer/obj/
+Packaging/MSIX/obj/
 dist/
 
 # User-specific & IDE files

@@ -65,7 +65,10 @@ namespace ModernFlyouts
                 return;
             }
 
-            ShellRegistration.RegisterDefaultAppCapabilities(null, null);
+            if (!NativeMethods.IsPackagedMsix)
+            {
+                ShellRegistration.RegisterDefaultAppCapabilities(null, null);
+            }
             ThemeManager.Initialize();
 
             _audioModule = new AudioModule();

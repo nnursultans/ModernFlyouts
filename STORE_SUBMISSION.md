@@ -1,8 +1,49 @@
-# Инструкция по публикации в Microsoft Store (Win32 EXE)
+# Инструкция по публикации в Microsoft Store (MSIX и Win32 EXE)
 
-Проект подготовлен к публикации в **Microsoft Store** как классическое Win32-приложение (`.exe`-установщик хостится напрямую на GitHub Releases — переписывать приложение в MSIX и ограничивать права песочницей не требуется).
+Проект поддерживает **оба** официальных способа публикации в Microsoft Store:
+- **Вариант A — MSIX (Desktop Bridge / `runFullTrust`)** — загрузка готового `.msix`-пакета прямо в Partner Center.
+- **Вариант B — Win32 EXE (`/S`)** — ссылка на `ModernFlyouts_Setup.exe` из GitHub Releases.
 
-## Что уже готово в проекте
+---
+
+## Вариант A: Публикация пакета MSIX
+
+В папке `Packaging/MSIX/` подготовлен полный комплект:
+- [AppxManifest.xml](Packaging/MSIX/AppxManifest.xml) — манифест с `runFullTrust`, протоколом `modernflyouts://`, ассоциацией `.mflyout` и системной задачей автозапуска `windows.startupTask`.
+- [generate_msix_assets.ps1](Packaging/MSIX/generate_msix_assets.ps1) — автоматическая генерация всех обязательных PNG-плиток (`StoreLogo`, `44x44`, `71x71`, `150x150`, `310x150`, `310x310`).
+- [build_msix.ps1](Packaging/MSIX/build_msix.ps1) — сборка `.msix` через `MakeAppx.exe` (плюс `-Sign` для локальной тестовой подписи).
+- [.github/workflows/msix-build.yml](.github/workflows/msix-build.yml) — сборка готового `.msix` в облаке на `windows-latest` с вашими данными из Partner Center (Windows SDK на локальном ПК не нужен).
+
+### Шаги для загрузки MSIX в Microsoft Partner Center
+1. В [Microsoft Partner Center](https://partner.microsoft.com/dashboard) создайте продукт (**Apps and games → New product → MSIX or PWA app**) и зарезервируйте уникальное имя (имя `ModernFlyouts` уже занято).
+2. Откройте **Product management → Product identity** и скопируйте 3 значения:
+   - `Package/Identity/Name`
+   - `Package/Identity/Publisher` (вида `CN=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX`)
+   - `Package/Properties/PublisherDisplayName`
+3. Соберите `.msix` с этими точными значениями любым из двух способов:
+   - **Через GitHub Actions (проще всего):** откройте вкладку **Actions → Build Windows MSIX → Run workflow**, вставьте `package_name`, `display_name`, `publisher`, `publisher_display_name` и скачайте артефакт `ModernFlyouts-Windows-MSIX` (`ModernFlyouts_1.4.1.0_x64.msix`).
+   - **Локально (если установлен Windows 10/11 SDK):**
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File Packaging\MSIX\build_msix.ps1 `
+       -PackageName "<Package/Identity/Name>" `
+       -DisplayName "<Зарезервированное имя>" `
+       -Publisher "<Package/Identity/Publisher>" `
+       -PublisherDisplayName "<PublisherDisplayName>"
+     ```
+4. Загрузите полученный `.msix` в разделе **Packages** вашей заявки Partner Center (подписывать файл для Store **не нужно** — Microsoft подписывает MSIX своим сертификатом при публикации).
+5. В разделе **Properties / Store listings** укажите политику конфиденциальности:
+   ```text
+   https://github.com/nnursultans/ModernFlyouts/blob/main/PRIVACY.md
+   ```
+6. В **Notes for certification** обязательно укажите обоснование для `runFullTrust` (текст ниже в Шаге 4).
+
+---
+
+## Вариант B: Публикация Win32 EXE (`/S`)
+
+Классический `.exe`-установщик хостится напрямую на GitHub Releases.
+
+### Что уже готово в проекте
 - **Тихая установка (silent install):** `ModernFlyouts_Setup.exe /S` (также поддерживаются `/SILENT`, `/VERYSILENT`, `/Q`, `--silent`, `/D=<путь>`). Устанавливает приложение без окон, не создаёт лишний ярлык на Рабочем столе по умолчанию, не открывает UI при установке, возвращает код `0` при успехе и `1` при ошибке.
 - **Тихое удаление (silent uninstall):** `Uninstall.exe /S` прописан в `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\ModernFlyouts\QuietUninstallString` (для Microsoft Store и `winget`).
 - **Политика конфиденциальности:** [PRIVACY.md](PRIVACY.md) (`https://github.com/nnursultans/ModernFlyouts/blob/main/PRIVACY.md`).

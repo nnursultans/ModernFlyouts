@@ -248,6 +248,33 @@ namespace ModernFlyouts.Core
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool UnhookWinEvent(IntPtr hWinEventHook);
 
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetCurrentPackageFullName(ref int packageFullNameLength, StringBuilder packageFullName);
+
+        private static bool? _isPackagedMsix;
+
+        public static bool IsPackagedMsix
+        {
+            get
+            {
+                if (!_isPackagedMsix.HasValue)
+                {
+                    try
+                    {
+                        int length = 0;
+                        int res = GetCurrentPackageFullName(ref length, null);
+                        // ERROR_INSUFFICIENT_BUFFER (122) or ERROR_SUCCESS (0) means running inside an MSIX package
+                        _isPackagedMsix = (res == 0 || res == 122);
+                    }
+                    catch
+                    {
+                        _isPackagedMsix = false;
+                    }
+                }
+                return _isPackagedMsix.Value;
+            }
+        }
+
         public static bool IsKeyToggled(int vkCode)
         {
             return (GetKeyState(vkCode) & 0x0001) != 0;
