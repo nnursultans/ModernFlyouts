@@ -159,9 +159,30 @@ namespace ModernFlyouts.Setup
             Report(progressCallback, 45, "Extracting SwiftFlyouts.exe (v" + AppVersion + ")...");
             ExtractCompressedResource("Payload.SwiftFlyouts.exe.gz", appExePath);
 
-            // Clean up legacy executable if upgrading in-place
-            string legacyExe = Path.Combine(opts.InstallDir, "ModernFlyouts.exe");
-            if (File.Exists(legacyExe)) { try { File.Delete(legacyExe); } catch { } }
+            // Clean up legacy ModernFlyouts files & shortcuts if upgrading in-place
+            foreach (string oldFile in new[] { "ModernFlyouts.exe", "ModernFlyouts.ico" })
+            {
+                string legacyPath = Path.Combine(opts.InstallDir, oldFile);
+                if (File.Exists(legacyPath)) { try { File.Delete(legacyPath); } catch { } }
+            }
+            try
+            {
+                string oldDesktopLnk = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                    "ModernFlyouts.lnk");
+                if (File.Exists(oldDesktopLnk)) File.Delete(oldDesktopLnk);
+
+                string oldStartDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+                    "ModernFlyouts");
+                if (Directory.Exists(oldStartDir)) Directory.Delete(oldStartDir, true);
+
+                string oldStartLnk = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+                    "ModernFlyouts.lnk");
+                if (File.Exists(oldStartLnk)) File.Delete(oldStartLnk);
+            }
+            catch { }
 
             Report(progressCallback, 65, "Extracting icon resources and Uninstall.exe...");
             ExtractCompressedResource("Payload.Uninstall.exe.gz", uninstallExePath);
