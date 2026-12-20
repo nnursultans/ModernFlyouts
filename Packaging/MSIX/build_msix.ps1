@@ -1,8 +1,8 @@
 param(
-    [string]$PackageName = "ModernFlyouts.FluentOSD",
-    [string]$DisplayName = "ModernFlyouts",
-    [string]$Publisher = "CN=ModernFlyouts",
-    [string]$PublisherDisplayName = "ModernFlyouts Custom",
+    [string]$PackageName = "Nurik228.SwiftFlyouts",
+    [string]$DisplayName = "SwiftFlyouts",
+    [string]$Publisher = "CN=7D3BB1CA-4359-4AA0-AFE8-846B00E80C42",
+    [string]$PublisherDisplayName = "Nurik228",
     [string]$Version = "",
     [switch]$Sign
 )
@@ -71,7 +71,7 @@ $manifestContent = $manifestTemplate `
 $distDir = Join-Path $projectRoot "dist"
 if (-not (Test-Path $distDir)) { New-Item -ItemType Directory -Path $distDir -Force | Out-Null }
 
-$msixOut = Join-Path $distDir ("ModernFlyouts_{0}_x64.msix" -f $Version)
+$msixOut = Join-Path $distDir ("SwiftFlyouts_{0}_x64.msix" -f $Version)
 if (Test-Path $msixOut) { Remove-Item -Force $msixOut }
 
 Write-Host "Packing MSIX package: $msixOut" -ForegroundColor Cyan

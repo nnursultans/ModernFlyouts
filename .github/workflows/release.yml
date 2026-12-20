@@ -94,7 +94,7 @@ jobs:
           New-Item -ItemType Directory -Path release-win -Force | Out-Null
           Copy-Item "bin\Release\ModernFlyouts.exe" "release-win\ModernFlyouts.exe"
           Copy-Item "dist\ModernFlyouts_Setup.exe" "release-win\ModernFlyouts_Setup.exe"
-          Copy-Item "dist\ModernFlyouts_*.msix" "release-win\"
+          Copy-Item "dist\*.msix" "release-win\"
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
@@ -174,7 +174,7 @@ jobs:
       - name: Create or update GitHub Release with fresh assets
         run: |
           ls -la release-assets
-          NEW_MSIX=$(basename release-assets/ModernFlyouts_*.msix)
+          NEW_MSIX=$(basename release-assets/*.msix)
 
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             PREV_TAG=$(git tag --sort=-v:refname | grep -vx "$TAG" | head -n 1 || true)

@@ -9,21 +9,21 @@ on:
   workflow_dispatch:
     inputs:
       package_name:
-        description: 'Partner Center Package/Identity/Name (leave default for generic build)'
+        description: 'Partner Center Package/Identity/Name'
         required: false
-        default: 'ModernFlyouts.FluentOSD'
+        default: 'Nurik228.SwiftFlyouts'
       display_name:
         description: 'Reserved Microsoft Store Display Name'
         required: false
-        default: 'ModernFlyouts'
+        default: 'SwiftFlyouts'
       publisher:
-        description: 'Partner Center Package/Identity/Publisher (e.g. CN=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX)'
+        description: 'Partner Center Package/Identity/Publisher'
         required: false
-        default: 'CN=ModernFlyouts'
+        default: 'CN=7D3BB1CA-4359-4AA0-AFE8-846B00E80C42'
       publisher_display_name:
         description: 'Partner Center Publisher Display Name'
         required: false
-        default: 'ModernFlyouts Custom'
+        default: 'Nurik228'
 
 jobs:
   build-msix:
@@ -35,10 +35,10 @@ jobs:
       - name: Build MSIX package
         shell: pwsh
         run: |
-          $pkgName = if ("${{ inputs.package_name }}") { "${{ inputs.package_name }}" } else { "ModernFlyouts.FluentOSD" }
-          $dispName = if ("${{ inputs.display_name }}") { "${{ inputs.display_name }}" } else { "ModernFlyouts" }
-          $pub = if ("${{ inputs.publisher }}") { "${{ inputs.publisher }}" } else { "CN=ModernFlyouts" }
-          $pubDisp = if ("${{ inputs.publisher_display_name }}") { "${{ inputs.publisher_display_name }}" } else { "ModernFlyouts Custom" }
+          $pkgName = if ("${{ inputs.package_name }}") { "${{ inputs.package_name }}" } else { "Nurik228.SwiftFlyouts" }
+          $dispName = if ("${{ inputs.display_name }}") { "${{ inputs.display_name }}" } else { "SwiftFlyouts" }
+          $pub = if ("${{ inputs.publisher }}") { "${{ inputs.publisher }}" } else { "CN=7D3BB1CA-4359-4AA0-AFE8-846B00E80C42" }
+          $pubDisp = if ("${{ inputs.publisher_display_name }}") { "${{ inputs.publisher_display_name }}" } else { "Nurik228" }
 
           powershell -NoProfile -ExecutionPolicy Bypass -File Packaging\MSIX\build_msix.ps1 `
             -PackageName $pkgName `
