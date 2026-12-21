@@ -77,6 +77,13 @@ jobs:
             [regex]::Replace($c, 'AssemblyFileVersion\("[^"]+"\)', "AssemblyFileVersion(`"$ver4`")")
           }
 
+          if (Test-Path "Installer\installer.manifest") {
+            Update-VersionInFile "Installer\installer.manifest" {
+              param($c)
+              [regex]::Replace($c, 'assemblyIdentity version="[^"]+"', "assemblyIdentity version=`"$ver4`"")
+            }
+          }
+
       - name: Build Windows portable EXE and Setup Wizard
         shell: pwsh
         run: |

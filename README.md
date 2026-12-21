@@ -15,9 +15,13 @@ A lightweight, native **C# / WPF** utility for **Windows 10 & Windows 11** (plus
 - **Windows 11 & OEM Bottom OSD Suppression:**
   - Directly intercepts hardware Volume & Media keys via `WH_KEYBOARD_LL` and drives CoreAudio/`SMTC` natively so Windows 11's bottom volume bar never appears.
   - Real-time `SetWinEventHook` suppression for legacy Windows OSD (`NativeHWNDHost`), Windows 11 bottom brightness pill, Logitech Options+ (`logioptionsplus_agent`), and Lenovo Hotkeys (`FnHotkeyUtility`) bottom popups.
-- **System Hardware & Key Indicators:**
+- **System Hardware, Quick Controls & Key Indicators:**
+  - **Microphone Control (`CoreAudio`):** live microphone mute/unmute OSD, input gain slider (with mouse-wheel fine-tuning), synchronized default & communications (`Discord`/`Teams`/`Zoom`) mute toggle, and **`Ctrl + Alt + M`** global shortcut.
+  - **Touchpad Toggle & OSD:** monitors Precision Touchpad / Synaptics / ELAN status and lets you toggle Touchpad On/Off directly from the flyout, tray menu, or settings.
+  - **Airplane Mode Toggle & OSD:** monitors and actively toggles Windows wireless radios (`Wi-Fi`, `Bluetooth`, `MobileBroadband`) while remembering previously active radios.
+  - **External Monitors & Display Projection:** detects external monitor connect/disconnect events (HDMI / DisplayPort / USB-C) and provides a 1-click **4-mode Display Projection Switcher** (`PC screen only`, `Duplicate`, `Extend`, `Second screen only`).
+  - **Quick Controls Bar in Flyout:** compact Windows 11-style quick action tiles (`Mic`, `Touchpad`, `Airplane`, `Monitors`) right inside the flyout.
   - **Display Brightness:** labeled interactive brightness slider and live hardware backlight monitoring via `WMI`.
-  - **Airplane Mode:** monitors Windows wireless radios (`Wi-Fi`, `Bluetooth`, `MobileBroadband`).
   - **Lock Keys:** non-intrusive indicators for `Caps Lock`, `Num Lock`, `Scroll Lock`, and `Insert / Overtype` (ignores `Ctrl+Insert` and `Shift+Insert` clipboard shortcuts).
 - **Multi-Language Support (Instant Hot-Switch, No Restart):**
   - Automatic Windows UI language detection (`Auto`) + **8 built-in languages**:
@@ -27,7 +31,7 @@ A lightweight, native **C# / WPF** utility for **Windows 10 & Windows 11** (plus
   - **Interactive Accent Color Swatches** (Windows DWM Accent Sync + 6 curated Fluent color presets) and thin Fluent scrollbars.
   - **Visual 6-Zone Screen Placement Picker** + multi-monitor selection (Primary Monitor, Active Cursor Monitor, or specific display) and free drag-and-drop via `TopBar`.
   - **No-Activate OSD (`WS_EX_NOACTIVATE`):** never steals focus from full-screen games or active windows.
-  - **Quick Summon Shortcut (`Ctrl + Alt + F`)**, **`.mflyout` Presets** (export/import), **`modernflyouts://` URL protocol** (`settings`, `settings/appearance`, `settings/modules`, `settings/about`, `show`, `brightness`, `pause`, `resume`), and **Windows Default Apps** integration.
+  - **Quick Shortcuts (`Ctrl + Alt + F` / `Ctrl + Alt + M`)**, **`.mflyout` Presets** (export/import), **`modernflyouts://` URL protocol** (`settings`, `show`, `brightness`, `mic`, `touchpad`, `airplane`, `display`, `pause`, `resume`), and **Windows Default Apps** integration.
   - **About & Diagnostics Page:** quick links to GitHub, rotating error log (`error.log`), settings folder, shortcuts reference, atomic debounced config saves, and one-click Reset to Defaults.
 - **Windows 10 & Windows 11 Adaptive Engine:**
   - Full **Windows 10** support (1803–22H2+): adaptive dark title bar (`DWMWA` attributes `20` & `19`), zero-lag drag-safe Win10 Acrylic (`SetWindowCompositionAttribute` with automatic `BlurBehind` while dragging), DPI-aware `SetWindowRgn` rounded corners, selectable **Corner Style** (`Auto`, `Rounded Win 11`, `Sharp Win 10 Classic`), HiDPI `NativeHWNDHost` suppression, and safe `SMTC` guard for pre-1809 builds.
@@ -59,10 +63,10 @@ Output installer: `dist\SwiftFlyouts_Setup.exe`
 
 ## Project Structure
 
-- `Core/` — atomic debounced settings & presets (`AppSettings`), 9-language hot-switch engine (`LocalizationManager`), dynamic Light/Dark + Windows Accent theming (`ThemeManager`), Win32/DWM/WinEvent OSD suppressor (`NativeMethods`), Windows Default Apps registration (`ShellRegistration`), rotating crash logger (`Logger`), and `WinRT` async bridge (`WinRtBridge`).
-- `Modules/` — system modules for `AudioModule` (CoreAudio + friendly device name), `MediaModule` (`SMTC` + multi-session + seeking), `BrightnessModule` (`WMI`), `AirplaneModeModule` (`Radios`), and `LockKeysModule` (`WH_KEYBOARD_LL` + `Ctrl+Alt+F`).
+- `Core/` — atomic debounced settings & presets (`AppSettings`), 8-language hot-switch engine (`LocalizationManager`), dynamic Light/Dark + Windows Accent theming (`ThemeManager`), Win32/DWM/WinEvent OSD suppressor (`NativeMethods`), Windows Default Apps registration (`ShellRegistration`), rotating crash logger (`Logger`), and `WinRT` async bridge (`WinRtBridge`).
+- `Modules/` — system modules for `AudioModule`, `MicrophoneModule`, `MediaModule` (`SMTC` + multi-session + seeking), `BrightnessModule` (`WMI`), `TouchpadModule`, `AirplaneModeModule` (`Radios`), `DisplayMonitorModule` (multi-monitor detection & projection), and `LockKeysModule` (`WH_KEYBOARD_LL`).
 - `UI/` — `FlyoutWindow`, `SettingsWindow`, and `TrayIconManager`.
-- `Installer/` — multi-resolution `.ico` generator, multilingual `SetupWizardProgram.cs`, `UninstallerProgram.cs`, and packaging script.
+- `Installer/` — modular Windows 11 Fluent Setup Wizard (`Setup.Engine.cs`, `Setup.Ui.cs`, `Setup.Xaml.cs`) with atomic rollback, modern Fluent `UninstallerProgram.cs`, multi-resolution `.ico` generator, and packaging script.
 - `iOS/` — native Swift / SwiftUI iOS 16.2+ project (`project.yml`, `ModernFlyouts/`, `ModernFlyoutsWidgets/` Live Activity & Dynamic Island, `Shared/`).
 - `.github/workflows/ios-build.yml` — automated `macos-latest` Xcode build producing unsigned `.ipa` artifacts.
 
