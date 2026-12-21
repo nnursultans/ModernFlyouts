@@ -38,6 +38,10 @@ namespace ModernFlyouts.Core
             ShowOnTrackChange = false;
             BrightnessModuleEnabled = true;
             AirplaneModeModuleEnabled = true;
+            MicrophoneModuleEnabled = true;
+            TouchpadModuleEnabled = true;
+            DisplayModuleEnabled = true;
+            ShowQuickControlsInFlyout = true;
             LockKeysModuleEnabled = true;
             CapsLockEnabled = true;
             NumLockEnabled = true;
@@ -80,6 +84,10 @@ namespace ModernFlyouts.Core
         public bool ShowOnTrackChange { get; set; }
         public bool BrightnessModuleEnabled { get; set; }
         public bool AirplaneModeModuleEnabled { get; set; }
+        public bool MicrophoneModuleEnabled { get; set; }
+        public bool TouchpadModuleEnabled { get; set; }
+        public bool DisplayModuleEnabled { get; set; }
+        public bool ShowQuickControlsInFlyout { get; set; }
         public bool LockKeysModuleEnabled { get; set; }
         public bool CapsLockEnabled { get; set; }
         public bool NumLockEnabled { get; set; }

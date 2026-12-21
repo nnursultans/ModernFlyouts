@@ -479,7 +479,184 @@
                 </Grid>
             </StackPanel>
 
-            <!-- 4. LOCK KEYS & AIRPLANE MODE INDICATOR SECTION -->
+            <!-- 4. MICROPHONE SECTION -->
+            <StackPanel x:Name="MicrophoneSection"
+                        Visibility="Collapsed"
+                        Margin="0,2,0,2"
+                        Background="Transparent"
+                        MouseWheel="OnMicSectionMouseWheel">
+                <Grid Margin="4,0,4,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="MicHeaderGlyphText"
+                               Text="&#xE720;"
+                               FontFamily="{StaticResource FluentIconsFont}"
+                               FontSize="12"
+                               Foreground="{DynamicResource AccentBrush}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,7,0" />
+                    <TextBlock x:Name="MicDeviceNameText"
+                               Grid.Column="1"
+                               Text="Microphone"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                    <Button x:Name="MicPillToggleBtn"
+                            Grid.Column="2"
+                            Cursor="Hand"
+                            Focusable="False"
+                            BorderThickness="0"
+                            Background="Transparent"
+                            Padding="0"
+                            Click="OnMicMuteButtonClick">
+                        <Border x:Name="MicStatePill"
+                                CornerRadius="9"
+                                Padding="8,2"
+                                Background="{DynamicResource AccentBrush}">
+                            <TextBlock x:Name="MicStatePillText"
+                                       Text="ON"
+                                       FontSize="10"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource OnAccentBrush}" />
+                        </Border>
+                    </Button>
+                </Grid>
+
+                <Grid Margin="0,1,0,2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="38" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button x:Name="MicMuteBtn"
+                            Grid.Column="0"
+                            Width="34"
+                            Height="34"
+                            Style="{StaticResource FluentIconButtonStyle}"
+                            Click="OnMicMuteButtonClick">
+                        <TextBlock x:Name="MicGlyphText"
+                                   Text="&#xE720;"
+                                   FontFamily="{StaticResource FluentIconsFont}"
+                                   FontSize="16"
+                                   Foreground="{DynamicResource PrimaryTextBrush}" />
+                    </Button>
+
+                    <Slider x:Name="MicVolumeSlider"
+                            Grid.Column="1"
+                            Minimum="0"
+                            Maximum="100"
+                            TickFrequency="1"
+                            IsSnapToTickEnabled="True"
+                            Margin="8,0,8,0"
+                            Style="{StaticResource FluentSliderStyle}"
+                            ValueChanged="OnMicSliderValueChanged" />
+
+                    <TextBlock x:Name="MicVolumeValueText"
+                               Grid.Column="2"
+                               Text="100"
+                               FontSize="13.5"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource PrimaryTextBrush}"
+                               VerticalAlignment="Center"
+                               HorizontalAlignment="Right"
+                               Margin="0,0,4,0" />
+                </Grid>
+            </StackPanel>
+
+            <!-- 5. EXTERNAL MONITORS & PROJECTION SECTION -->
+            <StackPanel x:Name="DisplaySection"
+                        Visibility="Collapsed"
+                        Margin="0,2,0,2">
+                <Grid Margin="2,0,2,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="32"
+                            Height="32"
+                            CornerRadius="8"
+                            Background="{DynamicResource AccentSubtleBrush}"
+                            Margin="0,0,10,0">
+                        <TextBlock Text="&#xE7F4;"
+                                   FontFamily="{StaticResource FluentIconsFont}"
+                                   FontSize="15"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="DisplayTitleText"
+                                   Text="Monitors &amp; Projection"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="DisplaySummaryText"
+                                   Text="1 Display"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Grid>
+
+                <UniformGrid Columns="2" Rows="2">
+                    <Button x:Name="ProjInternalBtn"
+                            Tag="Internal"
+                            Margin="0,0,4,6"
+                            Padding="8,7"
+                            HorizontalContentAlignment="Left"
+                            Style="{StaticResource FluentSecondaryButtonStyle}"
+                            Click="OnProjectionModeBtnClick">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="ProjInternalGlyph" Text="&#xE7F4;" FontFamily="{StaticResource FluentIconsFont}" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <TextBlock x:Name="ProjInternalText" Text="PC screen only" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="118" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="ProjCloneBtn"
+                            Tag="Clone"
+                            Margin="4,0,0,6"
+                            Padding="8,7"
+                            HorizontalContentAlignment="Left"
+                            Style="{StaticResource FluentSecondaryButtonStyle}"
+                            Click="OnProjectionModeBtnClick">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="ProjCloneGlyph" Text="&#xE8B9;" FontFamily="{StaticResource FluentIconsFont}" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <TextBlock x:Name="ProjCloneText" Text="Duplicate" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="118" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="ProjExtendBtn"
+                            Tag="Extend"
+                            Margin="0,0,4,0"
+                            Padding="8,7"
+                            HorizontalContentAlignment="Left"
+                            Style="{StaticResource FluentSecondaryButtonStyle}"
+                            Click="OnProjectionModeBtnClick">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="ProjExtendGlyph" Text="&#xE7F8;" FontFamily="{StaticResource FluentIconsFont}" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <TextBlock x:Name="ProjExtendText" Text="Extend" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="118" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="ProjExternalBtn"
+                            Tag="External"
+                            Margin="4,0,0,0"
+                            Padding="8,7"
+                            HorizontalContentAlignment="Left"
+                            Style="{StaticResource FluentSecondaryButtonStyle}"
+                            Click="OnProjectionModeBtnClick">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="ProjExternalGlyph" Text="&#xE7F7;" FontFamily="{StaticResource FluentIconsFont}" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <TextBlock x:Name="ProjExternalText" Text="Second screen" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="118" />
+                        </StackPanel>
+                    </Button>
+                </UniformGrid>
+            </StackPanel>
+
+            <!-- 6. LOCK KEYS, TOUCHPAD & AIRPLANE MODE INDICATOR SECTION -->
             <Grid x:Name="StatusIndicatorSection"
                   Visibility="Collapsed"
                   Margin="2,4,2,2">
@@ -519,19 +696,120 @@
                                Foreground="{DynamicResource SecondaryTextBrush}" />
                 </StackPanel>
 
-                <Border x:Name="StatusStatePill"
+                <Button x:Name="StatusPillBtn"
                         Grid.Column="2"
-                        CornerRadius="10"
-                        Padding="9,3"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Padding="0"
+                        Focusable="False"
+                        Cursor="Hand"
                         VerticalAlignment="Center"
-                        Background="{DynamicResource AccentBrush}">
-                    <TextBlock x:Name="StatusPillLabel"
-                               Text="ON"
-                               FontSize="10.5"
-                               FontWeight="Bold"
-                               Foreground="{DynamicResource OnAccentBrush}" />
-                </Border>
+                        Click="OnStatusPillClick">
+                    <Border x:Name="StatusStatePill"
+                            CornerRadius="10"
+                            Padding="9,3"
+                            Background="{DynamicResource AccentBrush}">
+                        <TextBlock x:Name="StatusPillLabel"
+                                   Text="ON"
+                                   FontSize="10.5"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource OnAccentBrush}" />
+                    </Border>
+                </Button>
             </Grid>
+
+            <!-- 7. QUICK CONTROLS BAR (Windows 11 Quick Settings Style: Mic, Touchpad, Airplane, Monitors) -->
+            <StackPanel x:Name="QuickControlsSection" Visibility="Collapsed">
+                <Border Height="1"
+                        Background="{DynamicResource CardBorderBrush}"
+                        Margin="2,8,2,8" />
+                <UniformGrid Columns="4" Rows="1">
+                    <Button x:Name="QuickMicBtn"
+                            Margin="0,0,4,0"
+                            Padding="4,6"
+                            Style="{StaticResource FluentSecondaryButtonStyle}"
+                            Click="OnQuickMicClick"
+                            MouseRightButtonUp="OnQuickMicRightClick">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock x:Name="QuickMicGlyph"
+                                       Text="&#xE720;"
+                                       FontFamily="{StaticResource FluentIconsFont}"
+                                       FontSize="14"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock x:Name="QuickMicLabel"
+                                       Text="Mic"
+                                       FontSize="10.5"
+                                       Margin="0,3,0,0"
+                                       HorizontalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxWidth="72" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="QuickTouchpadBtn"
+                            Margin="2,0,2,0"
+                            Padding="4,6"
+                            Style="{StaticResource FluentSecondaryButtonStyle}"
+                            Click="OnQuickTouchpadClick">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock x:Name="QuickTouchpadGlyph"
+                                       Text="&#xEFA5;"
+                                       FontFamily="{StaticResource FluentIconsFont}"
+                                       FontSize="14"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock x:Name="QuickTouchpadLabel"
+                                       Text="Touchpad"
+                                       FontSize="10.5"
+                                       Margin="0,3,0,0"
+                                       HorizontalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxWidth="72" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="QuickAirplaneBtn"
+                            Margin="2,0,2,0"
+                            Padding="4,6"
+                            Style="{StaticResource FluentSecondaryButtonStyle}"
+                            Click="OnQuickAirplaneClick">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock x:Name="QuickAirplaneGlyph"
+                                       Text="&#xE709;"
+                                       FontFamily="{StaticResource FluentIconsFont}"
+                                       FontSize="14"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock x:Name="QuickAirplaneLabel"
+                                       Text="Airplane"
+                                       FontSize="10.5"
+                                       Margin="0,3,0,0"
+                                       HorizontalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxWidth="72" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="QuickDisplayBtn"
+                            Margin="4,0,0,0"
+                            Padding="4,6"
+                            Style="{StaticResource FluentSecondaryButtonStyle}"
+                            Click="OnQuickDisplayClick">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock x:Name="QuickDisplayGlyph"
+                                       Text="&#xE7F4;"
+                                       FontFamily="{StaticResource FluentIconsFont}"
+                                       FontSize="14"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock x:Name="QuickDisplayLabel"
+                                       Text="Monitors"
+                                       FontSize="10.5"
+                                       Margin="0,3,0,0"
+                                       HorizontalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxWidth="72" />
+                        </StackPanel>
+                    </Button>
+                </UniformGrid>
+            </StackPanel>
         </StackPanel>
     </Border>
 </Window>

@@ -123,6 +123,9 @@
     <Compile Include="Modules\MediaModule.cs" />
     <Compile Include="Modules\BrightnessModule.cs" />
     <Compile Include="Modules\AirplaneModeModule.cs" />
+    <Compile Include="Modules\MicrophoneModule.cs" />
+    <Compile Include="Modules\TouchpadModule.cs" />
+    <Compile Include="Modules\DisplayMonitorModule.cs" />
     <Compile Include="Modules\LockKeysModule.cs" />
     <Compile Include="UI\FlyoutWindow.xaml.cs">
       <DependentUpon>FlyoutWindow.xaml</DependentUpon>

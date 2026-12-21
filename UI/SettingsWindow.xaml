@@ -712,7 +712,8 @@
 
                             <CheckBox x:Name="ShowMediaToggle" Content="Show active media player card" Style="{StaticResource FluentToggleSwitchStyle}" Margin="0,0,0,10" Click="OnControlToggled" />
                             <CheckBox x:Name="ShowVolOnMediaKeysToggle" Content="Show volume slider on media keys" Style="{StaticResource FluentToggleSwitchStyle}" Margin="0,0,0,10" Click="OnControlToggled" />
-                            <CheckBox x:Name="TrackChangeToggle" Content="Show flyout when the track changes" Style="{StaticResource FluentToggleSwitchStyle}" Margin="0,0,0,14" Click="OnControlToggled" />
+                            <CheckBox x:Name="TrackChangeToggle" Content="Show flyout when the track changes" Style="{StaticResource FluentToggleSwitchStyle}" Margin="0,0,0,10" Click="OnControlToggled" />
+                            <CheckBox x:Name="QuickControlsToggle" Content="Show quick controls bar in flyout" Style="{StaticResource FluentToggleSwitchStyle}" Margin="0,0,0,14" Click="OnControlToggled" />
 
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -765,14 +766,79 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE720;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="MicModTitleText" Style="{StaticResource CardTitleStyle}" Text="Microphone Module" />
+                                <TextBlock x:Name="MicModDescText" Style="{StaticResource CardDescStyle}" Text="Microphone mute/unmute OSD &amp; input gain" />
+                            </StackPanel>
+                            <Button x:Name="BtnToggleMicNow" Grid.Column="2" Content="Toggle" Style="{StaticResource FluentSecondaryButtonStyle}" VerticalAlignment="Center" Margin="0,0,12,0" Click="OnToggleMicNowClick" />
+                            <CheckBox x:Name="MicrophoneModuleToggle" Grid.Column="3" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xEFA5;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="TouchpadModTitleText" Style="{StaticResource CardTitleStyle}" Text="Touchpad Module" />
+                                <TextBlock x:Name="TouchpadModDescText" Style="{StaticResource CardDescStyle}" Text="Enable or disable Precision Touchpad" />
+                            </StackPanel>
+                            <Button x:Name="BtnToggleTouchpadNow" Grid.Column="2" Content="Toggle" Style="{StaticResource FluentSecondaryButtonStyle}" VerticalAlignment="Center" Margin="0,0,12,0" Click="OnToggleTouchpadNowClick" />
+                            <CheckBox x:Name="TouchpadModuleToggle" Grid.Column="3" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE709;" /></Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
                                 <TextBlock x:Name="AirModTitleText" Style="{StaticResource CardTitleStyle}" Text="Airplane Mode Module" />
                                 <TextBlock x:Name="AirModDescText" Style="{StaticResource CardDescStyle}" Text="Notification on radio changes" />
                             </StackPanel>
-                            <CheckBox x:Name="AirplaneModuleToggle" Grid.Column="2" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
+                            <Button x:Name="BtnToggleAirplaneNow" Grid.Column="2" Content="Toggle" Style="{StaticResource FluentSecondaryButtonStyle}" VerticalAlignment="Center" Margin="0,0,12,0" Click="OnToggleAirplaneNowClick" />
+                            <CheckBox x:Name="AirplaneModuleToggle" Grid.Column="3" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
                         </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE7F4;" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock x:Name="DisplayModTitleText" Style="{StaticResource CardTitleStyle}" Text="External Monitors &amp; Projection" />
+                                    <TextBlock x:Name="DisplayModDescText" Style="{StaticResource CardDescStyle}" Text="Monitor plug/unplug OSD &amp; display mode switcher" />
+                                </StackPanel>
+                                <CheckBox x:Name="DisplayModuleToggle" Grid.Column="2" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource SettingsCardBorderBrush}" Margin="0,12,0,10" />
+
+                            <WrapPanel>
+                                <Button x:Name="BtnProjInternal" Tag="Internal" Content="PC screen only" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,4" Click="OnSettingsProjectionClick" />
+                                <Button x:Name="BtnProjClone" Tag="Clone" Content="Duplicate" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,4" Click="OnSettingsProjectionClick" />
+                                <Button x:Name="BtnProjExtend" Tag="Extend" Content="Extend" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,4" Click="OnSettingsProjectionClick" />
+                                <Button x:Name="BtnProjExternal" Tag="External" Content="Second screen" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,0,4" Click="OnSettingsProjectionClick" />
+                            </WrapPanel>
+                        </StackPanel>
                     </Border>
 
                     <Border Style="{StaticResource SettingCardStyle}">
@@ -900,8 +966,11 @@
                             <TextBlock x:Name="PreviewDescText" Style="{StaticResource CardDescStyle}" Text="Click a button to test that flyout" Margin="0,2,0,12" />
                             <WrapPanel>
                                 <Button x:Name="BtnPreviewAudio" Content="Audio &amp; Media" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnTestAudioClick" />
+                                <Button x:Name="BtnPreviewMic" Content="Microphone" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnTestMicClick" />
                                 <Button x:Name="BtnPreviewBright" Content="Brightness" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnTestBrightnessClick" />
+                                <Button x:Name="BtnPreviewTouchpad" Content="Touchpad" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnTestTouchpadClick" />
                                 <Button x:Name="BtnPreviewAir" Content="Airplane Mode" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnTestAirplaneClick" />
+                                <Button x:Name="BtnPreviewDisplay" Content="Monitors" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnTestDisplayClick" />
                                 <Button x:Name="BtnPreviewCaps" Content="Caps Lock" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnTestCapsLockClick" />
                                 <Button x:Name="BtnPreviewInsert" Content="Insert / Overtype" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,0,8,8" Click="OnTestInsertClick" />
                             </WrapPanel>

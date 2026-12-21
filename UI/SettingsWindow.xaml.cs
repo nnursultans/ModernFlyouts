@@ -18,6 +18,9 @@ namespace ModernFlyouts.UI
         private readonly AudioModule _audio;
         private readonly BrightnessModule _brightness;
         private readonly AirplaneModeModule _airplane;
+        private readonly MicrophoneModule _microphone;
+        private readonly TouchpadModule _touchpad;
+        private readonly DisplayMonitorModule _display;
 
         private bool _loadingUi;
         private bool _allowClose;
@@ -31,12 +34,18 @@ namespace ModernFlyouts.UI
             FlyoutWindow flyout,
             AudioModule audio,
             BrightnessModule brightness,
-            AirplaneModeModule airplane)
+            AirplaneModeModule airplane,
+            MicrophoneModule microphone,
+            TouchpadModule touchpad,
+            DisplayMonitorModule display)
         {
             _flyout = flyout;
             _audio = audio;
             _brightness = brightness;
             _airplane = airplane;
+            _microphone = microphone;
+            _touchpad = touchpad;
+            _display = display;
 
             InitializeComponent();
             if (NativeMethods.IsPackagedMsix)
@@ -51,6 +60,7 @@ namespace ModernFlyouts.UI
             AppSettings.SettingsChanged += OnExternalSettingsChanged;
             ThemeManager.ThemeUpdated += OnThemeUpdated;
             LocalizationManager.LanguageChanged += OnLanguageChanged;
+            _display.DisplayChanged += OnHardwareDisplayChanged;
             Loaded += (s, e) => HighlightActiveAccentSwatch(AppSettings.Current.AccentColorMode);
         }
 
@@ -133,7 +143,25 @@ namespace ModernFlyouts.UI
             AppSettings.SettingsChanged -= OnExternalSettingsChanged;
             ThemeManager.ThemeUpdated -= OnThemeUpdated;
             LocalizationManager.LanguageChanged -= OnLanguageChanged;
+            _display.DisplayChanged -= OnHardwareDisplayChanged;
             base.OnClosed(e);
+        }
+
+        private void OnHardwareDisplayChanged(object sender, DisplayMonitorEventArgs e)
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                _loadingUi = true;
+                try
+                {
+                    RebuildLocalizedDropdowns();
+                    SelectComboByTag(MonitorCombo, AppSettings.Current.TargetMonitor);
+                }
+                finally
+                {
+                    _loadingUi = false;
+                }
+            }));
         }
 
         private void PopulateLanguageDropdown()
@@ -262,11 +290,29 @@ namespace ModernFlyouts.UI
                 ShowMediaToggle.Content = LocalizationManager.Get("ShowMediaOpt");
                 ShowVolOnMediaKeysToggle.Content = LocalizationManager.Get("ShowVolOnMediaOpt");
                 TrackChangeToggle.Content = LocalizationManager.Get("TrackChangeOpt");
+                QuickControlsToggle.Content = LocalizationManager.Get("QuickControlsOpt");
                 WheelStepLabelText.Text = LocalizationManager.Get("WheelStepLabel");
                 KeyStepLabelText.Text = LocalizationManager.Get("KeyStepLabel");
                 BrightModTitleText.Text = LocalizationManager.Get("BrightModTitle");
+                MicModTitleText.Text = LocalizationManager.Get("MicModTitle");
+                MicModDescText.Text = LocalizationManager.Get("MicModDesc");
+                TouchpadModTitleText.Text = LocalizationManager.Get("TouchpadModTitle");
+                TouchpadModDescText.Text = LocalizationManager.Get("TouchpadModDesc");
                 AirModTitleText.Text = LocalizationManager.Get("AirModTitle");
                 AirModDescText.Text = LocalizationManager.Get("AirModDesc");
+                DisplayModTitleText.Text = LocalizationManager.Get("DisplayModTitle");
+                DisplayModDescText.Text = LocalizationManager.Get("DisplayModDesc");
+
+                string toggleLbl = LocalizationManager.Get("ToggleActionBtn");
+                BtnToggleMicNow.Content = toggleLbl;
+                BtnToggleTouchpadNow.Content = toggleLbl;
+                BtnToggleAirplaneNow.Content = toggleLbl;
+
+                BtnProjInternal.Content = LocalizationManager.Get("ProjInternal");
+                BtnProjClone.Content = LocalizationManager.Get("ProjClone");
+                BtnProjExtend.Content = LocalizationManager.Get("ProjExtend");
+                BtnProjExternal.Content = LocalizationManager.Get("ProjExternal");
+
                 LockModTitleText.Text = LocalizationManager.Get("LockModTitle");
                 LockModDescText.Text = LocalizationManager.Get("LockModDesc");
 
@@ -288,8 +334,11 @@ namespace ModernFlyouts.UI
                 PreviewTitleText.Text = LocalizationManager.Get("PreviewTitle");
                 PreviewDescText.Text = LocalizationManager.Get("PreviewDesc");
                 BtnPreviewAudio.Content = LocalizationManager.Get("BtnPreviewAudio");
+                BtnPreviewMic.Content = LocalizationManager.Get("BtnPreviewMic");
                 BtnPreviewBright.Content = LocalizationManager.Get("BtnPreviewBright");
+                BtnPreviewTouchpad.Content = LocalizationManager.Get("BtnPreviewTouchpad");
                 BtnPreviewAir.Content = LocalizationManager.Get("BtnPreviewAir");
+                BtnPreviewDisplay.Content = LocalizationManager.Get("BtnPreviewDisplay");
                 BtnPreviewCaps.Content = LocalizationManager.Get("BtnPreviewCaps");
                 BtnPreviewInsert.Content = LocalizationManager.Get("BtnPreviewInsert");
 
@@ -361,11 +410,15 @@ namespace ModernFlyouts.UI
                 ShowMediaToggle.IsChecked = s.ShowMediaInAudioFlyout;
                 ShowVolOnMediaKeysToggle.IsChecked = s.ShowVolumeOnMediaKeys;
                 TrackChangeToggle.IsChecked = s.ShowOnTrackChange;
+                QuickControlsToggle.IsChecked = s.ShowQuickControlsInFlyout;
                 SelectComboByTag(WheelStepCombo, s.VolumeWheelStep.ToString());
                 SelectComboByTag(KeyStepCombo, s.VolumeKeyStep.ToString());
 
                 BrightnessModuleToggle.IsChecked = s.BrightnessModuleEnabled;
+                MicrophoneModuleToggle.IsChecked = s.MicrophoneModuleEnabled;
+                TouchpadModuleToggle.IsChecked = s.TouchpadModuleEnabled;
                 AirplaneModuleToggle.IsChecked = s.AirplaneModeModuleEnabled;
+                DisplayModuleToggle.IsChecked = s.DisplayModuleEnabled;
 
                 LockKeysModuleToggle.IsChecked = s.LockKeysModuleEnabled;
                 CapsLockToggle.IsChecked = s.CapsLockEnabled;
@@ -651,8 +704,12 @@ namespace ModernFlyouts.UI
             s.ShowMediaInAudioFlyout = ShowMediaToggle.IsChecked == true;
             s.ShowVolumeOnMediaKeys = ShowVolOnMediaKeysToggle.IsChecked == true;
             s.ShowOnTrackChange = TrackChangeToggle.IsChecked == true;
+            s.ShowQuickControlsInFlyout = QuickControlsToggle.IsChecked == true;
             s.BrightnessModuleEnabled = BrightnessModuleToggle.IsChecked == true;
+            s.MicrophoneModuleEnabled = MicrophoneModuleToggle.IsChecked == true;
+            s.TouchpadModuleEnabled = TouchpadModuleToggle.IsChecked == true;
             s.AirplaneModeModuleEnabled = AirplaneModuleToggle.IsChecked == true;
+            s.DisplayModuleEnabled = DisplayModuleToggle.IsChecked == true;
 
             s.LockKeysModuleEnabled = LockKeysModuleToggle.IsChecked == true;
             s.CapsLockEnabled = CapsLockToggle.IsChecked == true;
@@ -924,6 +981,58 @@ namespace ModernFlyouts.UI
         {
             EnsureUnpausedAndModule(() => AppSettings.Current.AirplaneModeModuleEnabled = true);
             _flyout.ShowAirplaneFlyout(_airplane.IsAirplaneModeOn);
+        }
+
+        private void OnTestMicClick(object sender, RoutedEventArgs e)
+        {
+            EnsureUnpausedAndModule(() => AppSettings.Current.MicrophoneModuleEnabled = true);
+            _flyout.ShowMicrophoneFlyout(_microphone.CurrentVolumePercent, _microphone.IsMuted);
+        }
+
+        private void OnTestTouchpadClick(object sender, RoutedEventArgs e)
+        {
+            EnsureUnpausedAndModule(() => AppSettings.Current.TouchpadModuleEnabled = true);
+            _flyout.ShowTouchpadFlyout(_touchpad.IsEnabled);
+        }
+
+        private void OnTestDisplayClick(object sender, RoutedEventArgs e)
+        {
+            EnsureUnpausedAndModule(() => AppSettings.Current.DisplayModuleEnabled = true);
+            _flyout.ShowDisplayProjectionFlyout();
+        }
+
+        private void OnToggleMicNowClick(object sender, RoutedEventArgs e)
+        {
+            EnsureUnpausedAndModule(() => AppSettings.Current.MicrophoneModuleEnabled = true);
+            _microphone.ToggleMuteAndNotifyFlyout();
+        }
+
+        private async void OnToggleTouchpadNowClick(object sender, RoutedEventArgs e)
+        {
+            EnsureUnpausedAndModule(() => AppSettings.Current.TouchpadModuleEnabled = true);
+            await _touchpad.ToggleAndNotifyAsync();
+        }
+
+        private async void OnToggleAirplaneNowClick(object sender, RoutedEventArgs e)
+        {
+            EnsureUnpausedAndModule(() => AppSettings.Current.AirplaneModeModuleEnabled = true);
+            await _airplane.ToggleAirplaneModeAsync();
+        }
+
+        private void OnSettingsProjectionClick(object sender, RoutedEventArgs e)
+        {
+            var btn = sender as Button;
+            if (btn == null || !(btn.Tag is string)) return;
+            EnsureUnpausedAndModule(() => AppSettings.Current.DisplayModuleEnabled = true);
+
+            string tag = (string)btn.Tag;
+            DisplayProjectionMode mode = DisplayProjectionMode.Extend;
+            if (tag == "Internal") mode = DisplayProjectionMode.Internal;
+            else if (tag == "Clone") mode = DisplayProjectionMode.Clone;
+            else if (tag == "Extend") mode = DisplayProjectionMode.Extend;
+            else if (tag == "External") mode = DisplayProjectionMode.External;
+
+            _display.SetProjectionMode(mode, triggerFlyout: true);
         }
 
         private void OnTestCapsLockClick(object sender, RoutedEventArgs e)

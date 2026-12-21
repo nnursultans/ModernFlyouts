@@ -23,6 +23,9 @@ namespace ModernFlyouts
         private MediaModule _mediaModule;
         private BrightnessModule _brightnessModule;
         private AirplaneModeModule _airplaneModule;
+        private MicrophoneModule _microphoneModule;
+        private TouchpadModule _touchpadModule;
+        private DisplayMonitorModule _displayModule;
         private LockKeysModule _lockKeysModule;
 
         private FlyoutWindow _flyoutWindow;
@@ -78,21 +81,43 @@ namespace ModernFlyouts
             _mediaModule = new MediaModule();
             _brightnessModule = new BrightnessModule();
             _airplaneModule = new AirplaneModeModule();
+            _microphoneModule = new MicrophoneModule();
+            _touchpadModule = new TouchpadModule();
+            _displayModule = new DisplayMonitorModule();
             _lockKeysModule = new LockKeysModule();
 
-            _flyoutWindow = new FlyoutWindow(_audioModule, _mediaModule, _brightnessModule);
+            _flyoutWindow = new FlyoutWindow(
+                _audioModule,
+                _mediaModule,
+                _brightnessModule,
+                _airplaneModule,
+                _microphoneModule,
+                _touchpadModule,
+                _displayModule);
             _flyoutWindow.EnsureHandleReady();
             _flyoutWindow.OpenSettingsRequested += (s, args) => ShowSettingsWindow();
 
-            _settingsWindow = new SettingsWindow(_flyoutWindow, _audioModule, _brightnessModule, _airplaneModule);
+            _settingsWindow = new SettingsWindow(
+                _flyoutWindow,
+                _audioModule,
+                _brightnessModule,
+                _airplaneModule,
+                _microphoneModule,
+                _touchpadModule,
+                _displayModule);
             _settingsWindow.UpdateInstallerLaunched += (s, args) => ExitApplication();
 
             _trayManager = new TrayIconManager();
             _trayManager.ShowFlyoutRequested += (s, args) =>
                 _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted);
             _trayManager.OpenSettingsRequested += (s, args) => ShowSettingsWindow();
+            _trayManager.ToggleMicRequested += (s, args) => _microphoneModule.ToggleMuteAndNotifyFlyout();
+            _trayManager.ToggleTouchpadRequested += async (s, args) => await _touchpadModule.ToggleAndNotifyAsync();
+            _trayManager.ToggleAirplaneRequested += async (s, args) => await _airplaneModule.ToggleAirplaneModeAsync();
+            _trayManager.ProjectionModeRequested += (s, mode) => _displayModule.SetProjectionMode(mode, triggerFlyout: true);
             _trayManager.ExitRequested += (s, args) => ExitApplication();
             _trayManager.UpdateBalloonClicked += (s, info) => ShowUpdateInsideSettings(info);
+            RefreshTrayHardwareStates();
 
             WireModuleEvents();
             StartIpcServer();
@@ -208,6 +233,22 @@ namespace ModernFlyouts
                 else if (action == "brightness")
                 {
                     _flyoutWindow.ShowBrightnessFlyout(_brightnessModule.CurrentBrightness);
+                }
+                else if (action == "mic" || action == "microphone")
+                {
+                    _microphoneModule.ToggleMuteAndNotifyFlyout();
+                }
+                else if (action == "touchpad")
+                {
+                    var tpTask = _touchpadModule.ToggleAndNotifyAsync();
+                }
+                else if (action == "airplane")
+                {
+                    var airTask = _airplaneModule.ToggleAirplaneModeAsync();
+                }
+                else if (action == "display" || action == "monitors" || action == "project")
+                {
+                    _flyoutWindow.ShowDisplayProjectionFlyout();
                 }
                 else if (action == "pause")
                 {
@@ -335,7 +376,53 @@ namespace ModernFlyouts
 
             _airplaneModule.StateChanged += (s, args) =>
             {
+                RefreshTrayHardwareStates();
                 _flyoutWindow.ShowAirplaneFlyout(args.IsEnabled);
+            };
+
+            _microphoneModule.StateChanged += (s, args) =>
+            {
+                RefreshTrayHardwareStates();
+                if (args.TriggerFlyout)
+                {
+                    _flyoutWindow.ShowMicrophoneFlyout(args.VolumePercent, args.IsMuted);
+                }
+                else if (_flyoutWindow.IsVisible)
+                {
+                    _flyoutWindow.UpdateMicControls(args.VolumePercent, args.IsMuted);
+                    _flyoutWindow.RefreshQuickControlsState();
+                }
+            };
+
+            _touchpadModule.StateChanged += (s, args) =>
+            {
+                RefreshTrayHardwareStates();
+                if (args.TriggerFlyout)
+                {
+                    _flyoutWindow.ShowTouchpadFlyout(args.IsEnabled);
+                }
+                else if (_flyoutWindow.IsVisible)
+                {
+                    _flyoutWindow.RefreshQuickControlsState();
+                }
+            };
+
+            _displayModule.DisplayChanged += (s, args) =>
+            {
+                RefreshTrayHardwareStates();
+                if (args.TriggerFlyout)
+                {
+                    _flyoutWindow.ShowDisplayFlyout(args);
+                }
+                else if (_flyoutWindow.IsVisible)
+                {
+                    _flyoutWindow.RefreshQuickControlsState();
+                }
+            };
+
+            _lockKeysModule.MicMuteHotkeyTriggered += (s, args) =>
+            {
+                _microphoneModule.ToggleMuteAndNotifyFlyout();
             };
 
             _lockKeysModule.LockKeyTriggered += (s, args) =>
@@ -432,6 +519,16 @@ namespace ModernFlyouts
             CleanupResources();
         }
 
+        private void RefreshTrayHardwareStates()
+        {
+            if (_trayManager == null) return;
+            _trayManager.UpdateHardwareStates(
+                _microphoneModule != null && _microphoneModule.IsMicrophoneActive,
+                _touchpadModule != null && _touchpadModule.IsEnabled,
+                _airplaneModule != null && _airplaneModule.IsAirplaneModeOn,
+                _displayModule != null ? _displayModule.CurrentProjectionMode : DisplayProjectionMode.Internal);
+        }
+
         private void CleanupResources()
         {
             _ipcRunning = false;
@@ -446,6 +543,9 @@ namespace ModernFlyouts
 
             if (_trayManager != null) { _trayManager.Dispose(); _trayManager = null; }
             if (_lockKeysModule != null) { _lockKeysModule.Dispose(); _lockKeysModule = null; }
+            if (_displayModule != null) { _displayModule.Dispose(); _displayModule = null; }
+            if (_touchpadModule != null) { _touchpadModule.Dispose(); _touchpadModule = null; }
+            if (_microphoneModule != null) { _microphoneModule.Dispose(); _microphoneModule = null; }
             if (_airplaneModule != null) { _airplaneModule.Dispose(); _airplaneModule = null; }
             if (_brightnessModule != null) { _brightnessModule.Dispose(); _brightnessModule = null; }
             if (_mediaModule != null) { _mediaModule.Dispose(); _mediaModule = null; }

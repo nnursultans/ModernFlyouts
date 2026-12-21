@@ -15,14 +15,20 @@ namespace ModernFlyouts.UI
         private readonly AudioModule _audio;
         private readonly MediaModule _media;
         private readonly BrightnessModule _brightness;
+        private readonly AirplaneModeModule _airplane;
+        private readonly MicrophoneModule _microphone;
+        private readonly TouchpadModule _touchpad;
+        private readonly DisplayMonitorModule _display;
 
         private readonly DispatcherTimer _hideTimer;
         private readonly DispatcherTimer _timelineTickTimer;
         private IntPtr _hwnd = IntPtr.Zero;
         private bool _updatingAudioUi;
         private bool _updatingBrightnessUi;
+        private bool _updatingMicUi;
         private bool _updatingSeekUi;
         private bool _isUserSeeking;
+        private Action _statusPillToggleAction;
 
         // Custom non-activating drag state
         private bool _isDragging;
@@ -32,11 +38,22 @@ namespace ModernFlyouts.UI
 
         public event EventHandler OpenSettingsRequested;
 
-        public FlyoutWindow(AudioModule audio, MediaModule media, BrightnessModule brightness)
+        public FlyoutWindow(
+            AudioModule audio,
+            MediaModule media,
+            BrightnessModule brightness,
+            AirplaneModeModule airplane,
+            MicrophoneModule microphone,
+            TouchpadModule touchpad,
+            DisplayMonitorModule display)
         {
             _audio = audio;
             _media = media;
             _brightness = brightness;
+            _airplane = airplane;
+            _microphone = microphone;
+            _touchpad = touchpad;
+            _display = display;
 
             InitializeComponent();
 
@@ -57,6 +74,7 @@ namespace ModernFlyouts.UI
 
             ApplyLocalizedTooltips();
             ApplyScaleFromSettings();
+            RefreshQuickControlsState();
         }
 
         protected override void OnClosed(EventArgs e)
@@ -116,7 +134,9 @@ namespace ModernFlyouts.UI
             {
                 ApplyLocalizedTooltips();
                 UpdateAudioControls(_audio.CurrentVolumePercent, _audio.IsMuted);
+                UpdateMicControls(_microphone.CurrentVolumePercent, _microphone.IsMuted);
                 ApplyMediaSnapshot(_media.LatestSnapshot);
+                RefreshQuickControlsState();
             }));
         }
 
@@ -136,6 +156,21 @@ namespace ModernFlyouts.UI
             PrevSessionBtn.ToolTip = LocalizationManager.Get("PrevSessionTooltip");
             NextSessionBtn.ToolTip = LocalizationManager.Get("NextSessionTooltip");
             BrightnessLabelText.Text = LocalizationManager.Get("BrightnessLabel");
+
+            MicMuteBtn.ToolTip = LocalizationManager.Get("MicMuteTooltip");
+            QuickMicLabel.Text = LocalizationManager.Get("QuickMic");
+            QuickTouchpadLabel.Text = LocalizationManager.Get("QuickTouchpad");
+            QuickAirplaneLabel.Text = LocalizationManager.Get("QuickAirplane");
+            QuickDisplayLabel.Text = LocalizationManager.Get("QuickMonitors");
+            QuickMicBtn.ToolTip = LocalizationManager.Get("MicModTitle");
+            QuickTouchpadBtn.ToolTip = LocalizationManager.Get("TouchpadModTitle");
+            QuickAirplaneBtn.ToolTip = LocalizationManager.Get("AirModTitle");
+            QuickDisplayBtn.ToolTip = LocalizationManager.Get("DisplayModTitle");
+
+            ProjInternalText.Text = LocalizationManager.Get("ProjInternal");
+            ProjCloneText.Text = LocalizationManager.Get("ProjClone");
+            ProjExtendText.Text = LocalizationManager.Get("ProjExtend");
+            ProjExternalText.Text = LocalizationManager.Get("ProjExternal");
         }
 
         private void OnSettingsChanged(object sender, EventArgs e)
@@ -145,6 +180,11 @@ namespace ModernFlyouts.UI
                 ApplyScaleFromSettings();
                 RefreshBackdropAndTopBar();
                 ApplyPositionFromSettings();
+                if (AudioSection.Visibility == Visibility.Visible || MediaSection.Visibility == Visibility.Visible)
+                {
+                    QuickControlsSection.Visibility = AppSettings.Current.ShowQuickControlsInFlyout ? Visibility.Visible : Visibility.Collapsed;
+                }
+                RefreshQuickControlsState();
                 if (AppSettings.Current.FlyoutsPaused && IsVisible)
                 {
                     HideAndStopTimers();
@@ -154,7 +194,15 @@ namespace ModernFlyouts.UI
 
         private void OnThemeUpdated(object sender, EventArgs e)
         {
-            Dispatcher.BeginInvoke(new Action(RefreshBackdropAndTopBar));
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                RefreshBackdropAndTopBar();
+                RefreshQuickControlsState();
+                if (DisplaySection.Visibility == Visibility.Visible)
+                {
+                    HighlightActiveProjectionButton(_display.CurrentProjectionMode);
+                }
+            }));
         }
 
         private void ApplyScaleFromSettings()
@@ -227,7 +275,20 @@ namespace ModernFlyouts.UI
 
         // --- Display Triggers ---
 
-        public void ShowAudioAndMediaFlyout(int volumePercent, bool isMuted, bool includeVolume = true)
+        private void CollapseAllSections()
+        {
+            AudioSection.Visibility = Visibility.Collapsed;
+            AudioMediaDivider.Visibility = Visibility.Collapsed;
+            MediaSection.Visibility = Visibility.Collapsed;
+            BrightnessSection.Visibility = Visibility.Collapsed;
+            MicrophoneSection.Visibility = Visibility.Collapsed;
+            DisplaySection.Visibility = Visibility.Collapsed;
+            StatusIndicatorSection.Visibility = Visibility.Collapsed;
+            QuickControlsSection.Visibility = Visibility.Collapsed;
+            _statusPillToggleAction = null;
+        }
+
+        public void ShowAudioAndMediaFlyout(int volumePercent, bool isMuted, bool includeVolume = true, bool showQuickControls = true)
         {
             var settings = AppSettings.Current;
             if (settings.FlyoutsPaused || !settings.AudioModuleEnabled) return;
@@ -237,17 +298,12 @@ namespace ModernFlyouts.UI
                 NativeMethods.SuppressLegacyNativeOsd(true);
             }
 
-            BrightnessSection.Visibility = Visibility.Collapsed;
-            StatusIndicatorSection.Visibility = Visibility.Collapsed;
+            CollapseAllSections();
 
             if (includeVolume)
             {
                 AudioSection.Visibility = Visibility.Visible;
                 UpdateAudioControls(volumePercent, isMuted);
-            }
-            else
-            {
-                AudioSection.Visibility = Visibility.Collapsed;
             }
 
             bool showMedia = settings.ShowMediaInAudioFlyout && (_media.LatestSnapshot.HasActiveSession || !includeVolume);
@@ -260,9 +316,13 @@ namespace ModernFlyouts.UI
             }
             else
             {
-                MediaSection.Visibility = Visibility.Collapsed;
-                AudioMediaDivider.Visibility = Visibility.Collapsed;
                 _timelineTickTimer.Stop();
+            }
+
+            if (showQuickControls && settings.ShowQuickControlsInFlyout)
+            {
+                RefreshQuickControlsState();
+                QuickControlsSection.Visibility = Visibility.Visible;
             }
 
             PresentFlyout();
@@ -291,14 +351,96 @@ namespace ModernFlyouts.UI
             }
 
             _timelineTickTimer.Stop();
-            AudioSection.Visibility = Visibility.Collapsed;
-            AudioMediaDivider.Visibility = Visibility.Collapsed;
-            MediaSection.Visibility = Visibility.Collapsed;
-            StatusIndicatorSection.Visibility = Visibility.Collapsed;
+            CollapseAllSections();
 
             BrightnessSection.Visibility = Visibility.Visible;
             UpdateBrightnessControls(brightnessPercent);
 
+            PresentFlyout();
+        }
+
+        public void ShowMicrophoneFlyout(int volumePercent, bool isMuted)
+        {
+            var settings = AppSettings.Current;
+            if (settings.FlyoutsPaused || !settings.MicrophoneModuleEnabled) return;
+
+            _timelineTickTimer.Stop();
+            CollapseAllSections();
+
+            MicrophoneSection.Visibility = Visibility.Visible;
+            UpdateMicControls(volumePercent, isMuted);
+            if (settings.ShowQuickControlsInFlyout)
+            {
+                RefreshQuickControlsState();
+                QuickControlsSection.Visibility = Visibility.Visible;
+            }
+
+            PresentFlyout();
+        }
+
+        public void ShowTouchpadFlyout(bool isEnabled)
+        {
+            var settings = AppSettings.Current;
+            if (settings.FlyoutsPaused || !settings.TouchpadModuleEnabled) return;
+
+            RefreshQuickControlsState();
+            ShowStatusFlyout(
+                glyph: "\uEFA5",
+                title: LocalizationManager.Get("TouchpadTitle"),
+                subtitle: isEnabled ? LocalizationManager.Get("TouchpadOnSub") : LocalizationManager.Get("TouchpadOffSub"),
+                isActive: isEnabled,
+                pillText: isEnabled ? LocalizationManager.Get("PillOn") : LocalizationManager.Get("PillOff"),
+                pillClickAction: () => { var t = _touchpad.ToggleAndNotifyAsync(); });
+        }
+
+        public void ShowDisplayFlyout(DisplayMonitorEventArgs args)
+        {
+            var settings = AppSettings.Current;
+            if (settings.FlyoutsPaused || !settings.DisplayModuleEnabled) return;
+
+            string title = LocalizationManager.Get("DisplayTitle");
+            if (args != null)
+            {
+                if (args.ChangeKind == DisplayChangeKind.MonitorConnected)
+                    title = LocalizationManager.Get("DisplayConnectedTitle");
+                else if (args.ChangeKind == DisplayChangeKind.MonitorDisconnected)
+                    title = LocalizationManager.Get("DisplayDisconnectedTitle");
+            }
+
+            int count = args != null ? args.MonitorCount : _display.MonitorCount;
+            string resSummary = (args != null && !string.IsNullOrEmpty(args.Summary)) ? args.Summary : _display.GetMonitorsSummary();
+            DisplayProjectionMode mode = args != null ? args.ProjectionMode : _display.CurrentProjectionMode;
+
+            ShowDisplayProjectionCard(title, count, resSummary, mode);
+        }
+
+        public void ShowDisplayProjectionFlyout()
+        {
+            if (AppSettings.Current.FlyoutsPaused) return;
+            _display.RefreshState();
+            ShowDisplayProjectionCard(
+                LocalizationManager.Get("DisplayTitle"),
+                _display.MonitorCount,
+                _display.GetMonitorsSummary(),
+                _display.CurrentProjectionMode);
+        }
+
+        private void ShowDisplayProjectionCard(string title, int count, string resSummary, DisplayProjectionMode mode)
+        {
+            _timelineTickTimer.Stop();
+            CollapseAllSections();
+
+            DisplayTitleText.Text = title;
+            string countText = string.Format(LocalizationManager.Get("DisplayCountFmt"), count);
+            DisplaySummaryText.Text = string.IsNullOrEmpty(resSummary) ? countText : (countText + "  \u00B7  " + resSummary);
+            HighlightActiveProjectionButton(mode);
+
+            DisplaySection.Visibility = Visibility.Visible;
+            if (AppSettings.Current.ShowQuickControlsInFlyout)
+            {
+                RefreshQuickControlsState();
+                QuickControlsSection.Visibility = Visibility.Visible;
+            }
             PresentFlyout();
         }
 
@@ -307,12 +449,14 @@ namespace ModernFlyouts.UI
             var settings = AppSettings.Current;
             if (settings.FlyoutsPaused || !settings.AirplaneModeModuleEnabled) return;
 
+            RefreshQuickControlsState();
             ShowStatusFlyout(
                 glyph: "\uE709",
                 title: LocalizationManager.Get("AirplaneTitle"),
                 subtitle: isEnabled ? LocalizationManager.Get("AirplaneOnSub") : LocalizationManager.Get("AirplaneOffSub"),
                 isActive: isEnabled,
-                pillText: isEnabled ? LocalizationManager.Get("PillOn") : LocalizationManager.Get("PillOff"));
+                pillText: isEnabled ? LocalizationManager.Get("PillOn") : LocalizationManager.Get("PillOff"),
+                pillClickAction: () => { var t = _airplane.ToggleAirplaneModeAsync(); });
         }
 
         public void ShowLockKeyFlyout(LockKeyEventArgs args)
@@ -325,16 +469,15 @@ namespace ModernFlyouts.UI
                 ? (args.IsActive ? LocalizationManager.Get("PillOvr") : LocalizationManager.Get("PillIns"))
                 : (args.IsActive ? LocalizationManager.Get("PillOn") : LocalizationManager.Get("PillOff"));
 
-            ShowStatusFlyout(glyph, args.Title, args.StatusText, args.IsActive, pill);
+            ShowStatusFlyout(glyph, args.Title, args.StatusText, args.IsActive, pill, null);
         }
 
-        private void ShowStatusFlyout(string glyph, string title, string subtitle, bool isActive, string pillText)
+        private void ShowStatusFlyout(string glyph, string title, string subtitle, bool isActive, string pillText, Action pillClickAction)
         {
             _timelineTickTimer.Stop();
-            AudioSection.Visibility = Visibility.Collapsed;
-            AudioMediaDivider.Visibility = Visibility.Collapsed;
-            MediaSection.Visibility = Visibility.Collapsed;
-            BrightnessSection.Visibility = Visibility.Collapsed;
+            CollapseAllSections();
+            _statusPillToggleAction = pillClickAction;
+            StatusPillBtn.Cursor = pillClickAction != null ? Cursors.Hand : Cursors.Arrow;
 
             StatusGlyphText.Text = glyph;
             StatusTitleText.Text = title;
@@ -623,6 +766,87 @@ namespace ModernFlyouts.UI
                 return string.Format("{0}:{1:D2}:{2:D2}", (int)ts.TotalHours, ts.Minutes, ts.Seconds);
             }
             return string.Format("{0}:{1:D2}", ts.Minutes, ts.Seconds);
+        }
+
+        public void UpdateMicControls(int percent, bool isMuted)
+        {
+            _updatingMicUi = true;
+            try
+            {
+                bool avail = _microphone.IsAvailable;
+                MicDeviceNameText.Text = avail ? _microphone.CurrentDeviceName : LocalizationManager.Get("MicUnavailable");
+                string glyph = (!avail || isMuted || percent == 0) ? "\uEC54" : "\uE720";
+                MicHeaderGlyphText.Text = glyph;
+                MicGlyphText.Text = glyph;
+                MicVolumeSlider.IsEnabled = avail;
+                MicVolumeSlider.Value = percent;
+                MicVolumeSlider.Opacity = (!avail || isMuted) ? 0.45 : 1.0;
+
+                bool active = avail && !isMuted;
+                MicVolumeValueText.Text = (!avail || isMuted) ? LocalizationManager.Get("MutedLabel") : percent.ToString();
+                MicVolumeValueText.FontSize = (!avail || isMuted) ? 11.5 : 13.5;
+
+                MicStatePillText.Text = active ? LocalizationManager.Get("PillOn") : LocalizationManager.Get("PillOff");
+                MicStatePill.Background = active
+                    ? (Brush)Application.Current.Resources["AccentBrush"]
+                    : (Brush)Application.Current.Resources["SubtleHoverBrush"];
+                MicStatePillText.Foreground = active
+                    ? (Brush)Application.Current.Resources["OnAccentBrush"]
+                    : (Brush)Application.Current.Resources["SecondaryTextBrush"];
+                MicHeaderGlyphText.Foreground = active
+                    ? (Brush)Application.Current.Resources["AccentBrush"]
+                    : (Brush)Application.Current.Resources["MutedTextBrush"];
+                MicGlyphText.Foreground = active
+                    ? (Brush)Application.Current.Resources["PrimaryTextBrush"]
+                    : (Brush)Application.Current.Resources["MutedTextBrush"];
+            }
+            finally
+            {
+                _updatingMicUi = false;
+            }
+        }
+
+        public void RefreshQuickControlsState()
+        {
+            if (QuickMicBtn == null) return;
+
+            bool micActive = _microphone != null && _microphone.IsMicrophoneActive;
+            QuickMicGlyph.Text = micActive ? "\uE720" : "\uEC54";
+            ApplyQuickTileVisual(QuickMicBtn, QuickMicGlyph, QuickMicLabel, micActive);
+
+            bool tpActive = _touchpad != null && _touchpad.IsEnabled;
+            ApplyQuickTileVisual(QuickTouchpadBtn, QuickTouchpadGlyph, QuickTouchpadLabel, tpActive);
+
+            bool airActive = _airplane != null && _airplane.IsAirplaneModeOn;
+            ApplyQuickTileVisual(QuickAirplaneBtn, QuickAirplaneGlyph, QuickAirplaneLabel, airActive);
+
+            bool dispActive = (DisplaySection != null && DisplaySection.Visibility == Visibility.Visible)
+                              || (_display != null && _display.MonitorCount > 1);
+            ApplyQuickTileVisual(QuickDisplayBtn, QuickDisplayGlyph, QuickDisplayLabel, dispActive);
+        }
+
+        private static void ApplyQuickTileVisual(System.Windows.Controls.Button btn, System.Windows.Controls.TextBlock glyph, System.Windows.Controls.TextBlock label, bool active)
+        {
+            if (btn == null) return;
+            Brush accent = (Brush)Application.Current.Resources["AccentBrush"];
+            Brush accentSubtle = (Brush)Application.Current.Resources["AccentSubtleBrush"];
+            Brush cardBg = (Brush)Application.Current.Resources["CardSurfaceBrush"];
+            Brush cardBorder = (Brush)Application.Current.Resources["CardBorderBrush"];
+            Brush primaryFg = (Brush)Application.Current.Resources["PrimaryTextBrush"];
+            Brush secondaryFg = (Brush)Application.Current.Resources["SecondaryTextBrush"];
+
+            btn.Background = active ? accentSubtle : cardBg;
+            btn.BorderBrush = active ? accent : cardBorder;
+            if (glyph != null) glyph.Foreground = active ? accent : secondaryFg;
+            if (label != null) label.Foreground = active ? primaryFg : secondaryFg;
+        }
+
+        private void HighlightActiveProjectionButton(DisplayProjectionMode activeMode)
+        {
+            ApplyQuickTileVisual(ProjInternalBtn, ProjInternalGlyph, ProjInternalText, activeMode == DisplayProjectionMode.Internal);
+            ApplyQuickTileVisual(ProjCloneBtn, ProjCloneGlyph, ProjCloneText, activeMode == DisplayProjectionMode.Clone);
+            ApplyQuickTileVisual(ProjExtendBtn, ProjExtendGlyph, ProjExtendText, activeMode == DisplayProjectionMode.Extend);
+            ApplyQuickTileVisual(ProjExternalBtn, ProjExternalGlyph, ProjExternalText, activeMode == DisplayProjectionMode.External);
         }
 
         private void UpdateBrightnessControls(int percent)
@@ -974,6 +1198,94 @@ namespace ModernFlyouts.UI
         private async void OnRepeatClick(object sender, RoutedEventArgs e)
         {
             await _media.CycleRepeatAsync();
+        }
+
+        private void OnMicMuteButtonClick(object sender, RoutedEventArgs e)
+        {
+            if (!_microphone.IsAvailable) return;
+            _microphone.SetMuted(!_microphone.IsMuted, suppressFlyoutTrigger: true);
+            UpdateMicControls(_microphone.CurrentVolumePercent, _microphone.IsMuted);
+            RefreshQuickControlsState();
+        }
+
+        private void OnMicSliderValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (_updatingMicUi) return;
+            int pct = (int)Math.Round(e.NewValue);
+            _microphone.SetVolumePercent(pct, suppressFlyoutTrigger: true);
+            UpdateMicControls(pct, _microphone.IsMuted);
+            RefreshQuickControlsState();
+        }
+
+        private void OnMicSectionMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (!_microphone.IsAvailable) return;
+            int step = Math.Max(1, AppSettings.Current.VolumeWheelStep);
+            int delta = e.Delta > 0 ? step : -step;
+            int next = Math.Max(0, Math.Min(100, _microphone.CurrentVolumePercent + delta));
+            _microphone.SetVolumePercent(next, suppressFlyoutTrigger: true);
+            UpdateMicControls(next, _microphone.IsMuted);
+            RefreshQuickControlsState();
+            e.Handled = true;
+        }
+
+        private void OnProjectionModeBtnClick(object sender, RoutedEventArgs e)
+        {
+            var btn = sender as System.Windows.Controls.Button;
+            if (btn == null || !(btn.Tag is string)) return;
+
+            string tag = (string)btn.Tag;
+            DisplayProjectionMode mode = DisplayProjectionMode.Extend;
+            if (tag == "Internal") mode = DisplayProjectionMode.Internal;
+            else if (tag == "Clone") mode = DisplayProjectionMode.Clone;
+            else if (tag == "Extend") mode = DisplayProjectionMode.Extend;
+            else if (tag == "External") mode = DisplayProjectionMode.External;
+
+            _display.SetProjectionMode(mode, triggerFlyout: false);
+            HighlightActiveProjectionButton(mode);
+            RefreshQuickControlsState();
+        }
+
+        private void OnStatusPillClick(object sender, RoutedEventArgs e)
+        {
+            var act = _statusPillToggleAction;
+            if (act != null) act();
+        }
+
+        private void OnQuickMicClick(object sender, RoutedEventArgs e)
+        {
+            _microphone.ToggleMuteAndNotifyFlyout();
+            RefreshQuickControlsState();
+        }
+
+        private void OnQuickMicRightClick(object sender, MouseButtonEventArgs e)
+        {
+            ShowMicrophoneFlyout(_microphone.CurrentVolumePercent, _microphone.IsMuted);
+            e.Handled = true;
+        }
+
+        private async void OnQuickTouchpadClick(object sender, RoutedEventArgs e)
+        {
+            await _touchpad.ToggleAndNotifyAsync();
+            RefreshQuickControlsState();
+        }
+
+        private async void OnQuickAirplaneClick(object sender, RoutedEventArgs e)
+        {
+            await _airplane.ToggleAirplaneModeAsync();
+            RefreshQuickControlsState();
+        }
+
+        private void OnQuickDisplayClick(object sender, RoutedEventArgs e)
+        {
+            if (DisplaySection.Visibility == Visibility.Visible)
+            {
+                ShowAudioAndMediaFlyout(_audio.CurrentVolumePercent, _audio.IsMuted);
+            }
+            else
+            {
+                ShowDisplayProjectionFlyout();
+            }
         }
     }
 }

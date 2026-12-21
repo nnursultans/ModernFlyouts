@@ -37,6 +37,7 @@ namespace ModernFlyouts.Modules
     public sealed class LockKeysModule : IDisposable
     {
         private const int VK_F = 0x46;
+        private const int VK_M = 0x4D;
 
         private IntPtr _hookHandle = IntPtr.Zero;
         private readonly NativeMethods.LowLevelKeyboardProc _hookCallback;
@@ -51,6 +52,7 @@ namespace ModernFlyouts.Modules
         public event EventHandler VolumeOrMediaKeyTriggered;
         public event EventHandler MediaOnlyKeyTriggered;
         public event EventHandler QuickSummonTriggered;
+        public event EventHandler MicMuteHotkeyTriggered;
         public event EventHandler<VolumeKeyInterceptEventArgs> VolumeKeyIntercepted;
         public event EventHandler<MediaKeyInterceptEventArgs> MediaKeyIntercepted;
 
@@ -186,12 +188,20 @@ namespace ModernFlyouts.Modules
                             });
                         }
                     }
-                    // 3. Global Summon Shortcut (Ctrl + Alt + F)
+                    // 3. Global Summon Shortcut (Ctrl + Alt + F) & Quick Mic Mute Shortcut (Ctrl + Alt + M)
                     else if (isKeyDown && vk == VK_F && AppSettings.Current.GlobalSummonHotkeyEnabled && IsCtrlAltOnlyPressed())
                     {
                         DispatchAction(() =>
                         {
                             var h = QuickSummonTriggered;
+                            if (h != null) h(this, EventArgs.Empty);
+                        });
+                    }
+                    else if (isKeyDown && vk == VK_M && AppSettings.Current.GlobalSummonHotkeyEnabled && AppSettings.Current.MicrophoneModuleEnabled && IsCtrlAltOnlyPressed())
+                    {
+                        DispatchAction(() =>
+                        {
+                            var h = MicMuteHotkeyTriggered;
                             if (h != null) h(this, EventArgs.Empty);
                         });
                     }
