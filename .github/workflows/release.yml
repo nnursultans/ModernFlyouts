@@ -64,12 +64,11 @@ jobs:
             [regex]::Replace($c, 'AssemblyFileVersion\("[^"]+"\)', "AssemblyFileVersion(`"$ver4`")")
           }
 
-          Update-VersionInFile "Installer\SetupWizardProgram.cs" {
+          Update-VersionInFile "Installer\Setup.Engine.cs" {
             param($c)
             $c = [regex]::Replace($c, 'AssemblyVersion\("[^"]+"\)', "AssemblyVersion(`"$ver4`")")
             $c = [regex]::Replace($c, 'AssemblyFileVersion\("[^"]+"\)', "AssemblyFileVersion(`"$ver4`")")
-            $c = [regex]::Replace($c, 'public const string AppVersion = "[^"]+";', "public const string AppVersion = `"$ver`";")
-            [regex]::Replace($c, 'SwiftFlyouts \d+\.\d+\.\d+', "SwiftFlyouts $ver")
+            [regex]::Replace($c, 'public const string AppVersion = "[^"]+";', "public const string AppVersion = `"$ver`";")
           }
 
           Update-VersionInFile "Installer\UninstallerProgram.cs" {

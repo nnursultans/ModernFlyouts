@@ -5,14 +5,15 @@ $fwDir = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 $wpfDir = "$fwDir\WPF"
 $csc = "$fwDir\csc.exe"
 
-# 1. Generate Icon & Build ModernFlyouts.exe
+# 1. Generate Icon & Build SwiftFlyouts.exe
 powershell -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "generate_icon.ps1")
 if ($LASTEXITCODE -ne 0) { throw "Icon generation failed" }
 powershell -ExecutionPolicy Bypass -File (Join-Path $projectRoot "build.ps1")
-if ($LASTEXITCODE -ne 0) { throw "ModernFlyouts build failed" }
+if ($LASTEXITCODE -ne 0) { throw "SwiftFlyouts build failed" }
 
 $iconFile = Join-Path $projectRoot "ModernFlyouts.ico"
-$manifestFile = Join-Path $projectRoot "app.manifest"
+$manifestFile = Join-Path $PSScriptRoot "installer.manifest"
+if (!(Test-Path $manifestFile)) { $manifestFile = Join-Path $projectRoot "app.manifest" }
 $appExe = Join-Path $projectRoot "bin\Release\SwiftFlyouts.exe"
 
 $stagingDir = Join-Path $PSScriptRoot "obj"
@@ -33,6 +34,7 @@ Write-Host "Compiling Uninstall.exe..." -ForegroundColor Cyan
     "/r:$wpfDir\PresentationCore.dll" `
     "/r:$wpfDir\PresentationFramework.dll" `
     "/r:$fwDir\System.Xaml.dll" `
+    "/r:$fwDir\System.Core.dll" `
     $uninstallSrc
 
 if ($LASTEXITCODE -ne 0) { throw "Failed to compile Uninstall.exe" }
@@ -55,8 +57,10 @@ Compress-Payload $appExe $appGz
 Compress-Payload $uninstallExe $uninstGz
 Compress-Payload $iconFile $icoGz
 
-# 4. Compile single-file SwiftFlyouts_Setup.exe
-$setupSrc = Join-Path $PSScriptRoot "SetupWizardProgram.cs"
+# 4. Compile single-file SwiftFlyouts_Setup.exe (modular Fluent Wizard: Engine + Ui + Xaml)
+$engineSrc = Join-Path $PSScriptRoot "Setup.Engine.cs"
+$uiSrc = Join-Path $PSScriptRoot "Setup.Ui.cs"
+$xamlSrc = Join-Path $PSScriptRoot "Setup.Xaml.cs"
 $setupOut = Join-Path $distDir "SwiftFlyouts_Setup.exe"
 
 Write-Host "Packaging single-file installer SwiftFlyouts_Setup.exe..." -ForegroundColor Cyan
@@ -68,11 +72,13 @@ Write-Host "Packaging single-file installer SwiftFlyouts_Setup.exe..." -Foregrou
     "/r:$wpfDir\PresentationCore.dll" `
     "/r:$wpfDir\PresentationFramework.dll" `
     "/r:$fwDir\System.Xaml.dll" `
+    "/r:$fwDir\System.Core.dll" `
+    "/r:$fwDir\System.Drawing.dll" `
     "/r:$fwDir\System.Windows.Forms.dll" `
-    "/res:$appGz,Payload.SwiftFlyouts.exe.gz" `
-    "/res:$uninstGz,Payload.Uninstall.exe.gz" `
-    "/res:$icoGz,Payload.SwiftFlyouts.ico.gz" `
-    $setupSrc
+    "/res:$appGz,payload.SwiftFlyouts.exe.gz" `
+    "/res:$uninstGz,payload.Uninstall.exe.gz" `
+    "/res:$icoGz,payload.SwiftFlyouts.ico.gz" `
+    $engineSrc $uiSrc $xamlSrc
 
 if ($LASTEXITCODE -ne 0) { throw "Failed to compile SwiftFlyouts_Setup.exe" }
 

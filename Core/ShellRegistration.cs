@@ -24,8 +24,10 @@ namespace ModernFlyouts.Core
                 }
                 if (string.IsNullOrWhiteSpace(iconPath) || !File.Exists(iconPath))
                 {
-                    string candidateIco = Path.Combine(Path.GetDirectoryName(exePath) ?? string.Empty, "ModernFlyouts.ico");
-                    iconPath = File.Exists(candidateIco) ? candidateIco : (exePath + ",0");
+                    string dir = Path.GetDirectoryName(exePath) ?? string.Empty;
+                    string swiftIco = Path.Combine(dir, "SwiftFlyouts.ico");
+                    string legacyIco = Path.Combine(dir, "ModernFlyouts.ico");
+                    iconPath = File.Exists(swiftIco) ? swiftIco : (File.Exists(legacyIco) ? legacyIco : (exePath + ",0"));
                 }
 
                 string openCommand = "\"" + exePath + "\" \"%1\"";
@@ -35,7 +37,7 @@ namespace ModernFlyouts.Core
                 {
                     if (capKey != null)
                     {
-                        capKey.SetValue("ApplicationName", "ModernFlyouts");
+                        capKey.SetValue("ApplicationName", "SwiftFlyouts");
                         capKey.SetValue("ApplicationDescription", "Modern Fluent Design System Flyouts (OSD) for Windows");
                         capKey.SetValue("ApplicationIcon", iconPath);
                     }
@@ -82,29 +84,29 @@ namespace ModernFlyouts.Core
                     }
                 }
 
-                RegisterProgId(@"Software\Classes\ModernFlyouts.Preset", "ModernFlyouts Theme & Layout Preset", iconPath, openCommand, isProtocol: false);
+                RegisterProgId(@"Software\Classes\ModernFlyouts.Preset", "SwiftFlyouts Theme & Layout Preset", iconPath, openCommand, isProtocol: false);
 
                 // 4. ProgID & direct handler for modernflyouts:// URL protocol
-                RegisterProgId(@"Software\Classes\ModernFlyouts.Protocol", "URL:ModernFlyouts Protocol", iconPath, openCommand, isProtocol: true);
-                RegisterProgId(@"Software\Classes\modernflyouts", "URL:ModernFlyouts Protocol", iconPath, openCommand, isProtocol: true);
+                RegisterProgId(@"Software\Classes\ModernFlyouts.Protocol", "URL:SwiftFlyouts Protocol", iconPath, openCommand, isProtocol: true);
+                RegisterProgId(@"Software\Classes\modernflyouts", "URL:SwiftFlyouts Protocol", iconPath, openCommand, isProtocol: true);
 
-                // 5. Applications\ModernFlyouts.exe entry
-                using (var appKey = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\ModernFlyouts.exe"))
+                // 5. Applications\SwiftFlyouts.exe entry
+                using (var appKey = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\SwiftFlyouts.exe"))
                 {
                     if (appKey != null)
                     {
-                        appKey.SetValue("FriendlyAppName", "ModernFlyouts");
+                        appKey.SetValue("FriendlyAppName", "SwiftFlyouts");
                     }
                 }
-                using (var appIcon = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\ModernFlyouts.exe\DefaultIcon"))
+                using (var appIcon = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\SwiftFlyouts.exe\DefaultIcon"))
                 {
                     if (appIcon != null) appIcon.SetValue("", iconPath);
                 }
-                using (var sup = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\ModernFlyouts.exe\SupportedTypes"))
+                using (var sup = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\SwiftFlyouts.exe\SupportedTypes"))
                 {
                     if (sup != null) sup.SetValue(".mflyout", "");
                 }
-                using (var appCmd = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\ModernFlyouts.exe\shell\open\command"))
+                using (var appCmd = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\SwiftFlyouts.exe\shell\open\command"))
                 {
                     if (appCmd != null) appCmd.SetValue("", openCommand);
                 }

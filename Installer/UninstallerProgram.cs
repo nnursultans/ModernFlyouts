@@ -1,3 +1,4 @@
+// SwiftFlyouts Uninstaller - modern Windows 11 Fluent Design dialog (EN / RU / ZH / FR). Strict C# 5.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -7,13 +8,17 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Shell;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("SwiftFlyouts Uninstaller")]
 [assembly: AssemblyDescription("SwiftFlyouts Uninstaller")]
 [assembly: AssemblyProduct("SwiftFlyouts")]
+[assembly: AssemblyCompany("Nurik228")]
 [assembly: AssemblyVersion("1.5.1.0")]
 [assembly: AssemblyFileVersion("1.5.1.0")]
 
@@ -27,7 +32,14 @@ namespace ModernFlyouts.Uninstaller
         [DllImport("shell32.dll")]
         public static extern void SHChangeNotify(int wEventId, int uFlags, IntPtr dwItem1, IntPtr dwItem2);
 
-        public static void ApplyDarkTitleBar(IntPtr hwnd)
+        [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
+        public static extern IntPtr FindWindowEx(IntPtr hwndParent, IntPtr hwndChildAfter, string lpszClass, string lpszWindow);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+        public static void ApplyFluentWindowAttributes(IntPtr hwnd)
         {
             if (hwnd == IntPtr.Zero) return;
             int dark = 1;
@@ -35,14 +47,9 @@ namespace ModernFlyouts.Uninstaller
             {
                 DwmSetWindowAttribute(hwnd, 19, ref dark, sizeof(int));
             }
+            int roundPref = 2;
+            DwmSetWindowAttribute(hwnd, 33, ref roundPref, sizeof(int));
         }
-
-        [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
-        public static extern IntPtr FindWindowEx(IntPtr hwndParent, IntPtr hwndChildAfter, string lpszClass, string lpszWindow);
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
         public static void RestoreLegacyOsd()
         {
@@ -90,22 +97,22 @@ namespace ModernFlyouts.Uninstaller
                 "Désinstaller SwiftFlyouts ?"
             } },
             { "SubHeader", new[] {
-                "The application and its shortcuts will be removed from your PC",
-                "Программа и ярлыки будут полностью удалены с компьютера",
-                "程序及其快捷方式将从您的电脑中移除",
-                "L'application et ses raccourcis seront supprimés de votre PC"
+                "Removes the application, shortcuts, and Windows integration.",
+                "Удаляет программу, ярлыки и системные ассоциации с компьютера.",
+                "将从您的电脑中移除程序文件、快捷方式与系统关联。",
+                "Supprime l'application, ses raccourcis et l'intégration Windows."
             } },
             { "LocLabel", new[] {
-                "Installation Location:",
-                "Папка установки:",
-                "安装位置：",
-                "Emplacement d'installation :"
+                "INSTALLATION FOLDER",
+                "ПАПКА УСТАНОВКИ",
+                "安装位置",
+                "DOSSIER D'INSTALLATION"
             } },
             { "RemoveData", new[] {
-                "Also delete saved user configuration & settings",
-                "Удалить также сохранённые настройки пользователя",
-                "同时删除已保存的用户配置和设置",
-                "Supprimer également les paramètres utilisateur enregistrés"
+                "Delete saved settings & preferences",
+                "Удалить сохранённые настройки пользователя",
+                "同时删除已保存的用户配置与设置",
+                "Supprimer également les paramètres enregistrés"
             } },
             { "Cancel", new[] {
                 "Cancel",
@@ -116,20 +123,26 @@ namespace ModernFlyouts.Uninstaller
             { "Uninstall", new[] {
                 "Uninstall",
                 "Удалить",
-                "卸载",
+                "立即卸载",
                 "Désinstaller"
             } },
             { "DoneTitle", new[] {
-                "Uninstall Complete",
-                "Удаление завершено",
-                "卸载完成",
-                "Désinstallation terminée"
+                "SwiftFlyouts Uninstalled",
+                "SwiftFlyouts удалён",
+                "SwiftFlyouts 已卸载",
+                "SwiftFlyouts désinstallé"
             } },
             { "DoneMsg", new[] {
-                "SwiftFlyouts has been successfully uninstalled from your computer.",
-                "SwiftFlyouts успешно удалён с вашего компьютера.",
-                "SwiftFlyouts 已成功从您的电脑中卸载。",
-                "SwiftFlyouts a été désinstallé de votre ordinateur avec succès."
+                "SwiftFlyouts has been cleanly removed from your computer.",
+                "Программа SwiftFlyouts успешно и полностью удалена с компьютера.",
+                "SwiftFlyouts 已从您的电脑中彻底移除。",
+                "SwiftFlyouts a été complètement supprimé de votre ordinateur."
+            } },
+            { "Close", new[] {
+                "Close",
+                "Закрыть",
+                "关闭",
+                "Fermer"
             } }
         };
 
@@ -142,6 +155,160 @@ namespace ModernFlyouts.Uninstaller
             if (Lang == "fr") return arr[3];
             return arr[0];
         }
+    }
+
+    internal static class UninstXaml
+    {
+        public const string Text = @"
+<Window xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
+        xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
+        Width='510' Height='330' ResizeMode='NoResize'
+        WindowStartupLocation='CenterScreen' Background='#15171E' Foreground='#F6F8FC'
+        FontFamily='Segoe UI Variable Text, Segoe UI' UseLayoutRounding='True' SnapsToDevicePixels='True'>
+  <Window.Resources>
+    <SolidColorBrush x:Key='Card' Color='#1F222C'/>
+    <SolidColorBrush x:Key='Stroke' Color='#24FFFFFF'/>
+    <SolidColorBrush x:Key='Fg' Color='#F6F8FC'/>
+    <SolidColorBrush x:Key='Fg2' Color='#A3ADC2'/>
+
+    <Style x:Key='DangerBtn' TargetType='Button'>
+      <Setter Property='Foreground' Value='White'/>
+      <Setter Property='FontSize' Value='13'/>
+      <Setter Property='FontWeight' Value='SemiBold'/>
+      <Setter Property='Cursor' Value='Hand'/>
+      <Setter Property='MinWidth' Value='126'/>
+      <Setter Property='Height' Value='36'/>
+      <Setter Property='Template'>
+        <Setter.Value>
+          <ControlTemplate TargetType='Button'>
+            <Border x:Name='Bd' CornerRadius='8' Background='#E54854' Padding='18,0'>
+              <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='Bd' Property='Background' Value='#F25C68'/></Trigger>
+              <Trigger Property='IsPressed' Value='True'><Setter TargetName='Bd' Property='Opacity' Value='0.85'/></Trigger>
+              <Trigger Property='IsEnabled' Value='False'><Setter TargetName='Bd' Property='Opacity' Value='0.4'/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key='SecondaryBtn' TargetType='Button'>
+      <Setter Property='Foreground' Value='{StaticResource Fg}'/>
+      <Setter Property='FontSize' Value='13'/>
+      <Setter Property='Cursor' Value='Hand'/>
+      <Setter Property='MinWidth' Value='102'/>
+      <Setter Property='Height' Value='36'/>
+      <Setter Property='Template'>
+        <Setter.Value>
+          <ControlTemplate TargetType='Button'>
+            <Border x:Name='Bd' CornerRadius='8' Background='{StaticResource Card}' BorderBrush='{StaticResource Stroke}' BorderThickness='1' Padding='16,0'>
+              <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='Bd' Property='Background' Value='#2A2F3D'/></Trigger>
+              <Trigger Property='IsPressed' Value='True'><Setter TargetName='Bd' Property='Opacity' Value='0.85'/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key='Switch' TargetType='CheckBox'>
+      <Setter Property='Foreground' Value='{StaticResource Fg}'/>
+      <Setter Property='FontSize' Value='13'/>
+      <Setter Property='Cursor' Value='Hand'/>
+      <Setter Property='Template'>
+        <Setter.Value>
+          <ControlTemplate TargetType='CheckBox'>
+            <Grid Background='Transparent'>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width='*'/>
+                <ColumnDefinition Width='Auto'/>
+              </Grid.ColumnDefinitions>
+              <ContentPresenter VerticalAlignment='Center' RecognizesAccessKey='False'/>
+              <Border x:Name='Track' Grid.Column='1' Width='42' Height='22' CornerRadius='11' Background='#343946' BorderBrush='#30FFFFFF' BorderThickness='1' Margin='12,0,0,0'>
+                <Ellipse x:Name='Thumb' Width='14' Height='14' Fill='#D0D7E6' HorizontalAlignment='Left' Margin='3,0,0,0'/>
+              </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property='IsChecked' Value='True'>
+                <Setter TargetName='Track' Property='Background' Value='#E54854'/>
+                <Setter TargetName='Track' Property='BorderBrush' Value='#E54854'/>
+                <Setter TargetName='Thumb' Property='Fill' Value='White'/>
+                <Setter TargetName='Thumb' Property='HorizontalAlignment' Value='Right'/>
+                <Setter TargetName='Thumb' Property='Margin' Value='0,0,3,0'/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Border BorderBrush='#28FFFFFF' BorderThickness='1'>
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height='36'/>
+        <RowDefinition Height='*'/>
+        <RowDefinition Height='Auto'/>
+      </Grid.RowDefinitions>
+
+      <Grid x:Name='DragBar' Grid.Row='0' Background='Transparent' Margin='18,4,6,0'>
+        <TextBlock x:Name='TopCaption' FontSize='11.5' Foreground='#778199' VerticalAlignment='Center'/>
+        <Button x:Name='CloseXBtn' Width='38' Height='28' HorizontalAlignment='Right' Cursor='Hand' Background='Transparent' BorderThickness='0' Foreground='#9BA5BA'>
+          <TextBlock Text='&#xE8BB;' FontFamily='Segoe Fluent Icons, Segoe MDL2 Assets' FontSize='10'/>
+        </Button>
+      </Grid>
+
+      <!-- Confirm View -->
+      <StackPanel x:Name='ConfirmPane' Grid.Row='1' Margin='24,6,24,10'>
+        <StackPanel Orientation='Horizontal' Margin='0,0,0,16'>
+          <Border Width='46' Height='46' CornerRadius='13' Background='#24E54854' BorderBrush='#48E54854' BorderThickness='1'>
+            <TextBlock Text='&#xE74D;' FontFamily='Segoe Fluent Icons, Segoe MDL2 Assets' FontSize='20' Foreground='#F87171' HorizontalAlignment='Center' VerticalAlignment='Center'/>
+          </Border>
+          <StackPanel VerticalAlignment='Center' Margin='14,0,0,0' MaxWidth='395'>
+            <TextBlock x:Name='HdrText' FontSize='19' FontWeight='Bold' TextWrapping='Wrap'/>
+            <TextBlock x:Name='SubText' FontSize='12.5' Foreground='{StaticResource Fg2}' TextWrapping='Wrap' Margin='0,2,0,0'/>
+          </StackPanel>
+        </StackPanel>
+
+        <Border Background='{StaticResource Card}' BorderBrush='{StaticResource Stroke}' BorderThickness='1' CornerRadius='10' Padding='14,12'>
+          <StackPanel>
+            <TextBlock x:Name='LocLabel' FontSize='10.5' FontWeight='SemiBold' Foreground='#7A849B'/>
+            <TextBlock x:Name='PathLabel' FontFamily='Consolas' FontSize='12' Foreground='{StaticResource Fg}' TextTrimming='CharacterEllipsis' Margin='0,3,0,12'/>
+            <Border Height='1' Background='#16FFFFFF' Margin='0,0,0,10'/>
+            <CheckBox x:Name='PurgeSw' Style='{StaticResource Switch}'/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- Done View -->
+      <StackPanel x:Name='DonePane' Grid.Row='1' Visibility='Collapsed' Margin='24,24,24,10' VerticalAlignment='Center'>
+        <StackPanel Orientation='Horizontal'>
+          <Border Width='50' Height='50' CornerRadius='25' Background='#2210B981'>
+            <Border Width='38' Height='38' CornerRadius='19' Background='#10B981' HorizontalAlignment='Center' VerticalAlignment='Center'>
+              <TextBlock Text='&#xE73E;' FontFamily='Segoe Fluent Icons, Segoe MDL2 Assets' FontSize='18' Foreground='White' HorizontalAlignment='Center' VerticalAlignment='Center'/>
+            </Border>
+          </Border>
+          <StackPanel VerticalAlignment='Center' Margin='15,0,0,0' MaxWidth='385'>
+            <TextBlock x:Name='DoneTitle' FontSize='19' FontWeight='Bold'/>
+            <TextBlock x:Name='DoneMsg' FontSize='13' Foreground='{StaticResource Fg2}' TextWrapping='Wrap' Margin='0,4,0,0'/>
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+
+      <!-- Footer -->
+      <Border Grid.Row='2' Background='#12141B' BorderBrush='#1AFFFFFF' BorderThickness='0,1,0,0' Padding='24,12,24,14'>
+        <StackPanel Orientation='Horizontal' HorizontalAlignment='Right'>
+          <Button x:Name='CancelBtn' Style='{StaticResource SecondaryBtn}' Margin='0,0,10,0' IsCancel='True'/>
+          <Button x:Name='ActionBtn' Style='{StaticResource DangerBtn}'/>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Border>
+</Window>";
     }
 
     internal static class Program
@@ -192,8 +359,8 @@ namespace ModernFlyouts.Uninstaller
                 }
             }
 
-            var app = new Application();
-            var win = BuildUninstallWindow();
+            Application app = new Application();
+            Window win = BuildUninstallWindow();
             app.Run(win);
             return 0;
         }
@@ -202,7 +369,7 @@ namespace ModernFlyouts.Uninstaller
         {
             try
             {
-                using (var key = Registry.CurrentUser.OpenSubKey(UninstallRegPath, false))
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(UninstallRegPath, false))
                 {
                     if (key != null)
                     {
@@ -222,163 +389,79 @@ namespace ModernFlyouts.Uninstaller
         private static Window BuildUninstallWindow()
         {
             string installDir = ResolveInstallDirectory();
+            Window win = (Window)XamlReader.Parse(UninstXaml.Text);
+            win.Title = UninstText.Get("WinTitle");
 
-            var bgBrush = new SolidColorBrush(Color.FromRgb(24, 25, 29));
-            var cardBrush = new SolidColorBrush(Color.FromRgb(36, 39, 46));
-            var borderBrush = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255));
-            var textPrimary = new SolidColorBrush(Color.FromRgb(246, 248, 252));
-            var textSecondary = new SolidColorBrush(Color.FromRgb(172, 180, 194));
-            var dangerBrush = new SolidColorBrush(Color.FromRgb(228, 76, 85));
-
-            var win = new Window
+            try
             {
-                Title = UninstText.Get("WinTitle"),
-                Width = 480,
-                Height = 295,
-                ResizeMode = ResizeMode.NoResize,
-                WindowStartupLocation = WindowStartupLocation.CenterScreen,
-                Background = bgBrush,
-                Foreground = textPrimary,
-                FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI")
-            };
+                WindowChrome chrome = new WindowChrome();
+                chrome.CaptionHeight = 0;
+                chrome.CornerRadius = new CornerRadius(12);
+                chrome.GlassFrameThickness = new Thickness(1);
+                chrome.ResizeBorderThickness = new Thickness(0);
+                chrome.UseAeroCaptionButtons = false;
+                WindowChrome.SetWindowChrome(win, chrome);
+            }
+            catch { }
 
-            win.SourceInitialized += (s, e) =>
+            win.SourceInitialized += delegate
             {
                 IntPtr hwnd = new WindowInteropHelper(win).Handle;
-                UninstallerNative.ApplyDarkTitleBar(hwnd);
+                UninstallerNative.ApplyFluentWindowAttributes(hwnd);
             };
 
-            var root = new Grid { Margin = new Thickness(24, 20, 24, 20) };
-            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-            var headerPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 16) };
-            var iconBadge = new Border
+            Grid dragBar = (Grid)win.FindName("DragBar");
+            dragBar.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
             {
-                Width = 40,
-                Height = 40,
-                CornerRadius = new CornerRadius(10),
-                Background = dangerBrush,
-                Child = new TextBlock
+                if (e.ChangedButton == MouseButton.Left && e.ButtonState == MouseButtonState.Pressed)
                 {
-                    Text = "\uE74D",
-                    FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
-                    FontSize = 19,
-                    Foreground = Brushes.White,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center
+                    try { win.DragMove(); } catch { }
                 }
             };
-            var titleStack = new StackPanel { Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            titleStack.Children.Add(new TextBlock
-            {
-                Text = UninstText.Get("Header"),
-                FontSize = 18,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = textPrimary
-            });
-            titleStack.Children.Add(new TextBlock
-            {
-                Text = UninstText.Get("SubHeader"),
-                FontSize = 12.5,
-                Foreground = textSecondary,
-                Margin = new Thickness(0, 2, 0, 0)
-            });
-            headerPanel.Children.Add(iconBadge);
-            headerPanel.Children.Add(titleStack);
-            Grid.SetRow(headerPanel, 0);
-            root.Children.Add(headerPanel);
 
-            var removeSettingsCheck = new CheckBox
+            ((TextBlock)win.FindName("TopCaption")).Text = UninstText.Get("WinTitle");
+            ((TextBlock)win.FindName("HdrText")).Text = UninstText.Get("Header");
+            ((TextBlock)win.FindName("SubText")).Text = UninstText.Get("SubHeader");
+            ((TextBlock)win.FindName("LocLabel")).Text = UninstText.Get("LocLabel");
+            ((TextBlock)win.FindName("PathLabel")).Text = installDir;
+            ((TextBlock)win.FindName("DoneTitle")).Text = UninstText.Get("DoneTitle");
+            ((TextBlock)win.FindName("DoneMsg")).Text = UninstText.Get("DoneMsg");
+
+            CheckBox purgeSw = (CheckBox)win.FindName("PurgeSw");
+            purgeSw.Content = UninstText.Get("RemoveData");
+
+            Button closeX = (Button)win.FindName("CloseXBtn");
+            Button cancelBtn = (Button)win.FindName("CancelBtn");
+            Button actionBtn = (Button)win.FindName("ActionBtn");
+            FrameworkElement confirmPane = (FrameworkElement)win.FindName("ConfirmPane");
+            FrameworkElement donePane = (FrameworkElement)win.FindName("DonePane");
+
+            cancelBtn.Content = UninstText.Get("Cancel");
+            actionBtn.Content = UninstText.Get("Uninstall");
+
+            closeX.Click += delegate { win.Close(); };
+            cancelBtn.Click += delegate { win.Close(); };
+
+            bool finished = false;
+            actionBtn.Click += delegate
             {
-                Content = UninstText.Get("RemoveData"),
-                Foreground = textPrimary,
-                FontSize = 13,
-                Margin = new Thickness(0, 10, 0, 0),
-                IsChecked = false
+                if (finished)
+                {
+                    win.Close();
+                    return;
+                }
+                actionBtn.IsEnabled = false;
+                cancelBtn.Visibility = Visibility.Collapsed;
+                PerformUninstall(purgeSw.IsChecked == true);
+                finished = true;
+
+                confirmPane.Visibility = Visibility.Collapsed;
+                donePane.Visibility = Visibility.Visible;
+                actionBtn.Style = (Style)win.FindResource("SecondaryBtn");
+                actionBtn.Content = UninstText.Get("Close");
+                actionBtn.IsEnabled = true;
             };
 
-            var bodyStack = new StackPanel();
-            bodyStack.Children.Add(new TextBlock
-            {
-                Text = UninstText.Get("LocLabel"),
-                FontSize = 11.5,
-                Foreground = textSecondary
-            });
-            bodyStack.Children.Add(new TextBlock
-            {
-                Text = installDir,
-                FontSize = 12.5,
-                Foreground = textPrimary,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                Margin = new Thickness(0, 2, 0, 6)
-            });
-            bodyStack.Children.Add(removeSettingsCheck);
-
-            var card = new Border
-            {
-                Background = cardBrush,
-                BorderBrush = borderBrush,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(14, 12, 14, 12),
-                VerticalAlignment = VerticalAlignment.Top,
-                Child = bodyStack
-            };
-            Grid.SetRow(card, 1);
-            root.Children.Add(card);
-
-            var btnPanel = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                Margin = new Thickness(0, 14, 0, 0)
-            };
-
-            var cancelBtn = new Button
-            {
-                Content = UninstText.Get("Cancel"),
-                Width = 105,
-                Height = 34,
-                Margin = new Thickness(0, 0, 10, 0),
-                Background = cardBrush,
-                Foreground = textPrimary,
-                BorderBrush = borderBrush,
-                BorderThickness = new Thickness(1)
-            };
-            cancelBtn.Click += (s, e) => win.Close();
-
-            var uninstallBtn = new Button
-            {
-                Content = UninstText.Get("Uninstall"),
-                Width = 125,
-                Height = 34,
-                FontWeight = FontWeights.SemiBold,
-                Background = dangerBrush,
-                Foreground = Brushes.White,
-                BorderThickness = new Thickness(0)
-            };
-            uninstallBtn.Click += (s, e) =>
-            {
-                uninstallBtn.IsEnabled = false;
-                cancelBtn.IsEnabled = false;
-                PerformUninstall(removeSettingsCheck.IsChecked == true);
-                MessageBox.Show(
-                    win,
-                    UninstText.Get("DoneMsg"),
-                    UninstText.Get("DoneTitle"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
-                win.Close();
-            };
-
-            btnPanel.Children.Add(cancelBtn);
-            btnPanel.Children.Add(uninstallBtn);
-            Grid.SetRow(btnPanel, 2);
-            root.Children.Add(btnPanel);
-
-            win.Content = root;
             return win;
         }
 
@@ -386,11 +469,11 @@ namespace ModernFlyouts.Uninstaller
         {
             string installDir = ResolveInstallDirectory();
 
-            foreach (string procName in new[] { "SwiftFlyouts", "ModernFlyouts" })
+            foreach (string procName in new string[] { "SwiftFlyouts", "ModernFlyouts" })
             {
                 try
                 {
-                    foreach (var proc in Process.GetProcessesByName(procName))
+                    foreach (Process proc in Process.GetProcessesByName(procName))
                     {
                         try
                         {
@@ -407,7 +490,7 @@ namespace ModernFlyouts.Uninstaller
 
             try
             {
-                foreach (string name in new[] { "SwiftFlyouts", "ModernFlyouts" })
+                foreach (string name in new string[] { "SwiftFlyouts", "ModernFlyouts" })
                 {
                     string desktopShortcut = Path.Combine(
                         Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
@@ -429,7 +512,7 @@ namespace ModernFlyouts.Uninstaller
 
             try
             {
-                using (var runKey = Registry.CurrentUser.OpenSubKey(RunRegPath, true))
+                using (RegistryKey runKey = Registry.CurrentUser.OpenSubKey(RunRegPath, true))
                 {
                     if (runKey != null && runKey.GetValue("ModernFlyouts") != null)
                     {
@@ -446,10 +529,9 @@ namespace ModernFlyouts.Uninstaller
             }
             catch { }
 
-            // Remove Default Apps & .mflyout / modernflyouts:// registrations
             try
             {
-                using (var ra = Registry.CurrentUser.OpenSubKey(@"Software\RegisteredApplications", true))
+                using (RegistryKey ra = Registry.CurrentUser.OpenSubKey(@"Software\RegisteredApplications", true))
                 {
                     if (ra != null && ra.GetValue("ModernFlyouts") != null)
                     {
@@ -461,6 +543,7 @@ namespace ModernFlyouts.Uninstaller
                 Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\ModernFlyouts.Preset", false);
                 Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\ModernFlyouts.Protocol", false);
                 Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\modernflyouts", false);
+                Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\Applications\SwiftFlyouts.exe", false);
                 Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\Applications\ModernFlyouts.exe", false);
                 UninstallerNative.SHChangeNotify(0x08000000, 0x0000, IntPtr.Zero, IntPtr.Zero);
             }
@@ -480,7 +563,11 @@ namespace ModernFlyouts.Uninstaller
 
             try
             {
-                string[] knownFiles = { "SwiftFlyouts.exe", "SwiftFlyouts.pdb", "SwiftFlyouts.ico", "ModernFlyouts.exe", "ModernFlyouts.pdb", "ModernFlyouts.ico" };
+                string[] knownFiles = new string[]
+                {
+                    "SwiftFlyouts.exe", "SwiftFlyouts.pdb", "SwiftFlyouts.ico",
+                    "ModernFlyouts.exe", "ModernFlyouts.pdb", "ModernFlyouts.ico"
+                };
                 foreach (string f in knownFiles)
                 {
                     string full = Path.Combine(installDir, f);
@@ -496,12 +583,10 @@ namespace ModernFlyouts.Uninstaller
                     selfExe,
                     installDir);
 
-                var psi = new ProcessStartInfo("cmd.exe", cmdArgs)
-                {
-                    CreateNoWindow = true,
-                    UseShellExecute = false,
-                    WindowStyle = ProcessWindowStyle.Hidden
-                };
+                ProcessStartInfo psi = new ProcessStartInfo("cmd.exe", cmdArgs);
+                psi.CreateNoWindow = true;
+                psi.UseShellExecute = false;
+                psi.WindowStyle = ProcessWindowStyle.Hidden;
                 Process.Start(psi);
             }
             catch { }
