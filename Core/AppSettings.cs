@@ -26,7 +26,7 @@ namespace ModernFlyouts.Core
 
         public AppSettings()
         {
-            // Language ("Auto", "en", "ru", "kk", "es", "de", "fr", "tr", "zh", "ja")
+            // Language ("Auto", "en", "ru", "es", "de", "fr", "tr", "zh", "ja")
             Language = "Auto";
 
             // Modules

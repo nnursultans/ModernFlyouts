@@ -23,7 +23,6 @@ namespace ModernFlyouts.Core
             new LanguageOption { Code = "Auto", NativeName = "Auto (System)" },
             new LanguageOption { Code = "en", NativeName = "English" },
             new LanguageOption { Code = "ru", NativeName = "Русский (Russian)" },
-            new LanguageOption { Code = "kk", NativeName = "Қазақша (Kazakh)" },
             new LanguageOption { Code = "es", NativeName = "Español (Spanish)" },
             new LanguageOption { Code = "de", NativeName = "Deutsch (German)" },
             new LanguageOption { Code = "fr", NativeName = "Français (French)" },
@@ -37,7 +36,6 @@ namespace ModernFlyouts.Core
             EffectiveLanguageCode = "en";
             RegisterEnglish();
             RegisterRussian();
-            RegisterKazakh();
             RegisterSpanish();
             RegisterGerman();
             RegisterFrench();
@@ -92,61 +90,61 @@ namespace ModernFlyouts.Core
             return key;
         }
 
-        // Row layout: key, en, ru, kk, es, de, fr, tr, zh, ja
+        // Row layout: key, en, ru, es, de, fr, tr, zh, ja
         private static void RegisterExtras()
         {
-            string[] langs = { "en", "ru", "kk", "es", "de", "fr", "tr", "zh", "ja" };
+            string[] langs = { "en", "ru", "es", "de", "fr", "tr", "zh", "ja" };
             string[][] rows = new string[][]
             {
-                new[] { "NavAbout", "About", "О программе", "Бағдарлама туралы", "Acerca de", "Über", "À propos", "Hakkında", "关于", "情報" },
-                new[] { "SecGeneral", "General", "Основные", "Негізгі", "General", "Allgemein", "Général", "Genel", "常规", "一般" },
-                new[] { "SecSurface", "Background & effects", "Фон и эффекты", "Фон және әсерлер", "Fondo y efectos", "Hintergrund & Effekte", "Fond et effets", "Arka plan ve efektler", "背景与效果", "背景とエフェクト" },
-                new[] { "SecBehavior", "Behavior", "Поведение", "Мінез-құлық", "Comportamiento", "Verhalten", "Comportement", "Davranış", "行为", "動作" },
-                new[] { "SecPlacement", "Placement", "Размещение", "Орналасуы", "Ubicación", "Platzierung", "Emplacement", "Konum", "放置", "配置" },
-                new[] { "SecTiming", "Timing", "Время показа", "Көрсету уақыты", "Tiempo", "Zeitsteuerung", "Durée", "Zamanlama", "计时", "表示時間" },
-                new[] { "SecSystem", "System", "Система", "Жүйе", "Sistema", "System", "Système", "Sistem", "系统", "システム" },
-                new[] { "SecPresets", "Presets", "Пресеты", "Пресеттер", "Preajustes", "Voreinstellungen", "Préréglages", "Ön ayarlar", "预设", "プリセット" },
-                new[] { "PreviewCardTitle", "Live preview", "Предпросмотр", "Алдын ала қарау", "Vista previa", "Live-Vorschau", "Aperçu en direct", "Canlı önizleme", "实时预览", "ライブプレビュー" },
-                new[] { "KeyStepLabel", "Volume key step:", "Шаг громкости клавишами:", "Пернелермен дыбыс қадамы:", "Paso de volumen con teclas:", "Lautstärkeschritt (Tasten):", "Pas du volume (touches) :", "Tuşlarla ses adımı:", "音量键调节步长：", "音量キーの変更幅：" },
-                new[] { "TrackChangeOpt", "Show flyout when the track changes", "Показывать панель при смене трека", "Трек ауысқанда панельді көрсету", "Mostrar panel al cambiar de pista", "Flyout bei Titelwechsel anzeigen", "Afficher le panneau au changement de piste", "Parça değişince paneli göster", "切换曲目时显示面板", "トラック変更時にフライアウトを表示" },
-                new[] { "AboutVersion", "Version", "Версия", "Нұсқа", "Versión", "Version", "Version", "Sürüm", "版本", "バージョン" },
-                new[] { "AboutDesc", "Fluent Design volume, media, brightness and key indicators for Windows.", "Индикаторы громкости, медиа, яркости и клавиш в стиле Fluent Design для Windows.", "Windows үшін Fluent Design дыбыс, медиа, жарықтық және перне индикаторлары.", "Indicadores Fluent Design de volumen, multimedia, brillo y teclas para Windows.", "Fluent-Design-Anzeigen für Lautstärke, Medien, Helligkeit und Tasten unter Windows.", "Indicateurs Fluent Design pour le volume, les médias, la luminosité et les touches sous Windows.", "Windows için Fluent Design ses, medya, parlaklık ve tuş göstergeleri.", "适用于 Windows 的 Fluent Design 音量、媒体、亮度和按键指示器。", "Windows 向けの Fluent Design 音量・メディア・明るさ・キー表示。" },
-                new[] { "BtnOpenGitHub", "GitHub page", "Страница GitHub", "GitHub беті", "Página de GitHub", "GitHub-Seite", "Page GitHub", "GitHub sayfası", "GitHub 主页", "GitHub ページ" },
-                new[] { "BtnCheckUpdates", "Check for updates", "Проверить обновления", "Жаңартуларды тексеру", "Buscar actualizaciones", "Nach Updates suchen", "Vérifier les mises à jour", "Güncellemeleri denetle", "检查更新", "アップデートを確認" },
-                new[] { "UpdateChecking", "Checking...", "Проверка...", "Тексерілуде...", "Buscando...", "Suche...", "Vérification...", "Kontrol ediliyor...", "正在检查...", "確認中..." },
-                new[] { "UpdateDownloading", "Updating...", "Обновление...", "Жаңартылуда...", "Actualizando...", "Wird aktualisiert...", "Mise à jour...", "Güncelleniyor...", "正在更新...", "更新中..." },
-                new[] { "UpdateUpToDate", "You already have the latest version.", "У вас уже установлена последняя версия.", "Сізде ең соңғы нұсқа орнатылған.", "Ya tienes la última versión.", "Du verwendest bereits die neueste Version.", "Vous disposez déjà de la dernière version.", "Zaten en son sürüme sahipsiniz.", "您已使用最新版本。", "最新バージョンを使用しています。" },
-                new[] { "UpdateAvailableFmt", "New version {0} is available. Download and update now?", "Доступна новая версия {0}. Скачать и обновить сейчас?", "Жаңа {0} нұсқасы қолжетімді. Қазір жүктеп, жаңартайық па?", "Nueva versión {0} disponible. ¿Descargar y actualizar ahora?", "Neue Version {0} verfügbar. Jetzt herunterladen und aktualisieren?", "Nouvelle version {0} disponible. Télécharger et mettre à jour maintenant ?", "Yeni sürüm {0} mevcut. Şimdi indirip güncellensin mi?", "发现新版本 {0}。立即下载并更新吗？", "新しいバージョン {0} が利用可能です。今すぐ更新しますか？" },
-                new[] { "UpdateFailed", "Could not download the update. Please check your internet connection.", "Не удалось скачать обновление. Проверьте подключение к интернету.", "Жаңартуды жүктеу мүмкін болмады. Интернет байланысын тексеріңіз.", "No se pudo descargar la actualización. Comprueba tu conexión a internet.", "Update konnte nicht heruntergeladen werden. Bitte prüfe deine Internetverbindung.", "Impossible de télécharger la mise à jour. Vérifiez votre connexion Internet.", "Güncelleme indirilemedi. İnternet bağlantınızı kontrol edin.", "无法下载更新，请检查网络连接。", "アップデートをダウンロードできませんでした。ネットワーク接続を確認してください。" },
-                new[] { "UpdateBalloonTitle", "ModernFlyouts Update Available", "Доступно обновление ModernFlyouts", "ModernFlyouts жаңартуы қолжетімді", "Actualización de ModernFlyouts disponible", "ModernFlyouts-Update verfügbar", "Mise à jour ModernFlyouts disponible", "ModernFlyouts Güncellemesi Mevcut", "ModernFlyouts 有可用更新", "ModernFlyouts のアップデートがあります" },
-                new[] { "UpdateBalloonBodyFmt", "Version {0} is ready. Click here to update.", "Доступна версия {0}. Нажмите, чтобы обновить.", "{0} нұсқасы дайын. Жаңарту үшін осы жерді басыңыз.", "La versión {0} está lista. Haz clic aquí para actualizar.", "Version {0} ist bereit. Zum Aktualisieren hier klicken.", "La version {0} est prête. Cliquez ici pour mettre à jour.", "Sürüm {0} hazır. Güncellemek için buraya tıklayın.", "版本 {0} 已就绪，点击此处更新。", "バージョン {0} が利用可能です。クリックして更新してください。" },
-                new[] { "UpdateDownloadInstall", "Download & Install", "Скачать и установить", "Жүктеп, орнату", "Descargar e instalar", "Herunterladen & installieren", "Télécharger et installer", "İndir ve yükle", "下载并安装", "ダウンロードしてインストール" },
-                new[] { "UpdateLater", "Later", "Позже", "Кейінірек", "Más tarde", "Später", "Plus tard", "Sonra", "稍后", "後で" },
-                new[] { "UpdateDownloadingPctFmt", "Downloading installer... {0}%", "Загрузка установщика... {0}%", "Орнатушы жүктелуде... {0}%", "Descargando instalador... {0}%", "Installer wird heruntergeladen... {0}%", "Téléchargement du programme d'installation... {0}%", "Yükleyici indiriliyor... %{0}", "正在下载安装程序... {0}%", "インストーラーをダウンロード中... {0}%" },
-                new[] { "AccentIndigo", "Indigo", "Индиго", "Индиго", "Índigo", "Indigo", "Indigo", "Çivit", "靛蓝", "インディゴ" },
-                new[] { "AccentCoral", "Coral Orange", "Коралловый", "Маржан", "Naranja Coral", "Koralle", "Corail", "Mercan", "珊瑚橙", "コーラル" },
-                new[] { "AccentSilver", "Silver Graphite", "Серебристый", "Күміс", "Plata Grafito", "Silber Graphit", "Argent Graphite", "Gümüş Grafit", "银灰", "シルバー" },
-                new[] { "AccentGradSunset", "Gradient: Sunset", "Градиент: Закат", "Градиент: Күн батуы", "Degradado: Atardecer", "Verlauf: Sonnenuntergang", "Dégradé : Coucher de soleil", "Gradyan: Gün Batımı", "渐变：日落", "グラデーション：サンセット" },
-                new[] { "AccentGradOcean", "Gradient: Ocean", "Градиент: Океан", "Градиент: Мұхит", "Degradado: Océano", "Verlauf: Ozean", "Dégradé : Océan", "Gradyan: Okyanus", "渐变：海洋", "グラデーション：オーシャン" },
-                new[] { "AccentGradAurora", "Gradient: Aurora", "Градиент: Аврора", "Градиент: Аврора", "Degradado: Aurora", "Verlauf: Aurora", "Dégradé : Aurore", "Gradyan: Aurora", "渐变：极光", "グラデーション：オーロラ" },
-                new[] { "AccentGradNeon", "Gradient: Neon", "Градиент: Неон", "Градиент: Неон", "Degradado: Neón", "Verlauf: Neon", "Dégradé : Néon", "Gradyan: Neon", "渐变：霓虹", "グラデーション：ネオン" },
-                new[] { "AccentGradGold", "Gradient: Gold", "Градиент: Золото", "Градиент: Алтын", "Degradado: Oro", "Verlauf: Gold", "Dégradé : Or", "Gradyan: Altın", "渐变：流金", "グラデーション：ゴールド" },
-                new[] { "BtnOpenLog", "Open error log", "Открыть журнал ошибок", "Қате журналын ашу", "Abrir registro de errores", "Fehlerprotokoll öffnen", "Ouvrir le journal d'erreurs", "Hata günlüğünü aç", "打开错误日志", "エラーログを開く" },
-                new[] { "BtnOpenFolder", "Open settings folder", "Открыть папку настроек", "Баптаулар қалтасын ашу", "Abrir carpeta de ajustes", "Einstellungsordner öffnen", "Ouvrir le dossier des paramètres", "Ayarlar klasörünü aç", "打开设置文件夹", "設定フォルダーを開く" },
-                new[] { "ResetTitle", "Reset all settings", "Сбросить все настройки", "Барлық баптауларды қалпына келтіру", "Restablecer toda la configuración", "Alle Einstellungen zurücksetzen", "Réinitialiser tous les paramètres", "Tüm ayarları sıfırla", "重置所有设置", "すべての設定をリセット" },
-                new[] { "ResetDesc", "Restore every option to its default value. Presets saved as .mflyout files are not affected.", "Вернуть все параметры к значениям по умолчанию. Сохранённые файлы .mflyout не затрагиваются.", "Барлық параметрлерді бастапқы мәнге қайтару. Сақталған .mflyout файлдарына әсер етпейді.", "Restaura todas las opciones a sus valores predeterminados. Los archivos .mflyout guardados no se ven afectados.", "Setzt alle Optionen auf die Standardwerte zurück. Gespeicherte .mflyout-Dateien bleiben unverändert.", "Rétablit toutes les options à leurs valeurs par défaut. Les fichiers .mflyout enregistrés ne sont pas affectés.", "Tüm seçenekleri varsayılan değerlere döndürür. Kaydedilen .mflyout dosyaları etkilenmez.", "将所有选项恢复为默认值。已保存的 .mflyout 文件不受影响。", "すべてのオプションを既定値に戻します。保存済みの .mflyout ファイルには影響しません。" },
-                new[] { "BtnReset", "Reset", "Сбросить", "Қалпына келтіру", "Restablecer", "Zurücksetzen", "Réinitialiser", "Sıfırla", "重置", "リセット" },
-                new[] { "ResetConfirm", "Reset all settings to defaults?", "Сбросить все настройки к значениям по умолчанию?", "Барлық баптауларды бастапқы күйге келтіру керек пе?", "¿Restablecer toda la configuración a los valores predeterminados?", "Alle Einstellungen auf die Standardwerte zurücksetzen?", "Réinitialiser tous les paramètres par défaut ?", "Tüm ayarlar varsayılana sıfırlansın mı?", "要将所有设置恢复为默认值吗？", "すべての設定を既定値に戻しますか？" },
-                new[] { "BrightnessLabel", "Display brightness", "Яркость экрана", "Экран жарықтығы", "Brillo de pantalla", "Bildschirmhelligkeit", "Luminosité de l'écran", "Ekran parlaklığı", "屏幕亮度", "画面の明るさ" },
-                new[] { "TipsCardTitle", "Shortcuts & Quick Tips", "Горячие клавиши и советы", "Перне тіркесімдері мен кеңестер", "Atajos y consejos", "Tastenkürzel & Tipps", "Raccourcis et astuces", "Kısayollar ve İpuçları", "快捷键与使用技巧", "ショートカットとヒント" },
-                new[] { "TipHotkeyDesc", "Summon the Audio & Media flyout anytime without changing volume", "Показать панель звука и плеера в любой момент без смены громкости", "Дыбысты өзгертпей дыбыс және медиа панелін кез келген уақытта ашу", "Muestra el panel de audio y medios sin cambiar el volumen", "Audio- & Medien-Flyout jederzeit ohne Lautstärkeänderung öffnen", "Afficher le panneau audio/média sans modifier le volume", "Sesi değiştirmeden ses ve medya panelini istediğiniz an açın", "不改变音量即可随时呼出音频与媒体面板", "音量を変えずにいつでも音量・メディアパネルを表示" },
-                new[] { "TipWheelDesc", "Scroll mouse wheel over the flyout to fine-tune volume or brightness", "Крутите колесо мыши над панелью для точной регулировки громкости и яркости", "Дыбысты немесе жарықтықты дәл реттеу үшін панель үстінде дөңгелекті айналдырыңыз", "Gira la rueda del ratón sobre el panel para ajustar volumen o brillo", "Mausrad über dem Flyout drehen für Lautstärke oder Helligkeit", "Utilisez la molette sur le panneau pour régler le volume ou la luminosité", "Ses veya parlaklığı ayarlamak için panel üzerinde fare tekerleğini kaydırın", "在悬浮面板上滚动鼠标滚轮可微调音量或亮度", "フライアウト上でマウスホイールを回して音量や明るさを微調整" },
-                new[] { "TipProtoDesc", "Control ModernFlyouts from Run (Win+R), scripts or shortcuts", "Управляйте ModernFlyouts из «Выполнить» (Win+R), скриптов и ярлыков", "ModernFlyouts бағдарламасын Win+R, скрипттер немесе таңбашалар арқылы басқарыңыз", "Controla ModernFlyouts desde Ejecutar (Win+R), scripts o accesos directos", "ModernFlyouts über Ausführen (Win+R), Skripte oder Verknüpfungen steuern", "Contrôlez ModernFlyouts via Exécuter (Win+R), scripts ou raccourcis", "Win+R, betikler veya kısayollarla ModernFlyouts'u kontrol edin", "通过运行 (Win+R)、脚本或快捷方式控制 ModernFlyouts", "ファイル名を指定して実行 (Win+R) やショートカットから操作" },
-                new[] { "CornerTitle", "Flyout Corner Style", "Стиль углов панели", "Панель бұрыштарының стилі", "Estilo de esquinas", "Eckenstil", "Style des coins", "Köşe Stili", "面板圆角样式", "角のスタイル" },
-                new[] { "CornerDesc", "Rounded Windows 11 style or classic sharp Windows 10 corners", "Скруглённые углы (Windows 11) или прямые классические (Windows 10)", "Дөңгеленген (Windows 11) немесе тік классикалық (Windows 10) бұрыштар", "Esquinas redondeadas (Win 11) o rectas clásicas (Win 10)", "Abgerundete (Win 11) oder klassische eckige (Win 10) Kanten", "Coins arrondis (Win 11) ou angles droits classiques (Win 10)", "Yuvarlatılmış (Win 11) veya klasik keskin (Win 10) köşeler", "圆角（Windows 11 风格）或经典直角（Windows 10 风格）", "丸角 (Win 11) またはクラシックな直角 (Win 10)" },
-                new[] { "CornerAuto", "Auto (Rounded)", "Авто (Скруглённые)", "Авто (Дөңгеленген)", "Automático (Redondeado)", "Automatisch (Abgerundet)", "Auto (Arrondis)", "Otomatik (Yuvarlak)", "自动（圆角）", "自動（丸角）" },
-                new[] { "CornerRounded", "Rounded (Win 11)", "Скруглённые (Win 11)", "Дөңгеленген (Win 11)", "Redondeado (Win 11)", "Abgerundet (Win 11)", "Arrondis (Win 11)", "Yuvarlak (Win 11)", "圆角 (Win 11)", "丸角 (Win 11)" },
-                new[] { "CornerSharp", "Sharp (Win 10 Classic)", "Прямые (Классика Win 10)", "Тік бұрышты (Win 10)", "Recto (Clásico Win 10)", "Eckig (Win 10 Klassisch)", "Angles droits (Win 10)", "Keskin (Win 10 Klasik)", "直角（Win 10 经典）", "直角 (Win 10 クラシック)" }
+                new[] { "NavAbout", "About", "О программе", "Acerca de", "Über", "À propos", "Hakkında", "关于", "情報" },
+                new[] { "SecGeneral", "General", "Основные", "General", "Allgemein", "Général", "Genel", "常规", "一般" },
+                new[] { "SecSurface", "Background & effects", "Фон и эффекты", "Fondo y efectos", "Hintergrund & Effekte", "Fond et effets", "Arka plan ve efektler", "背景与效果", "背景とエフェクト" },
+                new[] { "SecBehavior", "Behavior", "Поведение", "Comportamiento", "Verhalten", "Comportement", "Davranış", "行为", "動作" },
+                new[] { "SecPlacement", "Placement", "Размещение", "Ubicación", "Platzierung", "Emplacement", "Konum", "放置", "配置" },
+                new[] { "SecTiming", "Timing", "Время показа", "Tiempo", "Zeitsteuerung", "Durée", "Zamanlama", "计时", "表示時間" },
+                new[] { "SecSystem", "System", "Система", "Sistema", "System", "Système", "Sistem", "系统", "システム" },
+                new[] { "SecPresets", "Presets", "Пресеты", "Preajustes", "Voreinstellungen", "Préréglages", "Ön ayarlar", "预设", "プリセット" },
+                new[] { "PreviewCardTitle", "Live preview", "Предпросмотр", "Vista previa", "Live-Vorschau", "Aperçu en direct", "Canlı önizleme", "实时预览", "ライブプレビュー" },
+                new[] { "KeyStepLabel", "Volume key step:", "Шаг громкости клавишами:", "Paso de volumen con teclas:", "Lautstärkeschritt (Tasten):", "Pas du volume (touches) :", "Tuşlarla ses adımı:", "音量键调节步长：", "音量キーの変更幅：" },
+                new[] { "TrackChangeOpt", "Show flyout when the track changes", "Показывать панель при смене трека", "Mostrar panel al cambiar de pista", "Flyout bei Titelwechsel anzeigen", "Afficher le panneau au changement de piste", "Parça değişince paneli göster", "切换曲目时显示面板", "トラック変更時にフライアウトを表示" },
+                new[] { "AboutVersion", "Version", "Версия", "Versión", "Version", "Version", "Sürüm", "版本", "バージョン" },
+                new[] { "AboutDesc", "Fluent Design volume, media, brightness and key indicators for Windows.", "Индикаторы громкости, медиа, яркости и клавиш в стиле Fluent Design для Windows.", "Indicadores Fluent Design de volumen, multimedia, brillo y teclas para Windows.", "Fluent-Design-Anzeigen für Lautstärke, Medien, Helligkeit und Tasten unter Windows.", "Indicateurs Fluent Design pour le volume, les médias, la luminosité et les touches sous Windows.", "Windows için Fluent Design ses, medya, parlaklık ve tuş göstergeleri.", "适用于 Windows 的 Fluent Design 音量、媒体、亮度和按键指示器。", "Windows 向けの Fluent Design 音量・メディア・明るさ・キー表示。" },
+                new[] { "BtnOpenGitHub", "GitHub page", "Страница GitHub", "Página de GitHub", "GitHub-Seite", "Page GitHub", "GitHub sayfası", "GitHub 主页", "GitHub ページ" },
+                new[] { "BtnCheckUpdates", "Check for updates", "Проверить обновления", "Buscar actualizaciones", "Nach Updates suchen", "Vérifier les mises à jour", "Güncellemeleri denetle", "检查更新", "アップデートを確認" },
+                new[] { "UpdateChecking", "Checking...", "Проверка...", "Buscando...", "Suche...", "Vérification...", "Kontrol ediliyor...", "正在检查...", "確認中..." },
+                new[] { "UpdateDownloading", "Updating...", "Обновление...", "Actualizando...", "Wird aktualisiert...", "Mise à jour...", "Güncelleniyor...", "正在更新...", "更新中..." },
+                new[] { "UpdateUpToDate", "You already have the latest version.", "У вас уже установлена последняя версия.", "Ya tienes la última versión.", "Du verwendest bereits die neueste Version.", "Vous disposez déjà de la dernière version.", "Zaten en son sürüme sahipsiniz.", "您已使用最新版本。", "最新バージョンを使用しています。" },
+                new[] { "UpdateAvailableFmt", "New version {0} is available. Download and update now?", "Доступна новая версия {0}. Скачать и обновить сейчас?", "Nueva versión {0} disponible. ¿Descargar y actualizar ahora?", "Neue Version {0} verfügbar. Jetzt herunterladen und aktualisieren?", "Nouvelle version {0} disponible. Télécharger et mettre à jour maintenant ?", "Yeni sürüm {0} mevcut. Şimdi indirip güncellensin mi?", "发现新版本 {0}。立即下载并更新吗？", "新しいバージョン {0} が利用可能です。今すぐ更新しますか？" },
+                new[] { "UpdateFailed", "Could not download the update. Please check your internet connection.", "Не удалось скачать обновление. Проверьте подключение к интернету.", "No se pudo descargar la actualización. Comprueba tu conexión a internet.", "Update konnte nicht heruntergeladen werden. Bitte prüfe deine Internetverbindung.", "Impossible de télécharger la mise à jour. Vérifiez votre connexion Internet.", "Güncelleme indirilemedi. İnternet bağlantınızı kontrol edin.", "无法下载更新，请检查网络连接。", "アップデートをダウンロードできませんでした。ネットワーク接続を確認してください。" },
+                new[] { "UpdateBalloonTitle", "SwiftFlyouts Update Available", "Доступно обновление SwiftFlyouts", "Actualización de SwiftFlyouts disponible", "SwiftFlyouts-Update verfügbar", "Mise à jour SwiftFlyouts disponible", "SwiftFlyouts Güncellemesi Mevcut", "SwiftFlyouts 有可用更新", "SwiftFlyouts のアップデートがあります" },
+                new[] { "UpdateBalloonBodyFmt", "Version {0} is ready. Click here to update.", "Доступна версия {0}. Нажмите, чтобы обновить.", "La versión {0} está lista. Haz clic aquí para actualizar.", "Version {0} ist bereit. Zum Aktualisieren hier klicken.", "La version {0} est prête. Cliquez ici pour mettre à jour.", "Sürüm {0} hazır. Güncellemek için buraya tıklayın.", "版本 {0} 已就绪，点击此处更新。", "バージョン {0} が利用可能です。クリックして更新してください。" },
+                new[] { "UpdateDownloadInstall", "Download & Install", "Скачать и установить", "Descargar e instalar", "Herunterladen & installieren", "Télécharger et installer", "İndir ve yükle", "下载并安装", "ダウンロードしてインストール" },
+                new[] { "UpdateLater", "Later", "Позже", "Más tarde", "Später", "Plus tard", "Sonra", "稍后", "後で" },
+                new[] { "UpdateDownloadingPctFmt", "Downloading installer... {0}%", "Загрузка установщика... {0}%", "Descargando instalador... {0}%", "Installer wird heruntergeladen... {0}%", "Téléchargement du programme d'installation... {0}%", "Yükleyici indiriliyor... %{0}", "正在下载安装程序... {0}%", "インストーラーをダウンロード中... {0}%" },
+                new[] { "AccentIndigo", "Indigo", "Индиго", "Índigo", "Indigo", "Indigo", "Çivit", "靛蓝", "インディゴ" },
+                new[] { "AccentCoral", "Coral Orange", "Коралловый", "Naranja Coral", "Koralle", "Corail", "Mercan", "珊瑚橙", "コーラル" },
+                new[] { "AccentSilver", "Silver Graphite", "Серебристый", "Plata Grafito", "Silber Graphit", "Argent Graphite", "Gümüş Grafit", "银灰", "シルバー" },
+                new[] { "AccentGradSunset", "Gradient: Sunset", "Градиент: Закат", "Degradado: Atardecer", "Verlauf: Sonnenuntergang", "Dégradé : Coucher de soleil", "Gradyan: Gün Batımı", "渐变：日落", "グラデーション：サンセット" },
+                new[] { "AccentGradOcean", "Gradient: Ocean", "Градиент: Океан", "Degradado: Océano", "Verlauf: Ozean", "Dégradé : Océan", "Gradyan: Okyanus", "渐变：海洋", "グラデーション：オーシャン" },
+                new[] { "AccentGradAurora", "Gradient: Aurora", "Градиент: Аврора", "Degradado: Aurora", "Verlauf: Aurora", "Dégradé : Aurore", "Gradyan: Aurora", "渐变：极光", "グラデーション：オーロラ" },
+                new[] { "AccentGradNeon", "Gradient: Neon", "Градиент: Неон", "Degradado: Neón", "Verlauf: Neon", "Dégradé : Néon", "Gradyan: Neon", "渐变：霓虹", "グラデーション：ネオン" },
+                new[] { "AccentGradGold", "Gradient: Gold", "Градиент: Золото", "Degradado: Oro", "Verlauf: Gold", "Dégradé : Or", "Gradyan: Altın", "渐变：流金", "グラデーション：ゴールド" },
+                new[] { "BtnOpenLog", "Open error log", "Открыть журнал ошибок", "Abrir registro de errores", "Fehlerprotokoll öffnen", "Ouvrir le journal d'erreurs", "Hata günlüğünü aç", "打开错误日志", "エラーログを開く" },
+                new[] { "BtnOpenFolder", "Open settings folder", "Открыть папку настроек", "Abrir carpeta de ajustes", "Einstellungsordner öffnen", "Ouvrir le dossier des paramètres", "Ayarlar klasörünü aç", "打开设置文件夹", "設定フォルダーを開く" },
+                new[] { "ResetTitle", "Reset all settings", "Сбросить все настройки", "Restablecer toda la configuración", "Alle Einstellungen zurücksetzen", "Réinitialiser tous les paramètres", "Tüm ayarları sıfırla", "重置所有设置", "すべての設定をリセット" },
+                new[] { "ResetDesc", "Restore every option to its default value. Presets saved as .mflyout files are not affected.", "Вернуть все параметры к значениям по умолчанию. Сохранённые файлы .mflyout не затрагиваются.", "Restaura todas las opciones a sus valores predeterminados. Los archivos .mflyout guardados no se ven afectados.", "Setzt alle Optionen auf die Standardwerte zurück. Gespeicherte .mflyout-Dateien bleiben unverändert.", "Rétablit toutes les options à leurs valeurs par défaut. Les fichiers .mflyout enregistrés ne sont pas affectés.", "Tüm seçenekleri varsayılan değerlere döndürür. Kaydedilen .mflyout dosyaları etkilenmez.", "将所有选项恢复为默认值。已保存的 .mflyout 文件不受影响。", "すべてのオプションを既定値に戻します。保存済みの .mflyout ファイルには影響しません。" },
+                new[] { "BtnReset", "Reset", "Сбросить", "Restablecer", "Zurücksetzen", "Réinitialiser", "Sıfırla", "重置", "リセット" },
+                new[] { "ResetConfirm", "Reset all settings to defaults?", "Сбросить все настройки к значениям по умолчанию?", "¿Restablecer toda la configuración a los valores predeterminados?", "Alle Einstellungen auf die Standardwerte zurücksetzen?", "Réinitialiser tous les paramètres par défaut ?", "Tüm ayarlar varsayılana sıfırlansın mı?", "要将所有设置恢复为默认值吗？", "すべての設定を既定値に戻しますか？" },
+                new[] { "BrightnessLabel", "Display brightness", "Яркость экрана", "Brillo de pantalla", "Bildschirmhelligkeit", "Luminosité de l'écran", "Ekran parlaklığı", "屏幕亮度", "画面の明るさ" },
+                new[] { "TipsCardTitle", "Shortcuts & Quick Tips", "Горячие клавиши и советы", "Atajos y consejos", "Tastenkürzel & Tipps", "Raccourcis et astuces", "Kısayollar ve İpuçları", "快捷键与使用技巧", "ショートカットとヒント" },
+                new[] { "TipHotkeyDesc", "Summon the Audio & Media flyout anytime without changing volume", "Показать панель звука и плеера в любой момент без смены громкости", "Muestra el panel de audio y medios sin cambiar el volumen", "Audio- & Medien-Flyout jederzeit ohne Lautstärkeänderung öffnen", "Afficher le panneau audio/média sans modifier le volume", "Sesi değiştirmeden ses ve medya panelini istediğiniz an açın", "不改变音量即可随时呼出音频与媒体面板", "音量を変えずにいつでも音量・メディアパネルを表示" },
+                new[] { "TipWheelDesc", "Scroll mouse wheel over the flyout to fine-tune volume or brightness", "Крутите колесо мыши над панелью для точной регулировки громкости и яркости", "Gira la rueda del ratón sobre el panel para ajustar volumen o brillo", "Mausrad über dem Flyout drehen für Lautstärke oder Helligkeit", "Utilisez la molette sur le panneau pour régler le volume ou la luminosité", "Ses veya parlaklığı ayarlamak için panel üzerinde fare tekerleğini kaydırın", "在悬浮面板上滚动鼠标滚轮可微调音量或亮度", "フライアウト上でマウスホイールを回して音量や明るさを微調整" },
+                new[] { "TipProtoDesc", "Control SwiftFlyouts from Run (Win+R), scripts or shortcuts", "Управляйте SwiftFlyouts из «Выполнить» (Win+R), скриптов и ярлыков", "Controla SwiftFlyouts desde Ejecutar (Win+R), scripts o accesos directos", "SwiftFlyouts über Ausführen (Win+R), Skripte oder Verknüpfungen steuern", "Contrôlez SwiftFlyouts via Exécuter (Win+R), scripts ou raccourcis", "Win+R, betikler veya kısayollarla SwiftFlyouts'u kontrol edin", "通过运行 (Win+R)、脚本或快捷方式控制 SwiftFlyouts", "ファイル名を指定して実行 (Win+R) やショートカットから操作" },
+                new[] { "CornerTitle", "Flyout Corner Style", "Стиль углов панели", "Estilo de esquinas", "Eckenstil", "Style des coins", "Köşe Stili", "面板圆角样式", "角のスタイル" },
+                new[] { "CornerDesc", "Rounded Windows 11 style or classic sharp Windows 10 corners", "Скруглённые углы (Windows 11) или прямые классические (Windows 10)", "Esquinas redondeadas (Win 11) o rectas clásicas (Win 10)", "Abgerundete (Win 11) oder klassische eckige (Win 10) Kanten", "Coins arrondis (Win 11) ou angles droits classiques (Win 10)", "Yuvarlatılmış (Win 11) veya klasik keskin (Win 10) köşeler", "圆角（Windows 11 风格）或经典直角（Windows 10 风格）", "丸角 (Win 11) またはクラシックな直角 (Win 10)" },
+                new[] { "CornerAuto", "Auto (Rounded)", "Авто (Скруглённые)", "Automático (Redondeado)", "Automatisch (Abgerundet)", "Auto (Arrondis)", "Otomatik (Yuvarlak)", "自动（圆角）", "自動（丸角）" },
+                new[] { "CornerRounded", "Rounded (Win 11)", "Скруглённые (Win 11)", "Redondeado (Win 11)", "Abgerundet (Win 11)", "Arrondis (Win 11)", "Yuvarlak (Win 11)", "圆角 (Win 11)", "丸角 (Win 11)" },
+                new[] { "CornerSharp", "Sharp (Win 10 Classic)", "Прямые (Классика Win 10)", "Recto (Clásico Win 10)", "Eckig (Win 10 Klassisch)", "Angles droits (Win 10)", "Keskin (Win 10 Klasik)", "直角（Win 10 经典）", "直角 (Win 10 クラシック)" }
             };
 
             foreach (string[] row in rows)
@@ -162,7 +160,7 @@ namespace ModernFlyouts.Core
         {
             Tables["en"] = new Dictionary<string, string>
             {
-                { "AppTitle", "ModernFlyouts — Settings" },
+                { "AppTitle", "SwiftFlyouts — Settings" },
                 { "Subtitle", "Fluent Design OSD" },
                 { "ShowFlyoutBtn", "Show Flyout" },
                 { "TrayRunningHint", "Running in System Tray" },
@@ -318,7 +316,7 @@ namespace ModernFlyouts.Core
         {
             Tables["ru"] = new Dictionary<string, string>
             {
-                { "AppTitle", "ModernFlyouts — Настройки" },
+                { "AppTitle", "SwiftFlyouts — Настройки" },
                 { "Subtitle", "Индикаторы Fluent Design" },
                 { "ShowFlyoutBtn", "Показать индикатор" },
                 { "TrayRunningHint", "Работает в системном трее" },
@@ -462,159 +460,11 @@ namespace ModernFlyouts.Core
             };
         }
 
-        private static void RegisterKazakh()
-        {
-            Tables["kk"] = new Dictionary<string, string>
-            {
-                { "AppTitle", "ModernFlyouts — Баптаулар" },
-                { "Subtitle", "Fluent Design индикаторлары" },
-                { "ShowFlyoutBtn", "Панельді көрсету" },
-                { "TrayRunningHint", "Жүйелік науада жұмыс істейді" },
-                { "AlreadyRunning", "ModernFlyouts жүйелік науада (сағат жанында) әлдеқашан іске қосылған." },
-
-                { "NavAppearance", "Сыртқы түрі" },
-                { "NavLayout", "Орын және экран" },
-                { "NavModules", "Модульдер" },
-                { "NavGeneral", "Жалпы және тест" },
-
-                { "DragTooltip", "Панельді экранның кез келген жеріне сүйреңіз" },
-                { "PinTooltip", "Жоғарғы панельді бекіту" },
-                { "ResetPosTooltip", "Орынды бастапқы күйге қайтару" },
-                { "SettingsTooltip", "Баптауларды ашу" },
-                { "HideTooltip", "Панельді жасыру" },
-                { "MuteTooltip", "Дыбысты өшіру/қосу" },
-                { "MutedLabel", "Өшік" },
-                { "DefaultAudioDevice", "Жүйелік дыбыс" },
-                { "MediaPlayer", "Медиа ойнатқыш" },
-                { "UnknownTrack", "Белгісіз трек" },
-                { "NoActiveMedia", "Белсенді ойнату жоқ" },
-                { "NoActiveMediaSub", "Басқару үшін музыка немесе бейне қосыңыз" },
-                { "ShuffleTooltip", "Араластыру" },
-                { "PrevTooltip", "Алдыңғы трек" },
-                { "PlayPauseTooltip", "Ойнату / Кідірту" },
-                { "NextTooltip", "Келесі трек" },
-                { "RepeatTooltip", "Қайталау режимі" },
-                { "PrevSessionTooltip", "Алдыңғы ойнатқыш" },
-                { "NextSessionTooltip", "Келесі ойнатқыш" },
-
-                { "AirplaneTitle", "Ұшақ режимі" },
-                { "AirplaneOnSub", "Барлық сымсыз желілер өшірілді" },
-                { "AirplaneOffSub", "Сымсыз желілер белсенді" },
-                { "CapsOn", "Caps Lock қосулы" },
-                { "CapsOff", "Caps Lock өшірулі" },
-                { "NumOn", "Num Lock қосулы" },
-                { "NumOff", "Num Lock өшірулі" },
-                { "ScrollOn", "Scroll Lock қосулы" },
-                { "ScrollOff", "Scroll Lock өшірулі" },
-                { "InsertTitle", "Енгізу режимі (Insert)" },
-                { "InsertOvertype", "Ауыстырып жазу (Overtype)" },
-                { "InsertNormal", "Кірістіру (Insert)" },
-                { "PillOn", "ҚОС" },
-                { "PillOff", "ӨШІК" },
-                { "PillOvr", "АУЫС" },
-                { "PillIns", "КІР" },
-
-                { "HeaderAppearance", "Безендіру және тіл" },
-                { "LangTitle", "Интерфейс тілі" },
-                { "LangDesc", "Бағдарламаны қайта қоспай тілді бірден ауыстыру" },
-                { "ThemeTitle", "Түс тақырыбы" },
-                { "ThemeDesc", "Windows тақырыбымен үндестіру немесе қолмен таңдау" },
-                { "ThemeSystem", "Жүйелік Windows" },
-                { "ThemeDark", "Қараңғы (Dark)" },
-                { "ThemeLight", "Жарық (Light)" },
-                { "AccentTitle", "Акцент түсі" },
-                { "AccentDesc", "Windows акцент түсімен сәйкестендіру немесе дайын түсті таңдау" },
-                { "AccentWindows", "Windows акцент түсі" },
-                { "AccentBlue", "Көгілдір Fluent" },
-                { "AccentEmerald", "Зүмірет жасыл" },
-                { "AccentViolet", "Күлгін" },
-                { "AccentRose", "Қызыл раушан" },
-                { "AccentAmber", "Кәріптас" },
-                { "AccentTeal", "Көкшіл жасыл" },
-                { "AcrylicTitle", "Acrylic бұлыңғыр эффектісі" },
-                { "AcrylicDesc", "Аппараттық DWM бұлыңғырлығы бар жартылай мөлдір фон" },
-                { "OpacityTitle", "Фонның мөлдірлігі" },
-                { "OpacityDesc", "Acrylic қабатының қанықтылығын реттеу" },
-                { "ScaleTitle", "Панель масштабы" },
-                { "ScaleDesc", "Экрандағы индикатор өлшемін реттеу (85%–125%)" },
-                { "TopBarTitle", "Жоғарғы басқару панелі (TopBar)" },
-                { "TopBarDesc", "Сүйреу, бекіту және жабу батырмалары бар жолақ" },
-                { "TopBarHover", "Тінтуір апарғанда" },
-                { "TopBarAlways", "Әрқашан көрсету" },
-                { "TopBarHidden", "Жасыру" },
-                { "AnimTitle", "Бірқалыпты анимациялар" },
-                { "AnimDesc", "Панельдің жұмсақ шығуы және жоғалуы" },
-
-                { "HeaderLayout", "Орналасуы, монитор және таймер" },
-                { "MonitorTitle", "Мақсатты монитор" },
-                { "MonitorDesc", "Бірнеше монитор болғанда панель көрсетілетін экранды таңдаңыз" },
-                { "MonitorPrimary", "Негізгі монитор" },
-                { "MonitorCursor", "Белсенді монитор (курсор тұрған)" },
-                { "AlignTitle", "Экрандағы орны" },
-                { "AlignDesc", "Дайын орынды таңдаңыз немесе панельді тінтуірмен еркін жылжытыңыз" },
-                { "AlignTopLeft", "Жоғарғы сол жақ (Классика)" },
-                { "AlignTopCenter", "Жоғарғы орта" },
-                { "AlignTopRight", "Жоғарғы оң жақ" },
-                { "AlignBottomCenter", "Төменгі орта (Win 11)" },
-                { "AlignBottomLeft", "Төменгі сол жақ" },
-                { "AlignBottomRight", "Төменгі оң жақ" },
-                { "AlignCustom", "Еркін орын" },
-                { "ResetCoordTitle", "Орынды бастапқы күйге келтіру" },
-                { "ResetCoordDesc", "Панельді жоғарғы сол бұрышқа қайтару" },
-                { "ResetCoordBtn", "Орынды қалпына келтіру" },
-                { "TimeoutTitle", "Жасыру уақыты" },
-                { "TimeoutDesc", "Курсор панельдің үстінде тұрғанда таймер кідіреді" },
-                { "SecUnit", "сек" },
-
-                { "HeaderModules", "Индикатор модульдері" },
-                { "AudioModTitle", "Дыбыс және медиа модулі" },
-                { "AudioModDesc", "Дыбыс реттегіші, құрылғы атауы және SMTC медиа ойнатқышы" },
-                { "ShowMediaOpt", "Медиа картасын көрсету (мұқаба, айналдыру, ойнатқыш таңдау)" },
-                { "ShowVolOnMediaOpt", "Play/Next/Prev пернелерінде дыбыс реттегішін көрсету" },
-                { "WheelStepLabel", "Тінтуір дөңгелегінің дыбыс қадамы:" },
-                { "BrightModTitle", "Экран жарықтығы модулі" },
-                { "BrightWmiActive", "WMI аппараттық жарықтық басқаруы белсенді" },
-                { "BrightPreviewOnly", "Сыртқы мониторда WMI жоқ (алдын ала қарау режимі)" },
-                { "AirModTitle", "Ұшақ режимі модулі" },
-                { "AirModDesc", "Сымсыз байланыс қосылғанда немесе өшірілгенде хабарлау" },
-                { "LockModTitle", "Перне индикаторлары (Lock Keys)" },
-                { "LockModDesc", "Caps Lock, Num Lock, Scroll Lock және Insert күйлері" },
-
-                { "HeaderGeneral", "Жүйелік баптаулар және тест" },
-                { "HotkeyTitle", "Жылдам шақыру пернесі (Ctrl + Alt + F)" },
-                { "HotkeyDesc", "Дыбысты өзгертпей-ақ дыбыс және медиа панелін кез келген уақытта ашу" },
-                { "HideOsdTitle", "Ескі Windows индикаторын жасыру" },
-                { "HideOsdDesc", "Стандартты NativeHWNDHost панелін жасырып, шыққанда қалпына келтіреді" },
-                { "StartupTitle", "Windows-пен бірге іске қосу" },
-                { "StartupDesc", "Жүйеге кіргенде науада автоматты түрде ашу" },
-                { "PauseTitle", "Индикаторларды уақытша кідірту" },
-                { "PauseDesc", "Бағдарламаны жаппай барлық қалқымалы панельдерді тоқтату" },
-                { "PreviewTitle", "Модульдерді тексеру" },
-                { "PreviewDesc", "Индикаторды экранда бірден көру үшін төмендегі батырманы басыңыз:" },
-                { "BtnPreviewAudio", "Дыбыс және Медиа" },
-                { "BtnPreviewBright", "Жарықтық" },
-                { "BtnPreviewAir", "Ұшақ режимі" },
-                { "BtnPreviewCaps", "Caps Lock" },
-                { "BtnPreviewInsert", "Insert / Ауыстыру" },
-                { "PresetTitle", "Баптау пресеттері (.mflyout)" },
-                { "PresetDesc", "Тақырып пен орналасу пресеттерін экспорттау және импорттау (Әдепкі қолданбалар)" },
-                { "BtnExportPreset", "Экспорттау..." },
-                { "BtnImportPreset", "Импорттау..." },
-                { "PresetImportedOk", "Пресет (.mflyout) сәтті қолданылды!" },
-
-                { "TrayShow", "Дыбыс және медиа панелін ашу" },
-                { "TraySettings", "Баптаулар..." },
-                { "TrayResetPos", "Орынды қалпына келтіру" },
-                { "TrayPause", "Индикаторларды кідірту" },
-                { "TrayExit", "Шығу" }
-            };
-        }
-
         private static void RegisterSpanish()
         {
             Tables["es"] = new Dictionary<string, string>
             {
-                { "AppTitle", "ModernFlyouts — Configuración" },
+                { "AppTitle", "SwiftFlyouts — Configuración" },
                 { "Subtitle", "Indicadores Fluent Design" },
                 { "ShowFlyoutBtn", "Mostrar panel" },
                 { "TrayRunningHint", "Ejecutándose en la bandeja" },
@@ -749,7 +599,7 @@ namespace ModernFlyouts.Core
         {
             Tables["de"] = new Dictionary<string, string>
             {
-                { "AppTitle", "ModernFlyouts — Einstellungen" },
+                { "AppTitle", "SwiftFlyouts — Einstellungen" },
                 { "Subtitle", "Fluent Design OSD" },
                 { "ShowFlyoutBtn", "Flyout anzeigen" },
                 { "TrayRunningHint", "Läuft im Infobereich" },
@@ -884,7 +734,7 @@ namespace ModernFlyouts.Core
         {
             Tables["fr"] = new Dictionary<string, string>
             {
-                { "AppTitle", "ModernFlyouts — Paramètres" },
+                { "AppTitle", "SwiftFlyouts — Paramètres" },
                 { "Subtitle", "Indicateurs Fluent Design" },
                 { "ShowFlyoutBtn", "Afficher le panneau" },
                 { "TrayRunningHint", "Actif dans la zone de notification" },
@@ -1019,7 +869,7 @@ namespace ModernFlyouts.Core
         {
             Tables["tr"] = new Dictionary<string, string>
             {
-                { "AppTitle", "ModernFlyouts — Ayarlar" },
+                { "AppTitle", "SwiftFlyouts — Ayarlar" },
                 { "Subtitle", "Fluent Design Göstergeleri" },
                 { "ShowFlyoutBtn", "Paneli Göster" },
                 { "TrayRunningHint", "Sistem tepsisinde çalışıyor" },
@@ -1154,7 +1004,7 @@ namespace ModernFlyouts.Core
         {
             Tables["zh"] = new Dictionary<string, string>
             {
-                { "AppTitle", "ModernFlyouts — 设置" },
+                { "AppTitle", "SwiftFlyouts — 设置" },
                 { "Subtitle", "Fluent Design 悬浮指示器" },
                 { "ShowFlyoutBtn", "显示悬浮面板" },
                 { "TrayRunningHint", "正在系统托盘中运行" },
@@ -1289,7 +1139,7 @@ namespace ModernFlyouts.Core
         {
             Tables["ja"] = new Dictionary<string, string>
             {
-                { "AppTitle", "ModernFlyouts — 設定" },
+                { "AppTitle", "SwiftFlyouts — 設定" },
                 { "Subtitle", "Fluent Design OSD" },
                 { "ShowFlyoutBtn", "フライアウトを表示" },
                 { "TrayRunningHint", "システムトレイで動作中" },

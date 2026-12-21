@@ -1,6 +1,6 @@
 # SwiftFlyouts (Fluent Design OSD)
 
-A lightweight, native **C# / WPF** utility for **Windows 10 & Windows 11** (plus a native **SwiftUI iOS** edition) that replaces legacy and bottom-center system hardware indicators (OSD) with modern **Fluent Design** flyouts featuring hardware-accelerated **DWM Acrylic blur**, solid & gradient accent colors, **9 built-in languages**, multi-session media controls, and multi-monitor support.
+A lightweight, native **C# / WPF** utility for **Windows 10 & Windows 11** (plus a native **SwiftUI iOS** edition) that replaces legacy and bottom-center system hardware indicators (OSD) with modern **Fluent Design** flyouts featuring hardware-accelerated **DWM Acrylic blur**, solid & gradient accent colors, **8 built-in languages**, multi-session media controls, and multi-monitor support.
 
 - **Microsoft Store:** https://apps.microsoft.com/detail/9PGXVFXCM47J
 - **GitHub Releases:** https://github.com/nnursultans/ModernFlyouts/releases
@@ -20,8 +20,8 @@ A lightweight, native **C# / WPF** utility for **Windows 10 & Windows 11** (plus
   - **Airplane Mode:** monitors Windows wireless radios (`Wi-Fi`, `Bluetooth`, `MobileBroadband`).
   - **Lock Keys:** non-intrusive indicators for `Caps Lock`, `Num Lock`, `Scroll Lock`, and `Insert / Overtype` (ignores `Ctrl+Insert` and `Shift+Insert` clipboard shortcuts).
 - **Multi-Language Support (Instant Hot-Switch, No Restart):**
-  - Automatic Windows UI language detection (`Auto`) + **9 built-in languages**:
-    - English, Русский (Russian), Қазақша (Kazakh), Español (Spanish), Deutsch (German), Français (French), Türkçe (Turkish), 中文 (简体), 日本語 (Japanese).
+  - Automatic Windows UI language detection (`Auto`) + **8 built-in languages**:
+    - English, Русский (Russian), Español (Spanish), Deutsch (German), Français (French), Türkçe (Turkish), 中文 (简体), 日本語 (Japanese).
 - **Redesigned Fluent Settings & Personalization:**
   - **Live Flyout Preview** card inside Settings that reacts in real time to theme, accent color, opacity, and scale changes.
   - **Interactive Accent Color Swatches** (Windows DWM Accent Sync + 6 curated Fluent color presets) and thin Fluent scrollbars.
@@ -33,7 +33,7 @@ A lightweight, native **C# / WPF** utility for **Windows 10 & Windows 11** (plus
   - Full **Windows 10** support (1803–22H2+): adaptive dark title bar (`DWMWA` attributes `20` & `19`), zero-lag drag-safe Win10 Acrylic (`SetWindowCompositionAttribute` with automatic `BlurBehind` while dragging), DPI-aware `SetWindowRgn` rounded corners, selectable **Corner Style** (`Auto`, `Rounded Win 11`, `Sharp Win 10 Classic`), HiDPI `NativeHWNDHost` suppression, and safe `SMTC` guard for pre-1809 builds.
   - Native **Windows 11** `DWMSBT_TRANSIENTWINDOW` Acrylic and `DWMWCP_ROUND` hardware corners.
 - **iOS Edition (`iOS/` — SwiftUI + Live Activity & Dynamic Island):**
-  - Native **Swift / SwiftUI** app for iOS 16.2+ (`XcodeGen` + automated `macos-14` GitHub Actions `.ipa` builds) featuring Glassmorphism (`.ultraThinMaterial`), Live Activity & Dynamic Island widget (`ModernFlyoutsWidgets`), `AVAudioSession` hardware volume & AirPods/Headphones route detection, `UIScreen` brightness, Apple Music player, 9 languages, and `.mflyout` presets.
+  - Native **Swift / SwiftUI** app for iOS 16.2+ (`XcodeGen` + automated `macos-14` GitHub Actions `.ipa` builds) featuring Glassmorphism (`.ultraThinMaterial`), Live Activity & Dynamic Island widget (`ModernFlyoutsWidgets`), `AVAudioSession` hardware volume & AirPods/Headphones route detection, `UIScreen` brightness, Apple Music player, 8 languages, and `.mflyout` presets.
 - **Windows Setup Installer (`SwiftFlyouts_Setup.exe`) & MSIX:**
   - Self-contained single-file Setup Wizard (with `English` / `Русский` / `中文 (简体)` / `Français` selector), Desktop & Start Menu shortcuts, optional Windows startup launch, silent install mode (`/S`), built-in GitHub update checker inside Settings, and `Uninstall.exe` integrated into **Windows Settings → Installed Apps** & **Default Apps**.
 

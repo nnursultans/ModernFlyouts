@@ -1,6 +1,6 @@
 # ModernFlyouts for iOS (SwiftUI + Live Activity)
 
-Native **Swift / SwiftUI** iOS 16.2+ edition of **ModernFlyouts** with Glassmorphism (`.ultraThinMaterial`), **Live Activity & Dynamic Island**, **9 built-in languages**, interactive media controls, `.mflyout` presets, and automated **GitHub Actions** `.ipa` builds.
+Native **Swift / SwiftUI** iOS 16.2+ edition of **ModernFlyouts** with Glassmorphism (`.ultraThinMaterial`), **Live Activity & Dynamic Island**, **8 built-in languages**, interactive media controls, `.mflyout` presets, and automated **GitHub Actions** `.ipa` builds.
 
 ## Features
 
@@ -12,8 +12,8 @@ Native **Swift / SwiftUI** iOS 16.2+ edition of **ModernFlyouts** with Glassmorp
   - Integrates with `MPMusicPlayerController.systemMusicPlayer` (Apple Music track title, artist, artwork, interactive seekbar, Play/Pause, Next, Previous, Shuffle, Repeat) + built-in Demo Player mode.
 - **Lock Screen Live Activity & Dynamic Island:**
   - Dedicated `WidgetKit` / `ActivityKit` extension (`ModernFlyoutsWidgets`) displaying live volume, brightness, audio route, and track progress in the Dynamic Island (Compact, Minimal, Expanded) and Lock Screen banner.
-- **Fluent Personalization & 9 Languages:**
-  - Instant hot-switch across **English, Русский, Қазақша, Español, Deutsch, Français, Türkçe, 中文 (简体), and 日本語** (+ System Auto).
+- **Fluent Personalization & 8 Languages:**
+  - Instant hot-switch across **English, Русский, Español, Deutsch, Français, Türkçe, 中文 (简体), and 日本語** (+ System Auto).
   - Live Preview card, 7 interactive Accent Color swatches, Dark/Light/System themes, Glass blur toggle, Opacity & Scale sliders, Rounded (iOS/Win 11) vs Sharp (Win 10) corners, 6-Zone screen anchor picker, and free drag-and-drop.
   - `.mflyout` preset Export/Import (Files app / AirDrop) and `modernflyouts://` URL deep links (`show`, `brightness`, `appearance`, `modules`, `about`).
 

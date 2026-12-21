@@ -99,10 +99,10 @@ namespace ModernFlyouts.Setup
                 "Bienvenue dans l'installation de SwiftFlyouts 1.5.1"
             } },
             { "WelcomeDesc", new[] {
-                "Replaces legacy Windows hardware indicators with Fluent Design OSD flyouts featuring DWM Acrylic blur, 9 languages, multi-session SMTC media controls, and multi-monitor support.",
-                "Заменяет стандартные системные индикаторы Windows на панели Fluent Design с размытием Acrylic, 9 языками, управлением несколькими плеерами SMTC и поддержкой нескольких мониторов.",
-                "将传统 Windows 硬件提示替换为 Fluent Design 浮窗，支持 DWM 亚克力模糊、9 种界面语言、多播放器 SMTC 媒体控制与多显示器支持。",
-                "Remplace les indicateurs système Windows classiques par des panneaux Fluent Design avec flou Acrylique DWM, 9 langues, contrôle média SMTC multi-sessions et support multi-écrans."
+                "Replaces legacy Windows hardware indicators with Fluent Design OSD flyouts featuring DWM Acrylic blur, 8 languages, multi-session SMTC media controls, and multi-monitor support.",
+                "Заменяет стандартные системные индикаторы Windows на панели Fluent Design с размытием Acrylic, 8 языками, управлением несколькими плеерами SMTC и поддержкой нескольких мониторов.",
+                "将传统 Windows 硬件提示替换为 Fluent Design 浮窗，支持 DWM 亚克力模糊、8 种界面语言、多播放器 SMTC 媒体控制与多显示器支持。",
+                "Remplace les indicateurs système Windows classiques par des panneaux Fluent Design avec flou Acrylique DWM, 8 langues, contrôle média SMTC multi-sessions et support multi-écrans."
             } },
             { "Bullet1", new[] {
                 "Audio & Media (SMTC): device name, artwork, interactive seekbar & session switcher",
@@ -117,10 +117,10 @@ namespace ModernFlyouts.Setup
                 "Luminosité de l'écran, mode Avion et indicateurs Caps / Num / Scroll Lock / Inser"
             } },
             { "Bullet3", new[] {
-                "9 built-in UI languages, Windows Accent sync, Flyout scale & multi-monitor placement",
-                "9 языков интерфейса, синхронизация акцента Windows, масштаб и выбор монитора",
-                "内置 9 种界面语言、Windows 主题色同步、浮窗缩放与多显示器定位",
-                "9 langues intégrées, synchronisation de la couleur d'accent Windows, échelle et placement multi-écrans"
+                "8 built-in UI languages, Windows Accent sync, Flyout scale & multi-monitor placement",
+                "8 языков интерфейса, синхронизация акцента Windows, масштаб и выбор монитора",
+                "内置 8 种界面语言、Windows 主题色同步、浮窗缩放与多显示器定位",
+                "8 langues intégrées, synchronisation de la couleur d'accent Windows, échelle et placement multi-écrans"
             } },
             { "Bullet4", new[] {
                 "Non-activating overlay (never steals game focus) + Quick Summon (Ctrl + Alt + F)",
