@@ -14,8 +14,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("SwiftFlyouts Uninstaller")]
 [assembly: AssemblyDescription("SwiftFlyouts Uninstaller")]
 [assembly: AssemblyProduct("SwiftFlyouts")]
-[assembly: AssemblyVersion("1.5.0.0")]
-[assembly: AssemblyFileVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.5.1.0")]
+[assembly: AssemblyFileVersion("1.5.1.0")]
 
 namespace ModernFlyouts.Uninstaller
 {
@@ -70,22 +70,67 @@ namespace ModernFlyouts.Uninstaller
         private static string ResolveLang()
         {
             string iso = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLowerInvariant();
-            if (iso == "ru" || iso == "kk") return iso;
+            if (iso == "ru" || iso == "zh" || iso == "fr") return iso;
             return "en";
         }
 
         private static readonly Dictionary<string, string[]> Strings = new Dictionary<string, string[]>
         {
-            // key -> [en, ru, kk]
-            { "WinTitle", new[] { "Uninstall SwiftFlyouts", "Удаление SwiftFlyouts", "SwiftFlyouts бағдарламасын жою" } },
-            { "Header", new[] { "Uninstall SwiftFlyouts?", "Удалить SwiftFlyouts?", "SwiftFlyouts жойылсын ба?" } },
-            { "SubHeader", new[] { "The application and its shortcuts will be removed from your PC", "Программа и ярлыки будут полностью удалены с компьютера", "Бағдарлама мен таңбашалар компьютерден жойылады" } },
-            { "LocLabel", new[] { "Installation Location:", "Папка установки:", "Орналасқан қалтасы:" } },
-            { "RemoveData", new[] { "Also delete saved user configuration & settings", "Удалить также сохранённые настройки пользователя", "Сақталған пайдаланушы баптауларын да жою" } },
-            { "Cancel", new[] { "Cancel", "Отмена", "Болдырмау" } },
-            { "Uninstall", new[] { "Uninstall", "Удалить", "Жою" } },
-            { "DoneTitle", new[] { "Uninstall Complete", "Удаление завершено", "Жою аяқталды" } },
-            { "DoneMsg", new[] { "SwiftFlyouts has been successfully uninstalled from your computer.", "SwiftFlyouts успешно удалён с вашего компьютера.", "SwiftFlyouts компьютерден сәтті жойылды." } }
+            // key -> [en, ru, zh, fr]
+            { "WinTitle", new[] {
+                "Uninstall SwiftFlyouts",
+                "Удаление SwiftFlyouts",
+                "卸载 SwiftFlyouts",
+                "Désinstaller SwiftFlyouts"
+            } },
+            { "Header", new[] {
+                "Uninstall SwiftFlyouts?",
+                "Удалить SwiftFlyouts?",
+                "确定要卸载 SwiftFlyouts 吗？",
+                "Désinstaller SwiftFlyouts ?"
+            } },
+            { "SubHeader", new[] {
+                "The application and its shortcuts will be removed from your PC",
+                "Программа и ярлыки будут полностью удалены с компьютера",
+                "程序及其快捷方式将从您的电脑中移除",
+                "L'application et ses raccourcis seront supprimés de votre PC"
+            } },
+            { "LocLabel", new[] {
+                "Installation Location:",
+                "Папка установки:",
+                "安装位置：",
+                "Emplacement d'installation :"
+            } },
+            { "RemoveData", new[] {
+                "Also delete saved user configuration & settings",
+                "Удалить также сохранённые настройки пользователя",
+                "同时删除已保存的用户配置和设置",
+                "Supprimer également les paramètres utilisateur enregistrés"
+            } },
+            { "Cancel", new[] {
+                "Cancel",
+                "Отмена",
+                "取消",
+                "Annuler"
+            } },
+            { "Uninstall", new[] {
+                "Uninstall",
+                "Удалить",
+                "卸载",
+                "Désinstaller"
+            } },
+            { "DoneTitle", new[] {
+                "Uninstall Complete",
+                "Удаление завершено",
+                "卸载完成",
+                "Désinstallation terminée"
+            } },
+            { "DoneMsg", new[] {
+                "SwiftFlyouts has been successfully uninstalled from your computer.",
+                "SwiftFlyouts успешно удалён с вашего компьютера.",
+                "SwiftFlyouts 已成功从您的电脑中卸载。",
+                "SwiftFlyouts a été désinstallé de votre ordinateur avec succès."
+            } }
         };
 
         public static string Get(string key)
@@ -93,7 +138,8 @@ namespace ModernFlyouts.Uninstaller
             string[] arr;
             if (!Strings.TryGetValue(key, out arr)) return key;
             if (Lang == "ru") return arr[1];
-            if (Lang == "kk") return arr[2];
+            if (Lang == "zh") return arr[2];
+            if (Lang == "fr") return arr[3];
             return arr[0];
         }
     }

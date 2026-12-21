@@ -35,7 +35,7 @@ A lightweight, native **C# / WPF** utility for **Windows 10 & Windows 11** (plus
 - **iOS Edition (`iOS/` — SwiftUI + Live Activity & Dynamic Island):**
   - Native **Swift / SwiftUI** app for iOS 16.2+ (`XcodeGen` + automated `macos-14` GitHub Actions `.ipa` builds) featuring Glassmorphism (`.ultraThinMaterial`), Live Activity & Dynamic Island widget (`ModernFlyoutsWidgets`), `AVAudioSession` hardware volume & AirPods/Headphones route detection, `UIScreen` brightness, Apple Music player, 9 languages, and `.mflyout` presets.
 - **Windows Setup Installer (`SwiftFlyouts_Setup.exe`) & MSIX:**
-  - Self-contained single-file Setup Wizard (with `English` / `Русский` / `Қазақша` selector), Desktop & Start Menu shortcuts, optional Windows startup launch, silent install mode (`/S`), built-in GitHub update checker inside Settings, and `Uninstall.exe` integrated into **Windows Settings → Installed Apps** & **Default Apps**.
+  - Self-contained single-file Setup Wizard (with `English` / `Русский` / `中文 (简体)` / `Français` selector), Desktop & Start Menu shortcuts, optional Windows startup launch, silent install mode (`/S`), built-in GitHub update checker inside Settings, and `Uninstall.exe` integrated into **Windows Settings → Installed Apps** & **Default Apps**.
 
 ## Download
 

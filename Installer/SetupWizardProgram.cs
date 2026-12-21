@@ -18,8 +18,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("SwiftFlyouts Setup Wizard (Fluent Design OSD)")]
 [assembly: AssemblyProduct("SwiftFlyouts Installer")]
 [assembly: AssemblyCompany("Nurik228")]
-[assembly: AssemblyVersion("1.5.0.0")]
-[assembly: AssemblyFileVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.5.1.0")]
+[assembly: AssemblyFileVersion("1.5.1.0")]
 
 namespace ModernFlyouts.Setup
 {
@@ -49,44 +49,199 @@ namespace ModernFlyouts.Setup
         private static string DetectInitialLang()
         {
             string iso = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLowerInvariant();
-            if (iso == "ru" || iso == "kk") return iso;
+            if (iso == "ru" || iso == "zh" || iso == "fr") return iso;
             return "en";
         }
 
         private static readonly Dictionary<string, string[]> Table = new Dictionary<string, string[]>
         {
-            // key -> [en, ru, kk]
-            { "WinTitle", new[] { "SwiftFlyouts 1.5.0 Setup", "Установка SwiftFlyouts 1.5.0", "SwiftFlyouts 1.5.0 орнату" } },
-            { "BannerTitle", new[] { "SwiftFlyouts Setup Wizard", "Мастер установки SwiftFlyouts", "SwiftFlyouts орнату шебері" } },
-            { "Step1", new[] { "Step 1 of 4 — Welcome", "Шаг 1 из 4 — Добро пожаловать", "1/4 қадам — Қош келдіңіз" } },
-            { "Step2", new[] { "Step 2 of 4 — Destination & Shortcuts", "Шаг 2 из 4 — Папка установки и ярлыки", "2/4 қадам — Орнату қалтасы және таңбашалар" } },
-            { "Step3", new[] { "Step 3 of 4 — Installing", "Шаг 3 из 4 — Установка программы", "3/4 қадам — Орнатылуда" } },
-            { "Step4", new[] { "Step 4 of 4 — Completed", "Шаг 4 из 4 — Установка завершена", "4/4 қадам — Орнату аяқталды" } },
-            { "WelcomeTitle", new[] { "Welcome to SwiftFlyouts 1.5.0 Setup", "Добро пожаловать в установщик SwiftFlyouts 1.5.0", "SwiftFlyouts 1.5.0 орнатушысына қош келдіңіз" } },
-            { "WelcomeDesc", new[] { "Replaces legacy Windows hardware indicators with Fluent Design OSD flyouts featuring DWM Acrylic blur, 9 languages, multi-session SMTC media controls, and multi-monitor support.", "Заменяет стандартные системные индикаторы Windows на панели Fluent Design с размытием Acrylic, 9 языками, управлением несколькими плеерами SMTC и поддержкой нескольких мониторов.", "Windows стандартты индикаторларын Acrylic бұлыңғырлығы, 9 тіл, SMTC медиа ойнатқышы және бірнеше монитор қолдауы бар Fluent Design панельдеріне ауыстырады." } },
-            { "Bullet1", new[] { "Audio & Media (SMTC): device name, artwork, interactive seekbar & session switcher", "Звук и медиа (SMTC): имя устройства, обложка, перемотка и выбор плеера", "Дыбыс және медиа (SMTC): құрылғы атауы, мұқаба, айналдыру және ойнатқыш ауыстыру" } },
-            { "Bullet2", new[] { "Display Brightness, Airplane Mode, and Caps / Num / Scroll Lock / Insert indicators", "Яркость экрана, режим «В самолёте» и индикаторы Caps / Num / Scroll / Insert", "Экран жарықтығы, Ұшақ режимі және Caps / Num / Scroll / Insert индикаторлары" } },
-            { "Bullet3", new[] { "9 built-in UI languages, Windows Accent sync, Flyout scale & multi-monitor placement", "9 языков интерфейса, синхронизация акцента Windows, масштаб и выбор монитора", "9 интерфейс тілі, Windows акцент түсі, масштаб және монитор таңдау" } },
-            { "Bullet4", new[] { "Non-activating overlay (never steals game focus) + Quick Summon (Ctrl + Alt + F)", "Работа без перехвата фокуса в играх + быстрый вызов по Ctrl + Alt + F", "Ойындарда фокусты алмайтын режим + жылдам шақыру (Ctrl + Alt + F)" } },
-            { "ExistingFmt", new[] { "Existing installation detected ({0}). Setup will upgrade the installed files.", "Обнаружена установленная версия ({0}). Мастер обновит файлы программы.", "Орнатылған нұсқа табылды ({0}). Бағдарлама файлдары жаңартылады." } },
-            { "DestTitle", new[] { "Destination Folder", "Папка установки", "Орнату қалтасы" } },
-            { "Browse", new[] { "Browse...", "Обзор...", "Шолу..." } },
-            { "SpaceFmt", new[] { "Space required: ~0.5 MB   |   Space available: {0}", "Требуется на диске: ~0.5 МБ   |   Доступно: {0}", "Қажетті орын: ~0.5 МБ   |   Қолжетімді: {0}" } },
-            { "OptsTitle", new[] { "Additional Options", "Дополнительные параметры", "Қосымша параметрлер" } },
-            { "OptDesktop", new[] { "Create a Desktop shortcut", "Создать ярлык на Рабочем столе", "Жұмыс үстелінде таңбаша жасау" } },
-            { "OptStart", new[] { "Create Start Menu shortcuts", "Добавить ярлыки в меню «Пуск»", "«Іске қосу» мәзіріне таңбаша қосу" } },
-            { "OptStartup", new[] { "Launch SwiftFlyouts automatically at Windows startup", "Запускать SwiftFlyouts автоматически при входе в Windows", "Windows қосылғанда автоматты іске қосу" } },
-            { "InstallingHeader", new[] { "Installing application files and configuring shortcuts...", "Выполняется установка файлов и настройка ярлыков...", "Файлдар орнатылып, таңбашалар бапталуда..." } },
-            { "FinishTitle", new[] { "SwiftFlyouts 1.5.0 has been installed!", "SwiftFlyouts 1.5.0 успешно установлен!", "SwiftFlyouts 1.5.0 сәтті орнатылды!" } },
-            { "FinishSub", new[] { "The application is registered in Windows and ready to use.", "Программа зарегистрирована в системе и готова к работе.", "Бағдарлама жүйеде тіркелді және жұмысқа дайын." } },
-            { "FinishLoc", new[] { "Installed location:", "Установлено в каталог:", "Орнатылған мекенжайы:" } },
-            { "FinishUninstHint", new[] { "You can uninstall SwiftFlyouts anytime from Windows Settings → Apps → Installed apps or via the Start Menu.", "Удалить программу можно в любой момент через «Параметры Windows → Приложения → Установленные приложения» или из меню «Пуск».", "Бағдарламаны кез келген уақытта Windows баптауларынан немесе «Іске қосу» мәзірінен жоюға болады." } },
-            { "LaunchNow", new[] { "Launch SwiftFlyouts now", "Запустить SwiftFlyouts сейчас", "SwiftFlyouts бағдарламасын қазір іске қосу" } },
-            { "Cancel", new[] { "Cancel", "Отмена", "Болдырмау" } },
-            { "Back", new[] { "← Back", "← Назад", "← Артқа" } },
-            { "Next", new[] { "Next →", "Далее →", "Келесі →" } },
-            { "Install", new[] { "Install", "Установить", "Орнату" } },
-            { "Finish", new[] { "Finish", "Готово", "Дайын" } }
+            // key -> [en, ru, zh, fr]
+            { "WinTitle", new[] {
+                "SwiftFlyouts 1.5.1 Setup",
+                "Установка SwiftFlyouts 1.5.1",
+                "SwiftFlyouts 1.5.1 安装程序",
+                "Installation de SwiftFlyouts 1.5.1"
+            } },
+            { "BannerTitle", new[] {
+                "SwiftFlyouts Setup Wizard",
+                "Мастер установки SwiftFlyouts",
+                "SwiftFlyouts 安装向导",
+                "Assistant d'installation SwiftFlyouts"
+            } },
+            { "Step1", new[] {
+                "Step 1 of 4 — Welcome",
+                "Шаг 1 из 4 — Добро пожаловать",
+                "第 1 步（共 4 步）— 欢迎",
+                "Étape 1 sur 4 — Bienvenue"
+            } },
+            { "Step2", new[] {
+                "Step 2 of 4 — Destination & Shortcuts",
+                "Шаг 2 из 4 — Папка установки и ярлыки",
+                "第 2 步（共 4 步）— 安装路径与快捷方式",
+                "Étape 2 sur 4 — Dossier et raccourcis"
+            } },
+            { "Step3", new[] {
+                "Step 3 of 4 — Installing",
+                "Шаг 3 из 4 — Установка программы",
+                "第 3 步（共 4 步）— 正在安装",
+                "Étape 3 sur 4 — Installation en cours"
+            } },
+            { "Step4", new[] {
+                "Step 4 of 4 — Completed",
+                "Шаг 4 из 4 — Установка завершена",
+                "第 4 步（共 4 步）— 安装完成",
+                "Étape 4 sur 4 — Terminé"
+            } },
+            { "WelcomeTitle", new[] {
+                "Welcome to SwiftFlyouts 1.5.1 Setup",
+                "Добро пожаловать в установщик SwiftFlyouts 1.5.1",
+                "欢迎使用 SwiftFlyouts 1.5.1 安装程序",
+                "Bienvenue dans l'installation de SwiftFlyouts 1.5.1"
+            } },
+            { "WelcomeDesc", new[] {
+                "Replaces legacy Windows hardware indicators with Fluent Design OSD flyouts featuring DWM Acrylic blur, 9 languages, multi-session SMTC media controls, and multi-monitor support.",
+                "Заменяет стандартные системные индикаторы Windows на панели Fluent Design с размытием Acrylic, 9 языками, управлением несколькими плеерами SMTC и поддержкой нескольких мониторов.",
+                "将传统 Windows 硬件提示替换为 Fluent Design 浮窗，支持 DWM 亚克力模糊、9 种界面语言、多播放器 SMTC 媒体控制与多显示器支持。",
+                "Remplace les indicateurs système Windows classiques par des panneaux Fluent Design avec flou Acrylique DWM, 9 langues, contrôle média SMTC multi-sessions et support multi-écrans."
+            } },
+            { "Bullet1", new[] {
+                "Audio & Media (SMTC): device name, artwork, interactive seekbar & session switcher",
+                "Звук и медиа (SMTC): имя устройства, обложка, перемотка и выбор плеера",
+                "音频与媒体 (SMTC)：输出设备名称、专辑封面、进度条拖动与播放器切换",
+                "Audio et média (SMTC) : nom du périphérique, pochette, barre de progression et changement de lecteur"
+            } },
+            { "Bullet2", new[] {
+                "Display Brightness, Airplane Mode, and Caps / Num / Scroll Lock / Insert indicators",
+                "Яркость экрана, режим «В самолёте» и индикаторы Caps / Num / Scroll / Insert",
+                "屏幕亮度、飞行模式以及 Caps / Num / Scroll Lock / Insert 锁定键提示",
+                "Luminosité de l'écran, mode Avion et indicateurs Caps / Num / Scroll Lock / Inser"
+            } },
+            { "Bullet3", new[] {
+                "9 built-in UI languages, Windows Accent sync, Flyout scale & multi-monitor placement",
+                "9 языков интерфейса, синхронизация акцента Windows, масштаб и выбор монитора",
+                "内置 9 种界面语言、Windows 主题色同步、浮窗缩放与多显示器定位",
+                "9 langues intégrées, synchronisation de la couleur d'accent Windows, échelle et placement multi-écrans"
+            } },
+            { "Bullet4", new[] {
+                "Non-activating overlay (never steals game focus) + Quick Summon (Ctrl + Alt + F)",
+                "Работа без перехвата фокуса в играх + быстрый вызов по Ctrl + Alt + F",
+                "无焦点浮窗（不抢占游戏焦点）+ 快捷呼出 (Ctrl + Alt + F)",
+                "Affichage sans prise de focus (idéal en jeu) + appel rapide (Ctrl + Alt + F)"
+            } },
+            { "ExistingFmt", new[] {
+                "Existing installation detected ({0}). Setup will upgrade the installed files.",
+                "Обнаружена установленная версия ({0}). Мастер обновит файлы программы.",
+                "检测到已安装的版本 ({0})，安装程序将自动升级现有文件。",
+                "Installation existante détectée ({0}). L'assistant mettra à jour les fichiers."
+            } },
+            { "DestTitle", new[] {
+                "Destination Folder",
+                "Папка установки",
+                "安装目录",
+                "Dossier de destination"
+            } },
+            { "Browse", new[] {
+                "Browse...",
+                "Обзор...",
+                "浏览...",
+                "Parcourir..."
+            } },
+            { "SpaceFmt", new[] {
+                "Space required: ~0.5 MB   |   Space available: {0}",
+                "Требуется на диске: ~0.5 МБ   |   Доступно: {0}",
+                "所需空间：约 0.5 MB   |   可用空间：{0}",
+                "Espace requis : ~0,5 Mo   |   Espace disponible : {0}"
+            } },
+            { "OptsTitle", new[] {
+                "Additional Options",
+                "Дополнительные параметры",
+                "附加选项",
+                "Options supplémentaires"
+            } },
+            { "OptDesktop", new[] {
+                "Create a Desktop shortcut",
+                "Создать ярлык на Рабочем столе",
+                "创建桌面快捷方式",
+                "Créer un raccourci sur le Bureau"
+            } },
+            { "OptStart", new[] {
+                "Create Start Menu shortcuts",
+                "Добавить ярлыки в меню «Пуск»",
+                "在「开始」菜单创建快捷方式",
+                "Créer des raccourcis dans le menu Démarrer"
+            } },
+            { "OptStartup", new[] {
+                "Launch SwiftFlyouts automatically at Windows startup",
+                "Запускать SwiftFlyouts автоматически при входе в Windows",
+                "随 Windows 开机自动启动 SwiftFlyouts",
+                "Lancer SwiftFlyouts automatiquement au démarrage de Windows"
+            } },
+            { "InstallingHeader", new[] {
+                "Installing application files and configuring shortcuts...",
+                "Выполняется установка файлов и настройка ярлыков...",
+                "正在安装程序文件并配置快捷方式...",
+                "Installation des fichiers et configuration des raccourcis..."
+            } },
+            { "FinishTitle", new[] {
+                "SwiftFlyouts 1.5.1 has been installed!",
+                "SwiftFlyouts 1.5.1 успешно установлен!",
+                "SwiftFlyouts 1.5.1 安装完成！",
+                "SwiftFlyouts 1.5.1 a été installé !"
+            } },
+            { "FinishSub", new[] {
+                "The application is registered in Windows and ready to use.",
+                "Программа зарегистрирована в системе и готова к работе.",
+                "程序已在 Windows 中注册，现在即可使用。",
+                "L'application est enregistrée dans Windows et prête à être utilisée."
+            } },
+            { "FinishLoc", new[] {
+                "Installed location:",
+                "Установлено в каталог:",
+                "安装位置：",
+                "Emplacement d'installation :"
+            } },
+            { "FinishUninstHint", new[] {
+                "You can uninstall SwiftFlyouts anytime from Windows Settings → Apps → Installed apps or via the Start Menu.",
+                "Удалить программу можно в любой момент через «Параметры Windows → Приложения → Установленные приложения» или из меню «Пуск».",
+                "您随时可以在「Windows 设置 → 应用 → 已安装的应用」或「开始」菜单中卸载 SwiftFlyouts。",
+                "Vous pouvez désinstaller SwiftFlyouts à tout moment depuis Paramètres Windows → Applications → Applications installées ou via le menu Démarrer."
+            } },
+            { "LaunchNow", new[] {
+                "Launch SwiftFlyouts now",
+                "Запустить SwiftFlyouts сейчас",
+                "立即启动 SwiftFlyouts",
+                "Lancer SwiftFlyouts maintenant"
+            } },
+            { "Cancel", new[] {
+                "Cancel",
+                "Отмена",
+                "取消",
+                "Annuler"
+            } },
+            { "Back", new[] {
+                "← Back",
+                "← Назад",
+                "← 上一步",
+                "← Retour"
+            } },
+            { "Next", new[] {
+                "Next →",
+                "Далее →",
+                "下一步 →",
+                "Suivant →"
+            } },
+            { "Install", new[] {
+                "Install",
+                "Установить",
+                "安装",
+                "Installer"
+            } },
+            { "Finish", new[] {
+                "Finish",
+                "Готово",
+                "完成",
+                "Terminer"
+            } }
         };
 
         public static string Get(string key)
@@ -94,7 +249,8 @@ namespace ModernFlyouts.Setup
             string[] arr;
             if (!Table.TryGetValue(key, out arr)) return key;
             if (CurrentLang == "ru") return arr[1];
-            if (CurrentLang == "kk") return arr[2];
+            if (CurrentLang == "zh") return arr[2];
+            if (CurrentLang == "fr") return arr[3];
             return arr[0];
         }
     }
@@ -109,7 +265,7 @@ namespace ModernFlyouts.Setup
 
     internal static class InstallerEngine
     {
-        public const string AppVersion = "1.5.0";
+        public const string AppVersion = "1.5.1";
         public const string UninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\SwiftFlyouts";
         public const string LegacyUninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ModernFlyouts";
         public const string RunRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -590,14 +746,15 @@ namespace ModernFlyouts.Setup
 
             _langPicker = new ComboBox
             {
-                Width = 112,
+                Width = 124,
                 Height = 28,
                 VerticalAlignment = VerticalAlignment.Center,
                 VerticalContentAlignment = VerticalAlignment.Center
             };
             _langPicker.Items.Add(new ComboBoxItem { Tag = "en", Content = "English" });
             _langPicker.Items.Add(new ComboBoxItem { Tag = "ru", Content = "Русский" });
-            _langPicker.Items.Add(new ComboBoxItem { Tag = "kk", Content = "Қазақша" });
+            _langPicker.Items.Add(new ComboBoxItem { Tag = "zh", Content = "中文 (简体)" });
+            _langPicker.Items.Add(new ComboBoxItem { Tag = "fr", Content = "Français" });
             foreach (ComboBoxItem ci in _langPicker.Items)
             {
                 if (string.Equals(ci.Tag as string, SetupLocale.CurrentLang, StringComparison.OrdinalIgnoreCase))
@@ -711,7 +868,7 @@ namespace ModernFlyouts.Setup
             try
             {
                 var asm = Assembly.GetExecutingAssembly();
-                using (Stream res = asm.GetManifestResourceStream("Payload.ModernFlyouts.ico.gz"))
+                using (Stream res = asm.GetManifestResourceStream("Payload.SwiftFlyouts.ico.gz"))
                 {
                     if (res != null)
                     {
@@ -858,7 +1015,7 @@ namespace ModernFlyouts.Setup
             _pathTextBox.TextChanged += (s, e) => RefreshDiskSpaceInfo();
             Grid.SetColumn(_pathTextBox, 0);
 
-            _browseBtn = CreateSecondaryButton("Browse...", 95);
+            _browseBtn = CreateSecondaryButton("Browse...", 108);
             _browseBtn.Height = 32;
             _browseBtn.Margin = new Thickness(8, 0, 0, 0);
             _browseBtn.Click += OnBrowseFolderClicked;
@@ -950,9 +1107,9 @@ namespace ModernFlyouts.Setup
                 if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK)
                 {
                     string selected = dlg.SelectedPath;
-                    if (!selected.EndsWith("ModernFlyouts", StringComparison.OrdinalIgnoreCase))
+                    if (!selected.EndsWith("SwiftFlyouts", StringComparison.OrdinalIgnoreCase))
                     {
-                        selected = Path.Combine(selected, "ModernFlyouts");
+                        selected = Path.Combine(selected, "SwiftFlyouts");
                     }
                     _pathTextBox.Text = selected;
                 }
