@@ -451,6 +451,11 @@ namespace ModernFlyouts
                 _microphoneModule.ToggleMuteAndNotifyFlyout();
             };
 
+            _lockKeysModule.ProjectHotkeyTriggered += (s, args) =>
+            {
+                _flyoutWindow.HandleProjectHotkeyPress();
+            };
+
             _lockKeysModule.LockKeyTriggered += (s, args) =>
             {
                 _flyoutWindow.ShowLockKeyFlyout(args);

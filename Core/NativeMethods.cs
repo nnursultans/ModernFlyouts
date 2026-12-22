@@ -549,21 +549,30 @@ namespace ModernFlyouts.Core
                 return;
             }
 
+            // 2. Lenovo FnHotkeyUtility / FnHotkeyCapsLKNumLK OSD (checked BEFORE size limit because FNHOTKEYCAPSLKNUMLK uses 1440x789 canvas)
+            if (string.Equals(cls, "FNHOTKEYCAPSLKNUMLK", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(cls, "FNForMonitorMic", StringComparison.OrdinalIgnoreCase))
+            {
+                ShowWindow(hwnd, SW_HIDE);
+                return;
+            }
+
             RECT rect;
             if (!GetWindowRect(hwnd, out rect)) return;
             int w = rect.Right - rect.Left;
             int h = rect.Bottom - rect.Top;
-            if (w <= 10 || h <= 10 || w > 560 || h > 380) return;
+            if (w <= 10 || h <= 10 || w > 640 || h > 420) return;
 
-            // 2. Windows 11 22H2+/24H2+ bottom hardware indicator pill (Explorer WASDK island)
-            if (string.Equals(cls, "XamlExplorerHostIslandWindow_WASDK", StringComparison.Ordinal))
+            // 3. Windows 11 22H2+/24H2+ bottom hardware indicator pill (Explorer WASDK island)
+            if (string.Equals(cls, "XamlExplorerHostIslandWindow_WASDK", StringComparison.Ordinal) ||
+                string.Equals(cls, "XamlExplorerHostIslandWindow", StringComparison.Ordinal))
             {
                 var titleSb = new StringBuilder(64);
                 GetWindowText(hwnd, titleSb, titleSb.Capacity);
-                if (titleSb.Length == 0 && w >= 120 && w <= 460 && h >= 32 && h <= 140)
+                if (titleSb.Length == 0 && w >= 80 && w <= 560 && h >= 24 && h <= 200)
                 {
                     var screen = System.Windows.Forms.Screen.PrimaryScreen;
-                    if (screen != null && rect.Top > (int)(screen.Bounds.Height * 0.68))
+                    if (screen != null && rect.Top > (int)(screen.Bounds.Height * 0.60))
                     {
                         SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
                     }
@@ -571,7 +580,7 @@ namespace ModernFlyouts.Core
                 return;
             }
 
-            // 3. Logitech Options+ bottom click-through OSD overlay (Caps Lock / Volume / Hotkeys)
+            // 4. Logitech Options+ bottom click-through OSD overlay (Caps Lock / Volume / Hotkeys)
             if (cls.StartsWith("Qt", StringComparison.Ordinal))
             {
                 long exStyle = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
@@ -588,12 +597,10 @@ namespace ModernFlyouts.Core
                 }
             }
 
-            // 4. Lenovo FnHotkeyUtility / FnHotkeyCapsLKNumLK bottom square OSD (160x160 #32770)
-            if (string.Equals(cls, "#32770", StringComparison.Ordinal) ||
-                string.Equals(cls, "FNHOTKEYCAPSLKNUMLK", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(cls, "FNForMonitorMic", StringComparison.OrdinalIgnoreCase))
+            // 5. Lenovo FnHotkeyUtility bottom square OSD (160x160 #32770)
+            if (string.Equals(cls, "#32770", StringComparison.Ordinal))
             {
-                if (w <= 320 && h <= 320)
+                if (w <= 360 && h <= 360)
                 {
                     uint pid;
                     GetWindowThreadProcessId(hwnd, out pid);

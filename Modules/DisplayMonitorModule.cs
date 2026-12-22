@@ -214,7 +214,12 @@ namespace ModernFlyouts.Modules
             return screenCount > 1 ? DisplayProjectionMode.Extend : DisplayProjectionMode.Internal;
         }
 
-        public void SetProjectionMode(DisplayProjectionMode mode, bool triggerFlyout = true)
+        /// <summary>
+        /// Applies the requested multi-monitor topology directly via Win32 SetDisplayConfig without
+        /// ever spawning DisplaySwitch.exe (which pops open Windows 11's native Project Win+P flyout).
+        /// Returns false when no external monitor is connected for multi-display modes.
+        /// </summary>
+        public bool SetProjectionMode(DisplayProjectionMode mode, bool triggerFlyout = true)
         {
             _suppressExternalUntil = DateTime.UtcNow.AddMilliseconds(900);
             uint topologyFlag = (uint)mode;
@@ -225,37 +230,42 @@ namespace ModernFlyouts.Modules
             }
             catch { }
 
+            int count = MonitorCount;
             if (hr != 0)
             {
-                LaunchDisplaySwitchFallback(mode);
+                // No external monitor attached for Clone/Extend/External — keep actual kernel state
+                // and report inside SwiftFlyouts without opening Windows's Project popup.
+                DisplayProjectionMode actual = QueryCurrentTopology(count);
+                _lastProjection = actual;
+                _lastMonitorCount = count;
+                _lastSignature = BuildDisplaySignature();
+                if (triggerFlyout)
+                {
+                    string hint = (count < 2 && mode != DisplayProjectionMode.Internal)
+                        ? ModernFlyouts.Core.LocalizationManager.Get("DisplayConnectSecondHint")
+                        : GetMonitorsSummary();
+                    var handler = DisplayChanged;
+                    if (handler != null)
+                    {
+                        handler(this, new DisplayMonitorEventArgs
+                        {
+                            MonitorCount = count,
+                            PreviousCount = count,
+                            ProjectionMode = actual,
+                            ChangeKind = DisplayChangeKind.TopologyOrResolutionChanged,
+                            Summary = hint,
+                            TriggerFlyout = true
+                        });
+                    }
+                }
+                return false;
             }
 
             _lastProjection = mode;
-            int count = MonitorCount;
             RaiseDisplayChanged(count, _lastMonitorCount, mode, DisplayChangeKind.TopologyOrResolutionChanged, triggerFlyout);
             _lastMonitorCount = count;
             _lastSignature = BuildDisplaySignature();
-        }
-
-        private static void LaunchDisplaySwitchFallback(DisplayProjectionMode mode)
-        {
-            try
-            {
-                string exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "DisplaySwitch.exe");
-                if (!File.Exists(exe)) exe = "DisplaySwitch.exe";
-
-                string arg = "/internal";
-                if (mode == DisplayProjectionMode.Clone) arg = "/clone";
-                else if (mode == DisplayProjectionMode.Extend) arg = "/extend";
-                else if (mode == DisplayProjectionMode.External) arg = "/external";
-
-                Process.Start(new ProcessStartInfo(exe, arg)
-                {
-                    CreateNoWindow = true,
-                    UseShellExecute = false
-                });
-            }
-            catch { }
+            return true;
         }
 
         public static void OpenDisplaySettings()

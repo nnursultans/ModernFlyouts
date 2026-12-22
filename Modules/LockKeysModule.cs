@@ -38,8 +38,17 @@ namespace ModernFlyouts.Modules
     {
         private const int VK_F = 0x46;
         private const int VK_M = 0x4D;
+        private const int VK_P = 0x50;
+        private const int VK_LWIN = 0x5B;
+        private const int VK_RWIN = 0x5C;
         private const int VK_F20 = 0x83; // Windows hardware Microphone Mute key
+        private const byte VK_DUMMY_SUPPRESS_START = 0xFF;
+        private const uint KEYEVENTF_KEYUP = 0x0002;
         private const int LLKHF_EXTENDED = 0x01;
+        private static readonly IntPtr DummyExtraInfo = new IntPtr(0x53464F53);
+
+        [DllImport("user32.dll")]
+        private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, IntPtr dwExtraInfo);
 
         private IntPtr _hookHandle = IntPtr.Zero;
         private readonly NativeMethods.LowLevelKeyboardProc _hookCallback;
@@ -48,6 +57,10 @@ namespace ModernFlyouts.Modules
         private bool _muteKeyHeld;
         private bool _micKeyHeld;
         private bool _mediaKeyHeld;
+        private bool _lwinHeld;
+        private bool _rwinHeld;
+        private bool _projectKeyHeld;
+        private bool _projectKeySwallowed;
 
         public bool IsInsertOvertypeActive
         {
@@ -62,6 +75,7 @@ namespace ModernFlyouts.Modules
         public event EventHandler MediaOnlyKeyTriggered;
         public event EventHandler QuickSummonTriggered;
         public event EventHandler MicMuteHotkeyTriggered;
+        public event EventHandler ProjectHotkeyTriggered;
         public event EventHandler<VolumeKeyInterceptEventArgs> VolumeKeyIntercepted;
         public event EventHandler<MediaKeyInterceptEventArgs> MediaKeyIntercepted;
 
@@ -111,6 +125,12 @@ namespace ModernFlyouts.Modules
             return CanInterceptMediaKeys != null && CanInterceptMediaKeys();
         }
 
+        private static bool ShouldSwallowProjectHotkey()
+        {
+            var s = AppSettings.Current;
+            return s.HideDefaultWindowsOSD && s.DisplayModuleEnabled && !s.FlyoutsPaused;
+        }
+
         private IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam)
         {
             try
@@ -121,8 +141,23 @@ namespace ModernFlyouts.Modules
                     bool isKeyDown = msg == NativeMethods.WM_KEYDOWN || msg == NativeMethods.WM_SYSKEYDOWN;
                     bool isKeyUp = msg == NativeMethods.WM_KEYUP || msg == NativeMethods.WM_SYSKEYUP;
 
-                    int vk = Marshal.ReadInt32(lParam);
-                    int flags = Marshal.ReadInt32(lParam, 8);
+                    NativeMethods.KBDLLHOOKSTRUCT kb = (NativeMethods.KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(NativeMethods.KBDLLHOOKSTRUCT));
+                    if (kb.dwExtraInfo == DummyExtraInfo)
+                    {
+                        return NativeMethods.CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+                    }
+
+                    int vk = (int)kb.vkCode;
+                    int flags = (int)kb.flags;
+
+                    if (vk == VK_LWIN)
+                    {
+                        _lwinHeld = isKeyDown;
+                    }
+                    else if (vk == VK_RWIN)
+                    {
+                        _rwinHeld = isKeyDown;
+                    }
 
                     if (isKeyUp)
                     {
@@ -133,6 +168,16 @@ namespace ModernFlyouts.Modules
                         else if (vk == VK_F20)
                         {
                             _micKeyHeld = false;
+                            if (AppSettings.Current.HideDefaultWindowsOSD && AppSettings.Current.MicrophoneModuleEnabled && !AppSettings.Current.FlyoutsPaused)
+                            {
+                                return new IntPtr(1);
+                            }
+                        }
+                        else if (vk == VK_P && _projectKeySwallowed)
+                        {
+                            _projectKeyHeld = false;
+                            _projectKeySwallowed = false;
+                            return new IntPtr(1);
                         }
                         else if (vk == NativeMethods.VK_INSERT)
                         {
@@ -224,14 +269,49 @@ namespace ModernFlyouts.Modules
                         });
                     }
 
-                    else if (isKeyDown && vk == VK_F20 && !_micKeyHeld && AppSettings.Current.MicrophoneModuleEnabled)
+                    else if (isKeyDown && vk == VK_P && ShouldSwallowProjectHotkey())
                     {
-                        _micKeyHeld = true;
-                        DispatchAction(() =>
+                        bool winHeld = _lwinHeld || _rwinHeld ||
+                            (NativeMethods.GetAsyncKeyState(VK_LWIN) & 0x8000) != 0 ||
+                            (NativeMethods.GetAsyncKeyState(VK_RWIN) & 0x8000) != 0;
+                        bool otherMods = (NativeMethods.GetAsyncKeyState(NativeMethods.VK_CONTROL) & 0x8000) != 0 ||
+                            (NativeMethods.GetAsyncKeyState(NativeMethods.VK_MENU) & 0x8000) != 0 ||
+                            (NativeMethods.GetAsyncKeyState(NativeMethods.VK_SHIFT) & 0x8000) != 0;
+
+                        if (winHeld && !otherMods)
                         {
-                            var h = MicMuteHotkeyTriggered;
-                            if (h != null) h(this, EventArgs.Empty);
-                        });
+                            _projectKeySwallowed = true;
+                            if (!_projectKeyHeld)
+                            {
+                                _projectKeyHeld = true;
+                                // Tap unassigned 0xFF key so releasing Win does not open the Windows Start Menu
+                                keybd_event(VK_DUMMY_SUPPRESS_START, 0, 0, DummyExtraInfo);
+                                keybd_event(VK_DUMMY_SUPPRESS_START, 0, KEYEVENTF_KEYUP, DummyExtraInfo);
+
+                                DispatchAction(() =>
+                                {
+                                    var h = ProjectHotkeyTriggered;
+                                    if (h != null) h(this, EventArgs.Empty);
+                                });
+                            }
+                            return new IntPtr(1);
+                        }
+                    }
+                    else if (isKeyDown && vk == VK_F20 && AppSettings.Current.MicrophoneModuleEnabled && !AppSettings.Current.FlyoutsPaused)
+                    {
+                        if (!_micKeyHeld)
+                        {
+                            _micKeyHeld = true;
+                            DispatchAction(() =>
+                            {
+                                var h = MicMuteHotkeyTriggered;
+                                if (h != null) h(this, EventArgs.Empty);
+                            });
+                        }
+                        if (AppSettings.Current.HideDefaultWindowsOSD)
+                        {
+                            return new IntPtr(1);
+                        }
                     }
                     else if (isKeyDown && vk == NativeMethods.VK_INSERT && !_insertKeyHeld)
                     {

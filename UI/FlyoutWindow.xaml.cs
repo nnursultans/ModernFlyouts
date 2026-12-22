@@ -425,6 +425,27 @@ namespace ModernFlyouts.UI
                 _display.CurrentProjectionMode);
         }
 
+        public void HandleProjectHotkeyPress()
+        {
+            if (AppSettings.Current.FlyoutsPaused || !AppSettings.Current.DisplayModuleEnabled) return;
+
+            // If Display Projection card is already visible and 2+ monitors are connected, cycle modes like Win+P
+            if (IsVisible && DisplaySection.Visibility == Visibility.Visible && _display.MonitorCount >= 2)
+            {
+                DisplayProjectionMode cur = _display.CurrentProjectionMode;
+                DisplayProjectionMode next = DisplayProjectionMode.Internal;
+                if (cur == DisplayProjectionMode.Internal) next = DisplayProjectionMode.Clone;
+                else if (cur == DisplayProjectionMode.Clone) next = DisplayProjectionMode.Extend;
+                else if (cur == DisplayProjectionMode.Extend) next = DisplayProjectionMode.External;
+                else next = DisplayProjectionMode.Internal;
+
+                _display.SetProjectionMode(next, triggerFlyout: true);
+                return;
+            }
+
+            ShowDisplayProjectionFlyout();
+        }
+
         private void ShowDisplayProjectionCard(string title, int count, string resSummary, DisplayProjectionMode mode)
         {
             _timelineTickTimer.Stop();
@@ -432,7 +453,15 @@ namespace ModernFlyouts.UI
 
             DisplayTitleText.Text = title;
             string countText = string.Format(LocalizationManager.Get("DisplayCountFmt"), count);
-            DisplaySummaryText.Text = string.IsNullOrEmpty(resSummary) ? countText : (countText + "  \u00B7  " + resSummary);
+            string secondHint = LocalizationManager.Get("DisplayConnectSecondHint");
+            if (string.Equals(resSummary, secondHint, StringComparison.Ordinal))
+            {
+                DisplaySummaryText.Text = resSummary;
+            }
+            else
+            {
+                DisplaySummaryText.Text = string.IsNullOrEmpty(resSummary) ? countText : (countText + "  \u00B7  " + resSummary);
+            }
             HighlightActiveProjectionButton(mode);
 
             DisplaySection.Visibility = Visibility.Visible;
@@ -1241,9 +1270,21 @@ namespace ModernFlyouts.UI
             else if (tag == "Extend") mode = DisplayProjectionMode.Extend;
             else if (tag == "External") mode = DisplayProjectionMode.External;
 
-            _display.SetProjectionMode(mode, triggerFlyout: false);
-            HighlightActiveProjectionButton(mode);
+            bool applied = _display.SetProjectionMode(mode, triggerFlyout: false);
+            if (applied)
+            {
+                string countText = string.Format(LocalizationManager.Get("DisplayCountFmt"), _display.MonitorCount);
+                string resSummary = _display.GetMonitorsSummary();
+                DisplaySummaryText.Text = string.IsNullOrEmpty(resSummary) ? countText : (countText + "  \u00B7  " + resSummary);
+                HighlightActiveProjectionButton(mode);
+            }
+            else
+            {
+                DisplaySummaryText.Text = LocalizationManager.Get("DisplayConnectSecondHint");
+                HighlightActiveProjectionButton(_display.CurrentProjectionMode);
+            }
             RefreshQuickControlsState();
+            RestartHideTimer();
         }
 
         private void OnStatusPillClick(object sender, RoutedEventArgs e)
