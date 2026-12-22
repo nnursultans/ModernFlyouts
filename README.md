@@ -28,8 +28,9 @@ A lightweight, native **C# / WPF** utility for **Windows 10 & Windows 11** (plus
     - English, Русский (Russian), Español (Spanish), Deutsch (German), Français (French), Türkçe (Turkish), 中文 (简体), 日本語 (Japanese).
 - **Redesigned Fluent Settings & Personalization:**
   - **Live Flyout Preview** card inside Settings that reacts in real time to theme, accent color, opacity, and scale changes.
-  - **Interactive Accent Color Swatches** (Windows DWM Accent Sync + 6 curated Fluent color presets) and thin Fluent scrollbars.
-  - **Visual 6-Zone Screen Placement Picker** + multi-monitor selection (Primary Monitor, Active Cursor Monitor, or specific display) and free drag-and-drop via `TopBar`.
+  - **Interactive Accent Color Swatches** (Windows DWM Accent Sync + curated solid & gradient Fluent presets), **Adaptive Tab Color & Warm Eye-Care Screen Filter** (`Auto in Browsers & Docs` / `Always On` click-through reading tint), and thin Fluent scrollbars.
+  - **Visual 6-Zone Screen Placement Picker** + multi-monitor selection (Primary Monitor, Active Cursor Monitor, or specific display), **millisecond auto-hide timeout** (`200–15000 ms`), and free drag-and-drop via `TopBar`.
+  - **Google Account Cloud Settings Sync (`drive.appdata` + PKCE):** optional DPAPI-encrypted Google Drive backup & automatic settings restoration after accidental uninstallation or reinstallation.
   - **No-Activate OSD (`WS_EX_NOACTIVATE`):** never steals focus from full-screen games or active windows.
   - **Quick Shortcuts (`Ctrl + Alt + F` / `Ctrl + Alt + M`)**, **`.mflyout` Presets** (export/import), **`modernflyouts://` URL protocol** (`settings`, `show`, `brightness`, `mic`, `touchpad`, `airplane`, `display`, `pause`, `resume`), and **Windows Default Apps** integration.
   - **About & Diagnostics Page:** quick links to GitHub, rotating error log (`error.log`), settings folder, shortcuts reference, atomic debounced config saves, and one-click Reset to Defaults.
@@ -63,9 +64,9 @@ Output installer: `dist\SwiftFlyouts_Setup.exe`
 
 ## Project Structure
 
-- `Core/` — atomic debounced settings & presets (`AppSettings`), 8-language hot-switch engine (`LocalizationManager`), dynamic Light/Dark + Windows Accent theming (`ThemeManager`), Win32/DWM/WinEvent OSD suppressor (`NativeMethods`), Windows Default Apps registration (`ShellRegistration`), rotating crash logger (`Logger`), and `WinRT` async bridge (`WinRtBridge`).
-- `Modules/` — system modules for `AudioModule`, `MicrophoneModule`, `MediaModule` (`SMTC` + multi-session + seeking), `BrightnessModule` (`WMI`), `TouchpadModule`, `AirplaneModeModule` (`Radios`), `DisplayMonitorModule` (multi-monitor detection & projection), and `LockKeysModule` (`WH_KEYBOARD_LL`).
-- `UI/` — `FlyoutWindow`, `SettingsWindow`, and `TrayIconManager`.
+- `Core/` — atomic debounced settings & presets (`AppSettings`), Google Account OAuth 2.0 PKCE + Drive `appDataFolder` sync (`GoogleAccountSync`), 8-language hot-switch engine (`LocalizationManager`), dynamic Light/Dark + adaptive tab theming (`ThemeManager`), Win32/DWM/WinEvent OSD suppressor (`NativeMethods`), Windows Default Apps registration (`ShellRegistration`), rotating crash logger (`Logger`), and `WinRT` async bridge (`WinRtBridge`).
+- `Modules/` — system modules for `AudioModule`, `MicrophoneModule`, `MediaModule` (`SMTC` + multi-session + seeking), `BrightnessModule` (`WMI`), `TouchpadModule`, `AirplaneModeModule` (`IRadioManager`), `DisplayMonitorModule` (multi-monitor detection & projection), `EyeCareModule` (foreground app/browser tab monitor), and `LockKeysModule` (`WH_KEYBOARD_LL`).
+- `UI/` — `FlyoutWindow`, `SettingsWindow`, `EyeCareOverlayWindow`, and `TrayIconManager`.
 - `Installer/` — modular Windows 11 Fluent Setup Wizard (`Setup.Engine.cs`, `Setup.Ui.cs`, `Setup.Xaml.cs`) with atomic rollback, modern Fluent `UninstallerProgram.cs`, multi-resolution `.ico` generator, and packaging script.
 - `iOS/` — native Swift / SwiftUI iOS 16.2+ project (`project.yml`, `ModernFlyouts/`, `ModernFlyoutsWidgets/` Live Activity & Dynamic Island, `Shared/`).
 - `.github/workflows/ios-build.yml` — automated `macos-latest` Xcode build producing unsigned `.ipa` artifacts.
