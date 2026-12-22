@@ -468,6 +468,55 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- Adaptive Per-App / Browser Tab Pleasant Color & Eye-Care Filter Card -->
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE7B3;" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock x:Name="EyeCareCardTitleText" Style="{StaticResource CardTitleStyle}" Text="Adaptive Tab Color &amp; Eye-Care" />
+                                    <TextBlock x:Name="EyeCareCardDescText" Style="{StaticResource CardDescStyle}" Text="Automatically shifts to soft pleasant colors when switching browser tabs or apps" />
+                                </StackPanel>
+                                <CheckBox x:Name="AdaptiveAppColorToggle" Grid.Column="2" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource SettingsCardBorderBrush}" Margin="0,13,0,12" />
+
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="EyeFilterLabelText" Text="Warm Eye-Care Screen Filter:" FontSize="13" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center" />
+                                <ComboBox x:Name="EyeCareModeCombo" Grid.Column="1" Width="225" Style="{StaticResource FluentComboBoxStyle}" SelectionChanged="OnEyeCareModeComboChanged" />
+                            </Grid>
+
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="EyeToneLabelText" Text="Pleasant Tint Tone:" FontSize="13" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center" />
+                                <ComboBox x:Name="EyeCareToneCombo" Grid.Column="1" Width="225" Style="{StaticResource FluentComboBoxStyle}" SelectionChanged="OnEyeCareToneComboChanged" />
+                            </Grid>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="EyeIntensityLabelText" Text="Eye-Care Warmth:" FontSize="13" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="EyeIntensityValueText" Grid.Column="1" Text="18%" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                            </Grid>
+                            <Slider x:Name="EyeCareIntensitySlider" Minimum="5" Maximum="50" TickFrequency="1" IsSnapToTickEnabled="True" Style="{StaticResource FluentSliderStyle}" Margin="0,6,0,0" ValueChanged="OnEyeCareIntensityChanged" />
+                        </StackPanel>
+                    </Border>
+
                     <TextBlock x:Name="SecSurfaceText" Style="{StaticResource SectionLabelStyle}" Text="Background &amp; effects" />
 
                     <Border Style="{StaticResource SettingCardStyle}">
@@ -681,9 +730,26 @@
                                     <TextBlock x:Name="TimeoutTitleText" Style="{StaticResource CardTitleStyle}" Text="Auto-Hide Timeout" />
                                     <TextBlock x:Name="TimeoutDescText" Style="{StaticResource CardDescStyle}" Text="Pauses while the mouse hovers" />
                                 </StackPanel>
-                                <TextBlock x:Name="TimeoutValueText" Grid.Column="2" Text="3.0 sec" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBox x:Name="TimeoutMsBox"
+                                             Width="66"
+                                             Height="28"
+                                             VerticalContentAlignment="Center"
+                                             HorizontalContentAlignment="Right"
+                                             Padding="6,0"
+                                             FontSize="13.5"
+                                             FontWeight="SemiBold"
+                                             Background="{DynamicResource ComboBoxBgBrush}"
+                                             Foreground="{DynamicResource AccentBrush}"
+                                             CaretBrush="{DynamicResource PrimaryTextBrush}"
+                                             BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                                             BorderThickness="1"
+                                             LostFocus="OnTimeoutMsBoxCommitted"
+                                             KeyDown="OnTimeoutMsBoxKeyDown" />
+                                    <TextBlock x:Name="TimeoutValueText" Text="ms" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                </StackPanel>
                             </Grid>
-                            <Slider x:Name="TimeoutSlider" Minimum="1000" Maximum="10000" TickFrequency="250" IsSnapToTickEnabled="True" Style="{StaticResource FluentSliderStyle}" Margin="48,8,0,0" ValueChanged="OnTimeoutSliderChanged" />
+                            <Slider x:Name="TimeoutSlider" Minimum="200" Maximum="10000" TickFrequency="50" IsSnapToTickEnabled="True" Style="{StaticResource FluentSliderStyle}" Margin="48,8,0,0" ValueChanged="OnTimeoutSliderChanged" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -940,6 +1006,65 @@
                     </Border>
 
                     <TextBlock x:Name="SecPresetsText" Style="{StaticResource SectionLabelStyle}" Text="Presets" />
+
+                    <!-- Google Account Cloud Settings Sync Card -->
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE753;" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock x:Name="GoogleSyncTitleText" Style="{StaticResource CardTitleStyle}" Text="Google Account Settings Sync" />
+                                    <TextBlock x:Name="GoogleSyncDescText" Style="{StaticResource CardDescStyle}" Text="Automatically restores all settings if the app is uninstalled" />
+                                </StackPanel>
+                                <WrapPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <Button x:Name="BtnGoogleSignIn" Content="Sign in with Google" Style="{StaticResource FluentAccentButtonStyle}" Margin="0,2,0,2" Click="OnGoogleSignInClick" />
+                                    <Button x:Name="BtnGoogleSyncNow" Content="Sync Now" Visibility="Collapsed" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,2,8,2" Click="OnGoogleSyncNowClick" />
+                                    <Button x:Name="BtnGoogleRestore" Content="Restore" Visibility="Collapsed" Style="{StaticResource FluentSecondaryButtonStyle}" Margin="0,2,8,2" Click="OnGoogleRestoreClick" />
+                                    <Button x:Name="BtnGoogleSignOut" Content="Sign Out" Visibility="Collapsed" Style="{StaticResource FluentDangerButtonStyle}" Margin="0,2,0,2" Click="OnGoogleSignOutClick" />
+                                </WrapPanel>
+                            </Grid>
+
+                            <Border x:Name="GoogleClientSetupPanel"
+                                    Visibility="Collapsed"
+                                    Margin="48,12,0,0"
+                                    Padding="12,10"
+                                    CornerRadius="8"
+                                    Background="{DynamicResource SettingsBgBrush}"
+                                    BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                                    BorderThickness="1">
+                                <StackPanel>
+                                    <TextBlock x:Name="GoogleClientHintText" Style="{StaticResource CardDescStyle}" Margin="0,0,0,8" Text="Paste your Google Cloud OAuth 2.0 Desktop Client ID:" />
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="95" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Client ID:" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                                        <TextBox x:Name="GoogleClientIdBox" Grid.Column="1" Height="28" VerticalContentAlignment="Center" Padding="7,0" Background="{DynamicResource ComboBoxBgBrush}" Foreground="{DynamicResource PrimaryTextBrush}" CaretBrush="{DynamicResource PrimaryTextBrush}" BorderBrush="{DynamicResource SettingsCardBorderBrush}" />
+                                    </Grid>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="95" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Client Secret:" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                                        <TextBox x:Name="GoogleClientSecretBox" Grid.Column="1" Height="28" VerticalContentAlignment="Center" Padding="7,0" Background="{DynamicResource ComboBoxBgBrush}" Foreground="{DynamicResource PrimaryTextBrush}" CaretBrush="{DynamicResource PrimaryTextBrush}" BorderBrush="{DynamicResource SettingsCardBorderBrush}" />
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="BtnGoogleSaveAndContinue" Content="Sign in with Google" Style="{StaticResource FluentAccentButtonStyle}" Margin="0,0,8,0" Click="OnGoogleSaveClientAndSignInClick" />
+                                        <Button Content="Google Cloud Console" Style="{StaticResource FluentSecondaryButtonStyle}" Click="OnOpenGoogleConsoleClick" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock x:Name="GoogleSyncNoticeText" Visibility="Collapsed" FontSize="12" Foreground="{DynamicResource AccentBrush}" Margin="48,8,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
 
                     <Border Style="{StaticResource SettingCardStyle}">
                         <Grid>

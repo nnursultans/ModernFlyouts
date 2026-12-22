@@ -10,6 +10,15 @@ namespace ModernFlyouts.Core
         public static bool IsDarkEffective { get; private set; }
         public static event EventHandler ThemeUpdated;
 
+        private static Color _adaptivePrimary = Color.FromRgb(226, 183, 126);
+        private static Color _adaptiveSecondary = Color.FromRgb(140, 197, 163);
+
+        public static void SetAdaptivePalette(Color primary, Color secondary)
+        {
+            _adaptivePrimary = primary;
+            _adaptiveSecondary = secondary;
+        }
+
         static ThemeManager()
         {
             IsDarkEffective = true;
@@ -201,7 +210,9 @@ namespace ModernFlyouts.Core
             byte alpha = (byte)Math.Max(60, Math.Min(255, (int)Math.Round(opacity * 255.0)));
 
             var res = Application.Current.Resources;
-            Color[] gradStops = ResolveAccentGradient(settings.AccentColorMode, isDark);
+            Color[] gradStops = settings.AdaptiveAppColorEnabled
+                ? new[] { AdjustAccentForContrast(_adaptivePrimary, isDark), AdjustAccentForContrast(_adaptiveSecondary, isDark) }
+                : ResolveAccentGradient(settings.AccentColorMode, isDark);
 
             if (gradStops != null && gradStops.Length >= 2)
             {
@@ -238,49 +249,53 @@ namespace ModernFlyouts.Core
                 res["AccentSubtleBrush"] = CreateBrush(Color.FromArgb(40, accent.R, accent.G, accent.B));
             }
 
+            bool warmEyeCare = settings.AdaptiveAppColorEnabled ||
+                               !string.Equals(settings.EyeCareScreenFilterMode, "Off", StringComparison.OrdinalIgnoreCase);
+
             if (isDark)
             {
-                res["FlyoutSurfaceBrush"] = CreateBrush(Color.FromArgb(alpha, 30, 32, 36));
-                res["FlyoutBorderBrush"] = CreateBrush(Color.FromArgb(75, 255, 255, 255));
-                res["CardSurfaceBrush"] = CreateBrush(Color.FromArgb(115, 45, 48, 55));
+                // Slightly warmer charcoal surfaces when Eye-Care / Adaptive color is active to reduce harsh blue glare
+                res["FlyoutSurfaceBrush"] = CreateBrush(warmEyeCare ? Color.FromArgb(alpha, 34, 32, 29) : Color.FromArgb(alpha, 30, 32, 36));
+                res["FlyoutBorderBrush"] = CreateBrush(Color.FromArgb(75, 255, 250, 242));
+                res["CardSurfaceBrush"] = CreateBrush(warmEyeCare ? Color.FromArgb(115, 50, 47, 43) : Color.FromArgb(115, 45, 48, 55));
                 res["CardBorderBrush"] = CreateBrush(Color.FromArgb(35, 255, 255, 255));
-                res["PrimaryTextBrush"] = CreateBrush(Color.FromRgb(248, 250, 252));
-                res["SecondaryTextBrush"] = CreateBrush(Color.FromRgb(176, 184, 196));
+                res["PrimaryTextBrush"] = CreateBrush(warmEyeCare ? Color.FromRgb(250, 247, 240) : Color.FromRgb(248, 250, 252));
+                res["SecondaryTextBrush"] = CreateBrush(warmEyeCare ? Color.FromRgb(186, 182, 174) : Color.FromRgb(176, 184, 196));
                 res["MutedTextBrush"] = CreateBrush(Color.FromRgb(130, 138, 150));
                 res["SubtleHoverBrush"] = CreateBrush(Color.FromArgb(32, 255, 255, 255));
                 res["SubtlePressedBrush"] = CreateBrush(Color.FromArgb(18, 255, 255, 255));
                 res["SliderTrackBrush"] = CreateBrush(Color.FromArgb(75, 255, 255, 255));
-                res["SliderThumbBgBrush"] = CreateBrush(Color.FromRgb(43, 46, 54));
-                res["SettingsBgBrush"] = CreateBrush(Color.FromRgb(24, 25, 28));
-                res["SettingsSidebarBrush"] = CreateBrush(Color.FromRgb(31, 33, 38));
-                res["SettingsCardBrush"] = CreateBrush(Color.FromRgb(39, 42, 48));
-                res["SettingsCardBorderBrush"] = CreateBrush(Color.FromArgb(30, 255, 255, 255));
-                res["ComboBoxBgBrush"] = CreateBrush(Color.FromRgb(48, 52, 60));
+                res["SliderThumbBgBrush"] = CreateBrush(warmEyeCare ? Color.FromRgb(48, 45, 41) : Color.FromRgb(43, 46, 54));
+                res["SettingsBgBrush"] = CreateBrush(warmEyeCare ? Color.FromRgb(26, 25, 23) : Color.FromRgb(24, 25, 28));
+                res["SettingsSidebarBrush"] = CreateBrush(warmEyeCare ? Color.FromRgb(33, 32, 29) : Color.FromRgb(31, 33, 38));
+                res["SettingsCardBrush"] = CreateBrush(warmEyeCare ? Color.FromRgb(42, 40, 37) : Color.FromRgb(39, 42, 48));
+                res["SettingsCardBorderBrush"] = CreateBrush(Color.FromArgb(30, 255, 250, 242));
+                res["ComboBoxBgBrush"] = CreateBrush(warmEyeCare ? Color.FromRgb(52, 49, 45) : Color.FromRgb(48, 52, 60));
                 res["ScrollThumbBrush"] = CreateBrush(Color.FromArgb(64, 255, 255, 255));
                 res["ScrollThumbHoverBrush"] = CreateBrush(Color.FromArgb(120, 255, 255, 255));
-                res["ComboBoxPopupBrush"] = CreateBrush(Color.FromRgb(36, 39, 46));
+                res["ComboBoxPopupBrush"] = CreateBrush(warmEyeCare ? Color.FromRgb(40, 38, 34) : Color.FromRgb(36, 39, 46));
             }
             else
             {
-                res["FlyoutSurfaceBrush"] = CreateBrush(Color.FromArgb(alpha, 245, 247, 250));
+                res["FlyoutSurfaceBrush"] = CreateBrush(warmEyeCare ? Color.FromArgb(alpha, 250, 246, 238) : Color.FromArgb(alpha, 245, 247, 250));
                 res["FlyoutBorderBrush"] = CreateBrush(Color.FromArgb(45, 0, 0, 0));
-                res["CardSurfaceBrush"] = CreateBrush(Color.FromArgb(175, 255, 255, 255));
+                res["CardSurfaceBrush"] = CreateBrush(warmEyeCare ? Color.FromArgb(185, 255, 252, 245) : Color.FromArgb(175, 255, 255, 255));
                 res["CardBorderBrush"] = CreateBrush(Color.FromArgb(22, 0, 0, 0));
-                res["PrimaryTextBrush"] = CreateBrush(Color.FromRgb(24, 26, 31));
-                res["SecondaryTextBrush"] = CreateBrush(Color.FromRgb(92, 99, 112));
-                res["MutedTextBrush"] = CreateBrush(Color.FromRgb(132, 140, 152));
+                res["PrimaryTextBrush"] = CreateBrush(Color.FromRgb(28, 26, 24));
+                res["SecondaryTextBrush"] = CreateBrush(Color.FromRgb(96, 94, 88));
+                res["MutedTextBrush"] = CreateBrush(Color.FromRgb(132, 136, 142));
                 res["SubtleHoverBrush"] = CreateBrush(Color.FromArgb(18, 0, 0, 0));
                 res["SubtlePressedBrush"] = CreateBrush(Color.FromArgb(30, 0, 0, 0));
                 res["SliderTrackBrush"] = CreateBrush(Color.FromArgb(55, 0, 0, 0));
-                res["SliderThumbBgBrush"] = CreateBrush(Color.FromRgb(255, 255, 255));
-                res["SettingsBgBrush"] = CreateBrush(Color.FromRgb(243, 244, 246));
-                res["SettingsSidebarBrush"] = CreateBrush(Color.FromRgb(234, 237, 241));
-                res["SettingsCardBrush"] = CreateBrush(Color.FromRgb(255, 255, 255));
+                res["SliderThumbBgBrush"] = CreateBrush(Color.FromRgb(255, 253, 248));
+                res["SettingsBgBrush"] = CreateBrush(warmEyeCare ? Color.FromRgb(246, 242, 234) : Color.FromRgb(243, 244, 246));
+                res["SettingsSidebarBrush"] = CreateBrush(warmEyeCare ? Color.FromRgb(239, 234, 224) : Color.FromRgb(234, 237, 241));
+                res["SettingsCardBrush"] = CreateBrush(warmEyeCare ? Color.FromRgb(254, 251, 245) : Color.FromRgb(255, 255, 255));
                 res["SettingsCardBorderBrush"] = CreateBrush(Color.FromArgb(22, 0, 0, 0));
-                res["ComboBoxBgBrush"] = CreateBrush(Color.FromRgb(250, 251, 253));
+                res["ComboBoxBgBrush"] = CreateBrush(warmEyeCare ? Color.FromRgb(252, 249, 242) : Color.FromRgb(250, 251, 253));
                 res["ScrollThumbBrush"] = CreateBrush(Color.FromArgb(70, 0, 0, 0));
                 res["ScrollThumbHoverBrush"] = CreateBrush(Color.FromArgb(130, 0, 0, 0));
-                res["ComboBoxPopupBrush"] = CreateBrush(Color.FromRgb(255, 255, 255));
+                res["ComboBoxPopupBrush"] = CreateBrush(warmEyeCare ? Color.FromRgb(254, 251, 245) : Color.FromRgb(255, 255, 255));
             }
 
             var handler = ThemeUpdated;

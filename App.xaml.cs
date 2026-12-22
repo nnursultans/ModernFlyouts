@@ -26,9 +26,11 @@ namespace ModernFlyouts
         private MicrophoneModule _microphoneModule;
         private TouchpadModule _touchpadModule;
         private DisplayMonitorModule _displayModule;
+        private EyeCareModule _eyeCareModule;
         private LockKeysModule _lockKeysModule;
 
         private FlyoutWindow _flyoutWindow;
+        private EyeCareOverlayWindow _eyeCareOverlay;
         private SettingsWindow _settingsWindow;
         private TrayIconManager _trayManager;
         private string _lastTrackKey;
@@ -84,7 +86,11 @@ namespace ModernFlyouts
             _microphoneModule = new MicrophoneModule();
             _touchpadModule = new TouchpadModule();
             _displayModule = new DisplayMonitorModule();
+            _eyeCareModule = new EyeCareModule();
             _lockKeysModule = new LockKeysModule();
+
+            _eyeCareOverlay = new EyeCareOverlayWindow();
+            _eyeCareOverlay.SetFilterActive(_eyeCareModule.ShouldFilterScreen);
 
             _flyoutWindow = new FlyoutWindow(
                 _audioModule,
@@ -104,7 +110,9 @@ namespace ModernFlyouts
                 _airplaneModule,
                 _microphoneModule,
                 _touchpadModule,
-                _displayModule);
+                _displayModule,
+                _lockKeysModule,
+                _eyeCareModule);
             _settingsWindow.UpdateInstallerLaunched += (s, args) => ExitApplication();
 
             _trayManager = new TrayIconManager();
@@ -410,6 +418,7 @@ namespace ModernFlyouts
             _displayModule.DisplayChanged += (s, args) =>
             {
                 RefreshTrayHardwareStates();
+                if (_eyeCareOverlay != null) _eyeCareOverlay.SyncVirtualScreenBounds();
                 if (args.TriggerFlyout)
                 {
                     _flyoutWindow.ShowDisplayFlyout(args);
@@ -417,6 +426,23 @@ namespace ModernFlyouts
                 else if (_flyoutWindow.IsVisible)
                 {
                     _flyoutWindow.RefreshQuickControlsState();
+                }
+            };
+
+            _eyeCareModule.ContextChanged += (s, args) =>
+            {
+                if (_eyeCareOverlay != null)
+                {
+                    _eyeCareOverlay.SetFilterActive(args.ShouldActivateBrowserEyeFilter);
+                }
+            };
+
+            AppSettings.SettingsChanged += (s, args) =>
+            {
+                if (_eyeCareOverlay != null && _eyeCareModule != null)
+                {
+                    _eyeCareOverlay.UpdateTintBrush();
+                    _eyeCareOverlay.SetFilterActive(_eyeCareModule.ShouldFilterScreen);
                 }
             };
 
@@ -543,6 +569,8 @@ namespace ModernFlyouts
 
             if (_trayManager != null) { _trayManager.Dispose(); _trayManager = null; }
             if (_lockKeysModule != null) { _lockKeysModule.Dispose(); _lockKeysModule = null; }
+            if (_eyeCareModule != null) { _eyeCareModule.Dispose(); _eyeCareModule = null; }
+            if (_eyeCareOverlay != null) { _eyeCareOverlay.AllowClose(); _eyeCareOverlay = null; }
             if (_displayModule != null) { _displayModule.Dispose(); _displayModule = null; }
             if (_touchpadModule != null) { _touchpadModule.Dispose(); _touchpadModule = null; }
             if (_microphoneModule != null) { _microphoneModule.Dispose(); _microphoneModule = null; }

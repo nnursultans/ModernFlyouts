@@ -3,8 +3,10 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using Microsoft.Win32;
 using ModernFlyouts.Core;
@@ -21,6 +23,9 @@ namespace ModernFlyouts.UI
         private readonly MicrophoneModule _microphone;
         private readonly TouchpadModule _touchpad;
         private readonly DisplayMonitorModule _display;
+        private readonly LockKeysModule _lockKeys;
+        private readonly EyeCareModule _eyeCare;
+        private CancellationTokenSource _googleAuthCts;
 
         private bool _loadingUi;
         private bool _allowClose;
@@ -37,7 +42,9 @@ namespace ModernFlyouts.UI
             AirplaneModeModule airplane,
             MicrophoneModule microphone,
             TouchpadModule touchpad,
-            DisplayMonitorModule display)
+            DisplayMonitorModule display,
+            LockKeysModule lockKeys,
+            EyeCareModule eyeCare)
         {
             _flyout = flyout;
             _audio = audio;
@@ -46,6 +53,8 @@ namespace ModernFlyouts.UI
             _microphone = microphone;
             _touchpad = touchpad;
             _display = display;
+            _lockKeys = lockKeys;
+            _eyeCare = eyeCare;
 
             InitializeComponent();
             if (NativeMethods.IsPackagedMsix)
@@ -60,6 +69,7 @@ namespace ModernFlyouts.UI
             AppSettings.SettingsChanged += OnExternalSettingsChanged;
             ThemeManager.ThemeUpdated += OnThemeUpdated;
             LocalizationManager.LanguageChanged += OnLanguageChanged;
+            GoogleAccountSync.SyncStateChanged += OnGoogleSyncStateChanged;
             _display.DisplayChanged += OnHardwareDisplayChanged;
             Loaded += (s, e) => HighlightActiveAccentSwatch(AppSettings.Current.AccentColorMode);
         }
@@ -143,8 +153,15 @@ namespace ModernFlyouts.UI
             AppSettings.SettingsChanged -= OnExternalSettingsChanged;
             ThemeManager.ThemeUpdated -= OnThemeUpdated;
             LocalizationManager.LanguageChanged -= OnLanguageChanged;
+            GoogleAccountSync.SyncStateChanged -= OnGoogleSyncStateChanged;
             _display.DisplayChanged -= OnHardwareDisplayChanged;
+            if (_googleAuthCts != null) { try { _googleAuthCts.Cancel(); } catch { } }
             base.OnClosed(e);
+        }
+
+        private void OnGoogleSyncStateChanged(object sender, EventArgs e)
+        {
+            RefreshGoogleSyncUi();
         }
 
         private void OnHardwareDisplayChanged(object sender, DisplayMonitorEventArgs e)
@@ -207,6 +224,16 @@ namespace ModernFlyouts.UI
             CornerStyleCombo.Items.Add(new ComboBoxItem { Tag = "Rounded", Content = LocalizationManager.Get("CornerRounded") });
             CornerStyleCombo.Items.Add(new ComboBoxItem { Tag = "Sharp", Content = LocalizationManager.Get("CornerSharp") });
 
+            EyeCareModeCombo.Items.Clear();
+            EyeCareModeCombo.Items.Add(new ComboBoxItem { Tag = "Off", Content = LocalizationManager.Get("EyeModeOff") });
+            EyeCareModeCombo.Items.Add(new ComboBoxItem { Tag = "Browser", Content = LocalizationManager.Get("EyeModeBrowser") });
+            EyeCareModeCombo.Items.Add(new ComboBoxItem { Tag = "Always", Content = LocalizationManager.Get("EyeModeAlways") });
+
+            EyeCareToneCombo.Items.Clear();
+            EyeCareToneCombo.Items.Add(new ComboBoxItem { Tag = "Amber", Content = LocalizationManager.Get("EyeToneAmber") });
+            EyeCareToneCombo.Items.Add(new ComboBoxItem { Tag = "Sage", Content = LocalizationManager.Get("EyeToneSage") });
+            EyeCareToneCombo.Items.Add(new ComboBoxItem { Tag = "Peach", Content = LocalizationManager.Get("EyeTonePeach") });
+
             MonitorCombo.Items.Clear();
             MonitorCombo.Items.Add(new ComboBoxItem { Tag = "Primary", Content = LocalizationManager.Get("MonitorPrimary") });
             MonitorCombo.Items.Add(new ComboBoxItem { Tag = "Cursor", Content = LocalizationManager.Get("MonitorCursor") });
@@ -258,6 +285,11 @@ namespace ModernFlyouts.UI
                 ThemeDescText.Text = LocalizationManager.Get("ThemeDesc");
                 AccentTitleText.Text = LocalizationManager.Get("AccentTitle");
                 AccentDescText.Text = LocalizationManager.Get("AccentDesc");
+                EyeCareCardTitleText.Text = LocalizationManager.Get("EyeCareCardTitle");
+                EyeCareCardDescText.Text = LocalizationManager.Get("EyeCareCardDesc");
+                EyeFilterLabelText.Text = LocalizationManager.Get("EyeFilterLabel");
+                EyeToneLabelText.Text = LocalizationManager.Get("EyeToneLabel");
+                EyeIntensityLabelText.Text = LocalizationManager.Get("EyeIntensityLabel");
                 AcrylicTitleText.Text = LocalizationManager.Get("AcrylicTitle");
                 AcrylicDescText.Text = LocalizationManager.Get("AcrylicDesc");
                 CornerTitleText.Text = LocalizationManager.Get("CornerTitle");
@@ -331,6 +363,14 @@ namespace ModernFlyouts.UI
                 PresetDescText.Text = LocalizationManager.Get("PresetDesc");
                 BtnExportPreset.Content = LocalizationManager.Get("BtnExportPreset");
                 BtnImportPreset.Content = LocalizationManager.Get("BtnImportPreset");
+                GoogleSyncTitleText.Text = LocalizationManager.Get("GoogleSyncTitle");
+                BtnGoogleSignIn.Content = LocalizationManager.Get("BtnGoogleSignIn");
+                BtnGoogleSaveAndContinue.Content = LocalizationManager.Get("BtnGoogleSignIn");
+                BtnGoogleSyncNow.Content = LocalizationManager.Get("BtnGoogleSyncNow");
+                BtnGoogleRestore.Content = LocalizationManager.Get("BtnGoogleRestore");
+                BtnGoogleSignOut.Content = LocalizationManager.Get("BtnGoogleSignOut");
+                GoogleClientHintText.Text = LocalizationManager.Get("GoogleClientSetupHint");
+                RefreshGoogleSyncUi();
                 PreviewTitleText.Text = LocalizationManager.Get("PreviewTitle");
                 PreviewDescText.Text = LocalizationManager.Get("PreviewDesc");
                 BtnPreviewAudio.Content = LocalizationManager.Get("BtnPreviewAudio");
@@ -381,6 +421,11 @@ namespace ModernFlyouts.UI
                 SelectComboByTag(ThemeCombo, s.Theme);
                 SelectComboByTag(AccentCombo, s.AccentColorMode);
                 HighlightActiveAccentSwatch(s.AccentColorMode);
+                AdaptiveAppColorToggle.IsChecked = s.AdaptiveAppColorEnabled;
+                SelectComboByTag(EyeCareModeCombo, s.EyeCareScreenFilterMode);
+                SelectComboByTag(EyeCareToneCombo, s.EyeCareTone);
+                EyeCareIntensitySlider.Value = s.EyeCareIntensityPercent;
+                EyeIntensityValueText.Text = s.EyeCareIntensityPercent + "%";
                 AcrylicToggle.IsChecked = s.UseAcrylicBlur;
                 SelectComboByTag(CornerStyleCombo, s.CornerStyle);
                 if (MockFlyoutBorder != null)
@@ -404,7 +449,9 @@ namespace ModernFlyouts.UI
                 SelectComboByTag(AlignmentCombo, s.AlignmentPreset);
                 HighlightActiveAlignmentZone(s.AlignmentPreset);
                 TimeoutSlider.Value = s.HideTimeoutMs;
-                TimeoutValueText.Text = (s.HideTimeoutMs / 1000.0).ToString("0.0") + " " + LocalizationManager.Get("SecUnit");
+                TimeoutMsBox.Text = s.HideTimeoutMs.ToString();
+                TimeoutValueText.Text = LocalizationManager.Get("MsUnit");
+                RefreshGoogleSyncUi();
 
                 AudioModuleToggle.IsChecked = s.AudioModuleEnabled;
                 ShowMediaToggle.IsChecked = s.ShowMediaInAudioFlyout;
@@ -540,6 +587,8 @@ namespace ModernFlyouts.UI
             if (btn == null || !(btn.Tag is string)) return;
             string mode = (string)btn.Tag;
             AppSettings.Current.AccentColorMode = mode;
+            AppSettings.Current.AdaptiveAppColorEnabled = false;
+            AdaptiveAppColorToggle.IsChecked = false;
             ThemeManager.ApplyCurrentTheme();
             AppSettings.Current.Save(notify: true);
             SelectComboByTag(AccentCombo, mode);
@@ -566,6 +615,8 @@ namespace ModernFlyouts.UI
             {
                 string mode = (string)item.Tag;
                 AppSettings.Current.AccentColorMode = mode;
+                AppSettings.Current.AdaptiveAppColorEnabled = false;
+                AdaptiveAppColorToggle.IsChecked = false;
                 ThemeManager.ApplyCurrentTheme();
                 AppSettings.Current.Save(notify: true);
                 HighlightActiveAccentSwatch(mode);
@@ -683,9 +734,13 @@ namespace ModernFlyouts.UI
         private void OnTimeoutSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             int ms = (int)Math.Round(e.NewValue);
+            if (TimeoutMsBox != null && !TimeoutMsBox.IsKeyboardFocused)
+            {
+                TimeoutMsBox.Text = ms.ToString();
+            }
             if (TimeoutValueText != null)
             {
-                TimeoutValueText.Text = (ms / 1000.0).ToString("0.0") + " " + LocalizationManager.Get("SecUnit");
+                TimeoutValueText.Text = LocalizationManager.Get("MsUnit");
             }
             if (_loadingUi) return;
 
@@ -693,11 +748,90 @@ namespace ModernFlyouts.UI
             AppSettings.Current.Save(notify: true);
         }
 
+        private void OnTimeoutMsBoxKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                CommitTimeoutMsFromTextBox();
+                e.Handled = true;
+            }
+        }
+
+        private void OnTimeoutMsBoxCommitted(object sender, RoutedEventArgs e)
+        {
+            CommitTimeoutMsFromTextBox();
+        }
+
+        private void CommitTimeoutMsFromTextBox()
+        {
+            if (_loadingUi || TimeoutMsBox == null) return;
+            int parsed;
+            if (int.TryParse((TimeoutMsBox.Text ?? string.Empty).Trim(), out parsed))
+            {
+                int clamped = Math.Max(200, Math.Min(15000, parsed));
+                AppSettings.Current.HideTimeoutMs = clamped;
+                _loadingUi = true;
+                try
+                {
+                    TimeoutMsBox.Text = clamped.ToString();
+                    TimeoutSlider.Value = Math.Min(TimeoutSlider.Maximum, Math.Max(TimeoutSlider.Minimum, clamped));
+                }
+                finally
+                {
+                    _loadingUi = false;
+                }
+                AppSettings.Current.Save(notify: true);
+            }
+            else
+            {
+                TimeoutMsBox.Text = AppSettings.Current.HideTimeoutMs.ToString();
+            }
+        }
+
+        private void OnEyeCareModeComboChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loadingUi) return;
+            var item = EyeCareModeCombo.SelectedItem as ComboBoxItem;
+            if (item != null && item.Tag is string)
+            {
+                AppSettings.Current.EyeCareScreenFilterMode = (string)item.Tag;
+                ThemeManager.ApplyCurrentTheme();
+                AppSettings.Current.Save(notify: true);
+                if (_eyeCare != null) _eyeCare.RefreshNow();
+            }
+        }
+
+        private void OnEyeCareToneComboChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loadingUi) return;
+            var item = EyeCareToneCombo.SelectedItem as ComboBoxItem;
+            if (item != null && item.Tag is string)
+            {
+                AppSettings.Current.EyeCareTone = (string)item.Tag;
+                AppSettings.Current.Save(notify: true);
+                if (_eyeCare != null) _eyeCare.RefreshNow();
+            }
+        }
+
+        private void OnEyeCareIntensityChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            int pct = (int)Math.Round(e.NewValue);
+            if (EyeIntensityValueText != null)
+            {
+                EyeIntensityValueText.Text = pct + "%";
+            }
+            if (_loadingUi) return;
+            AppSettings.Current.EyeCareIntensityPercent = pct;
+            AppSettings.Current.Save(notify: true);
+            if (_eyeCare != null) _eyeCare.RefreshNow();
+        }
+
         private void OnControlToggled(object sender, RoutedEventArgs e)
         {
             if (_loadingUi) return;
 
             var s = AppSettings.Current;
+            s.AdaptiveAppColorEnabled = AdaptiveAppColorToggle.IsChecked == true;
             s.UseAcrylicBlur = AcrylicToggle.IsChecked == true;
             s.EnableAnimations = AnimationsToggle.IsChecked == true;
             s.AudioModuleEnabled = AudioModuleToggle.IsChecked == true;
@@ -724,6 +858,7 @@ namespace ModernFlyouts.UI
 
             NativeMethods.SuppressLegacyNativeOsd(s.HideDefaultWindowsOSD);
             ThemeManager.ApplyCurrentTheme();
+            if (_eyeCare != null) _eyeCare.RefreshNow();
             s.Save(notify: true);
         }
 
@@ -1059,7 +1194,7 @@ namespace ModernFlyouts.UI
                 AppSettings.Current.LockKeysModuleEnabled = true;
                 AppSettings.Current.InsertKeyEnabled = true;
             });
-            bool insActive = NativeMethods.IsKeyToggled(NativeMethods.VK_INSERT);
+            bool insActive = _lockKeys != null ? _lockKeys.ToggleInsertForPreview() : NativeMethods.IsKeyToggled(NativeMethods.VK_INSERT);
             _flyout.ShowLockKeyFlyout(new LockKeyEventArgs
             {
                 KeyKind = LockKeyKind.Insert,
@@ -1067,6 +1202,145 @@ namespace ModernFlyouts.UI
                 Title = LocalizationManager.Get("InsertTitle"),
                 StatusText = insActive ? LocalizationManager.Get("InsertOvertype") : LocalizationManager.Get("InsertNormal")
             });
+        }
+
+        // --- Google Account Settings Sync Handlers ---
+
+        private void RefreshGoogleSyncUi()
+        {
+            if (GoogleSyncDescText == null) return;
+            bool connected = GoogleAccountSync.IsConnected;
+            if (connected)
+            {
+                GoogleSyncDescText.Text = string.Format(LocalizationManager.Get("GoogleSyncConnectedFmt"), GoogleAccountSync.ConnectedEmail);
+                BtnGoogleSignIn.Visibility = Visibility.Collapsed;
+                BtnGoogleSyncNow.Visibility = Visibility.Visible;
+                BtnGoogleRestore.Visibility = Visibility.Visible;
+                BtnGoogleSignOut.Visibility = Visibility.Visible;
+                GoogleClientSetupPanel.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                GoogleSyncDescText.Text = LocalizationManager.Get("GoogleSyncDescOff");
+                BtnGoogleSignIn.Visibility = Visibility.Visible;
+                BtnGoogleSyncNow.Visibility = Visibility.Collapsed;
+                BtnGoogleRestore.Visibility = Visibility.Collapsed;
+                BtnGoogleSignOut.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private async void OnGoogleSignInClick(object sender, RoutedEventArgs e)
+        {
+            if (!GoogleAccountSync.HasOAuthClientConfigured())
+            {
+                string cid, sec;
+                if (GoogleAccountSync.TryLoadOAuthClient(out cid, out sec))
+                {
+                    GoogleClientIdBox.Text = cid;
+                    GoogleClientSecretBox.Text = sec;
+                }
+                GoogleClientSetupPanel.Visibility = GoogleClientSetupPanel.Visibility == Visibility.Visible
+                    ? Visibility.Collapsed
+                    : Visibility.Visible;
+                return;
+            }
+
+            await RunGoogleInteractiveSignInAsync();
+        }
+
+        private async void OnGoogleSaveClientAndSignInClick(object sender, RoutedEventArgs e)
+        {
+            string cid = (GoogleClientIdBox.Text ?? string.Empty).Trim();
+            string sec = (GoogleClientSecretBox.Text ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(cid))
+            {
+                GoogleClientIdBox.Focus();
+                return;
+            }
+
+            GoogleAccountSync.SaveOAuthClient(cid, sec);
+            GoogleClientSetupPanel.Visibility = Visibility.Collapsed;
+            await RunGoogleInteractiveSignInAsync();
+        }
+
+        private async System.Threading.Tasks.Task RunGoogleInteractiveSignInAsync()
+        {
+            if (_googleAuthCts != null) { try { _googleAuthCts.Cancel(); } catch { } }
+            _googleAuthCts = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+
+            BtnGoogleSignIn.IsEnabled = false;
+            GoogleSyncNoticeText.Visibility = Visibility.Collapsed;
+            try
+            {
+                await GoogleAccountSync.SignInInteractiveAsync(_googleAuthCts.Token);
+                RefreshGoogleSyncUi();
+                ShowGoogleNotice(LocalizationManager.Get("GoogleSyncedOk"));
+            }
+            catch (Exception ex)
+            {
+                ShowGoogleNotice(ex.Message);
+            }
+            finally
+            {
+                BtnGoogleSignIn.IsEnabled = true;
+            }
+        }
+
+        private async void OnGoogleSyncNowClick(object sender, RoutedEventArgs e)
+        {
+            BtnGoogleSyncNow.IsEnabled = false;
+            try
+            {
+                bool ok = await GoogleAccountSync.UploadCurrentSettingsAsync();
+                RefreshGoogleSyncUi();
+                ShowGoogleNotice(ok ? LocalizationManager.Get("GoogleSyncedOk") : LocalizationManager.Get("UpdateFailed"));
+            }
+            finally
+            {
+                BtnGoogleSyncNow.IsEnabled = true;
+            }
+        }
+
+        private async void OnGoogleRestoreClick(object sender, RoutedEventArgs e)
+        {
+            BtnGoogleRestore.IsEnabled = false;
+            try
+            {
+                bool ok = await GoogleAccountSync.RestoreSettingsFromCloudAsync();
+                LoadValuesFromSettings();
+                RefreshGoogleSyncUi();
+                ShowGoogleNotice(ok ? LocalizationManager.Get("GoogleRestoredOk") : LocalizationManager.Get("UpdateFailed"));
+            }
+            finally
+            {
+                BtnGoogleRestore.IsEnabled = true;
+            }
+        }
+
+        private void OnGoogleSignOutClick(object sender, RoutedEventArgs e)
+        {
+            GoogleAccountSync.SignOut();
+            GoogleSyncNoticeText.Visibility = Visibility.Collapsed;
+            RefreshGoogleSyncUi();
+        }
+
+        private void OnOpenGoogleConsoleClick(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("https://console.cloud.google.com/apis/credentials")
+                {
+                    UseShellExecute = true
+                });
+            }
+            catch { }
+        }
+
+        private void ShowGoogleNotice(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return;
+            GoogleSyncNoticeText.Text = text;
+            GoogleSyncNoticeText.Visibility = Visibility.Visible;
         }
 
         private void EnsureUnpausedAndModule(Action enableAction)

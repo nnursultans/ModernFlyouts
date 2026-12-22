@@ -38,12 +38,21 @@ namespace ModernFlyouts.Modules
     {
         private const int VK_F = 0x46;
         private const int VK_M = 0x4D;
+        private const int VK_F20 = 0x83; // Windows hardware Microphone Mute key
+        private const int LLKHF_EXTENDED = 0x01;
 
         private IntPtr _hookHandle = IntPtr.Zero;
         private readonly NativeMethods.LowLevelKeyboardProc _hookCallback;
         private bool _insertOvertypeActive;
+        private bool _insertKeyHeld;
         private bool _muteKeyHeld;
+        private bool _micKeyHeld;
         private bool _mediaKeyHeld;
+
+        public bool IsInsertOvertypeActive
+        {
+            get { return _insertOvertypeActive; }
+        }
 
         public Func<bool> CanInterceptAudioKeys { get; set; }
         public Func<bool> CanInterceptMediaKeys { get; set; }
@@ -113,12 +122,21 @@ namespace ModernFlyouts.Modules
                     bool isKeyUp = msg == NativeMethods.WM_KEYUP || msg == NativeMethods.WM_SYSKEYUP;
 
                     int vk = Marshal.ReadInt32(lParam);
+                    int flags = Marshal.ReadInt32(lParam, 8);
 
                     if (isKeyUp)
                     {
                         if (vk == NativeMethods.VK_VOLUME_MUTE)
                         {
                             _muteKeyHeld = false;
+                        }
+                        else if (vk == VK_F20)
+                        {
+                            _micKeyHeld = false;
+                        }
+                        else if (vk == NativeMethods.VK_INSERT)
+                        {
+                            _insertKeyHeld = false;
                         }
                         else if (vk == NativeMethods.VK_MEDIA_PLAY_PAUSE || vk == NativeMethods.VK_MEDIA_NEXT_TRACK ||
                                  vk == NativeMethods.VK_MEDIA_PREV_TRACK || vk == NativeMethods.VK_MEDIA_STOP)
@@ -206,7 +224,35 @@ namespace ModernFlyouts.Modules
                         });
                     }
 
-                    // 4. Lock Keys (Caps Lock, Num Lock, Scroll Lock, Insert)
+                    else if (isKeyDown && vk == VK_F20 && !_micKeyHeld && AppSettings.Current.MicrophoneModuleEnabled)
+                    {
+                        _micKeyHeld = true;
+                        DispatchAction(() =>
+                        {
+                            var h = MicMuteHotkeyTriggered;
+                            if (h != null) h(this, EventArgs.Empty);
+                        });
+                    }
+                    else if (isKeyDown && vk == NativeMethods.VK_INSERT && !_insertKeyHeld)
+                    {
+                        bool ctrlDown = (NativeMethods.GetAsyncKeyState(NativeMethods.VK_CONTROL) & 0x8000) != 0;
+                        bool altDown = (NativeMethods.GetAsyncKeyState(NativeMethods.VK_MENU) & 0x8000) != 0;
+                        bool shiftDown = (NativeMethods.GetAsyncKeyState(NativeMethods.VK_SHIFT) & 0x8000) != 0;
+                        bool isExtendedInsert = (flags & LLKHF_EXTENDED) != 0;
+
+                        // Ignore Ctrl+Insert (Copy), Alt+Insert, and Shift+DedicatedInsert (Paste),
+                        // while allowing Numpad Shift+0 (non-extended VK_INSERT) and dedicated/Fn Insert!
+                        bool isClipboardShortcut = ctrlDown || altDown || (shiftDown && isExtendedInsert);
+                        if (!isClipboardShortcut)
+                        {
+                            _insertKeyHeld = true;
+                            _insertOvertypeActive = !_insertOvertypeActive;
+                            bool overtype = _insertOvertypeActive;
+                            DispatchAction(() => RaiseLockEvent(LockKeyKind.Insert, overtype));
+                        }
+                    }
+
+                    // 4. Lock Keys (Caps Lock, Num Lock, Scroll Lock)
                     if (isKeyUp)
                     {
                         if (vk == NativeMethods.VK_CAPITAL)
@@ -220,12 +266,6 @@ namespace ModernFlyouts.Modules
                         else if (vk == NativeMethods.VK_SCROLL)
                         {
                             ScheduleLockCheck(LockKeyKind.ScrollLock, NativeMethods.VK_SCROLL);
-                        }
-                        else if (vk == NativeMethods.VK_INSERT && !NativeMethods.IsModifierPressed())
-                        {
-                            _insertOvertypeActive = !_insertOvertypeActive;
-                            bool overtype = _insertOvertypeActive;
-                            DispatchAction(() => RaiseLockEvent(LockKeyKind.Insert, overtype));
                         }
                     }
                 }
@@ -313,6 +353,12 @@ namespace ModernFlyouts.Modules
             {
                 Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Send, action);
             }
+        }
+
+        public bool ToggleInsertForPreview()
+        {
+            _insertOvertypeActive = !_insertOvertypeActive;
+            return _insertOvertypeActive;
         }
 
         public void Dispose()

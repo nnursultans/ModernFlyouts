@@ -15,16 +15,26 @@ namespace ModernFlyouts.Modules
 
     public sealed class TouchpadModule : IDisposable
     {
-        private const string PrecisionKeyPath = @"Software\Microsoft\Windows\CurrentVersion\PrecisionTouchPad";
-        private const string PrecisionStatusPath = @"Software\Microsoft\Windows\CurrentVersion\PrecisionTouchPad\Status";
-        private const string SynapticsPath = @"Software\Synaptics\SynTP\TouchPadPS2";
-        private const string ElanPath = @"Software\Elantech\SmartPad";
+        private const uint SPI_GETTOUCHPADPARAMETERS = 0x00AE;
+        private const uint SPI_SETTOUCHPADPARAMETERS = 0x00AF;
+        private const uint SPIF_UPDATEINIFILE = 0x0001;
+        private const uint SPIF_SENDCHANGE = 0x0002;
+        private const int TouchpadParamsSizeV1 = 44;
+        private const int BitTouchpadPresent = 0x01;
+        private const int BitLegacyPresent = 0x02;
+        private const int BitExternalMousePresent = 0x04;
+        private const int BitTouchpadEnabled = 0x08;
+        private const int BitTouchpadActive = 0x10;
 
         private const uint INPUT_KEYBOARD = 1;
+        private const uint KEYEVENTF_EXTENDEDKEY = 0x0001;
         private const uint KEYEVENTF_KEYUP = 0x0002;
         private const ushort VK_LWIN = 0x5B;
         private const ushort VK_LCONTROL = 0xA2;
         private const ushort VK_F24 = 0x87;
+
+        private const string PrecisionStatusPath = @"Software\Microsoft\Windows\CurrentVersion\PrecisionTouchPad\Status";
+        private const string SynapticsPath = @"Software\Synaptics\SynTP\TouchPadPS2";
 
         [StructLayout(LayoutKind.Sequential)]
         private struct INPUT
@@ -64,17 +74,14 @@ namespace ModernFlyouts.Modules
         }
 
         [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SystemParametersInfo(uint uiAction, uint uiParam, IntPtr pvParam, uint fWinIni);
+
+        [DllImport("user32.dll", SetLastError = true)]
         private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
-        [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
-        private static extern IntPtr SendMessageTimeout(
-            IntPtr hWnd,
-            uint Msg,
-            IntPtr wParam,
-            string lParam,
-            uint fuFlags,
-            uint uTimeout,
-            out IntPtr lpdwResult);
+        [DllImport("user32.dll")]
+        private static extern uint MapVirtualKey(uint uCode, uint uMapType);
 
         private readonly DispatcherTimer _pollTimer;
         private bool _lastEnabled = true;
@@ -91,8 +98,12 @@ namespace ModernFlyouts.Modules
         {
             get
             {
-                bool val;
-                return TryReadTouchpadEnabled(out val);
+                bool present, enabled;
+                if (TryGetSpiTouchpadState(out present, out enabled))
+                {
+                    return present;
+                }
+                return TryReadFallbackRegistryState(out enabled);
             }
         }
 
@@ -101,7 +112,7 @@ namespace ModernFlyouts.Modules
         public TouchpadModule()
         {
             bool initial;
-            if (TryReadTouchpadEnabled(out initial))
+            if (TryReadCurrentEnabled(out initial))
             {
                 _lastEnabled = initial;
                 _hasInitial = true;
@@ -109,13 +120,108 @@ namespace ModernFlyouts.Modules
 
             _pollTimer = new DispatcherTimer
             {
-                Interval = TimeSpan.FromMilliseconds(320)
+                Interval = TimeSpan.FromMilliseconds(260)
             };
             _pollTimer.Tick += OnPollTick;
             _pollTimer.Start();
         }
 
-        private static bool TryReadTouchpadEnabled(out bool enabled)
+        private static bool TryGetSpiTouchpadState(out bool present, out bool enabled)
+        {
+            present = false;
+            enabled = true;
+            IntPtr ptr = IntPtr.Zero;
+            try
+            {
+                ptr = Marshal.AllocHGlobal(TouchpadParamsSizeV1);
+                for (int i = 0; i < TouchpadParamsSizeV1; i++) Marshal.WriteByte(ptr, i, 0);
+                Marshal.WriteInt32(ptr, 0, 1);
+
+                if (SystemParametersInfo(SPI_GETTOUCHPADPARAMETERS, (uint)TouchpadParamsSizeV1, ptr, 0))
+                {
+                    int flags1 = Marshal.ReadInt32(ptr, 12);
+                    present = (flags1 & (BitTouchpadPresent | BitLegacyPresent)) != 0;
+                    bool swEnabled = (flags1 & BitTouchpadEnabled) != 0;
+                    bool active = (flags1 & BitTouchpadActive) != 0;
+                    bool mouseConnected = (flags1 & BitExternalMousePresent) != 0;
+                    enabled = swEnabled && (!mouseConnected || active);
+                    return true;
+                }
+            }
+            catch { }
+            finally
+            {
+                if (ptr != IntPtr.Zero) Marshal.FreeHGlobal(ptr);
+            }
+            return false;
+        }
+
+        private static bool TrySetLeaveOnWithMouseFallback(bool enable)
+        {
+            IntPtr ptr = IntPtr.Zero;
+            try
+            {
+                ptr = Marshal.AllocHGlobal(TouchpadParamsSizeV1);
+                for (int i = 0; i < TouchpadParamsSizeV1; i++) Marshal.WriteByte(ptr, i, 0);
+                Marshal.WriteInt32(ptr, 0, 1);
+
+                if (!SystemParametersInfo(SPI_GETTOUCHPADPARAMETERS, (uint)TouchpadParamsSizeV1, ptr, 0))
+                    return false;
+
+                int flags1 = Marshal.ReadInt32(ptr, 12);
+                if ((flags1 & BitExternalMousePresent) == 0) return false;
+
+                int flags2 = Marshal.ReadInt32(ptr, 16);
+                if (enable) flags2 |= 0x01;
+                else flags2 &= ~0x01;
+                Marshal.WriteInt32(ptr, 16, flags2);
+
+                return SystemParametersInfo(
+                    SPI_SETTOUCHPADPARAMETERS,
+                    (uint)TouchpadParamsSizeV1,
+                    ptr,
+                    SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+            }
+            catch
+            {
+                return false;
+            }
+            finally
+            {
+                if (ptr != IntPtr.Zero) Marshal.FreeHGlobal(ptr);
+            }
+        }
+
+        private static void SendPrecisionTouchpadToggleChord()
+        {
+            try
+            {
+                // VK_LWIN MUST include KEYEVENTF_EXTENDEDKEY (0x0001) + hardware scan code for win32k to toggle Precision Touchpad!
+                INPUT[] inputs = new INPUT[]
+                {
+                    MakeKey(VK_LCONTROL, false, false),
+                    MakeKey(VK_LWIN, true, false),
+                    MakeKey(VK_F24, false, false),
+                    MakeKey(VK_F24, false, true),
+                    MakeKey(VK_LWIN, true, true),
+                    MakeKey(VK_LCONTROL, false, true)
+                };
+                SendInput((uint)inputs.Length, inputs, Marshal.SizeOf(typeof(INPUT)));
+            }
+            catch { }
+        }
+
+        private static INPUT MakeKey(ushort vk, bool extended, bool keyUp)
+        {
+            INPUT inp = new INPUT();
+            inp.type = INPUT_KEYBOARD;
+            inp.U.ki.wVk = vk;
+            inp.U.ki.wScan = (ushort)MapVirtualKey(vk, 0);
+            inp.U.ki.dwFlags = (extended ? KEYEVENTF_EXTENDEDKEY : 0u) | (keyUp ? KEYEVENTF_KEYUP : 0u);
+            return inp;
+        }
+
+        private static bool TryReadFallbackRegistryState(out bool enabled)
         {
             enabled = true;
             try
@@ -132,7 +238,6 @@ namespace ModernFlyouts.Modules
                         }
                     }
                 }
-
                 using (RegistryKey syn = Registry.CurrentUser.OpenSubKey(SynapticsPath, false))
                 {
                     if (syn != null)
@@ -145,21 +250,19 @@ namespace ModernFlyouts.Modules
                         }
                     }
                 }
-
-                using (RegistryKey elan = Registry.CurrentUser.OpenSubKey(ElanPath, false))
-                {
-                    if (elan != null)
-                    {
-                        object tap = elan.GetValue("DisableWhenType_Enable");
-                        if (tap != null)
-                        {
-                            return true;
-                        }
-                    }
-                }
             }
             catch { }
             return false;
+        }
+
+        private static bool TryReadCurrentEnabled(out bool enabled)
+        {
+            bool present;
+            if (TryGetSpiTouchpadState(out present, out enabled) && present)
+            {
+                return true;
+            }
+            return TryReadFallbackRegistryState(out enabled);
         }
 
         private void OnPollTick(object sender, EventArgs e)
@@ -167,7 +270,7 @@ namespace ModernFlyouts.Modules
             if (_toggling) return;
 
             bool current;
-            if (!TryReadTouchpadEnabled(out current)) return;
+            if (!TryReadCurrentEnabled(out current)) return;
 
             if (!_hasInitial)
             {
@@ -191,91 +294,57 @@ namespace ModernFlyouts.Modules
             try
             {
                 bool before;
-                bool supported = TryReadTouchpadEnabled(out before);
-                if (supported) _lastEnabled = before;
+                if (TryReadCurrentEnabled(out before))
+                {
+                    _lastEnabled = before;
+                }
 
+                bool desired = !_lastEnabled;
                 _suppressExternalUntil = DateTime.UtcNow.AddMilliseconds(700);
 
-                // Send Microsoft Precision Touchpad hardware toggle shortcut: Left Ctrl + Left Win + F24
+                // 1. Primary native toggle: Extended Left-Win + Left-Ctrl + F24 toggles BitTouchpadEnabled (0x08) in win32k!
                 SendPrecisionTouchpadToggleChord();
-                await Task.Delay(160);
+                await Task.Delay(130);
 
                 bool after;
-                if (TryReadTouchpadEnabled(out after) && after != _lastEnabled)
+                if (TryReadCurrentEnabled(out after) && after != _lastEnabled)
                 {
                     _lastEnabled = after;
                     RaiseStateChanged(true);
                     return;
                 }
 
-                // Fallback: update PrecisionTouchPad / OEM user registry state & broadcast WM_SETTINGCHANGE
-                bool desired = !_lastEnabled;
-                if (TryWriteTouchpadRegistryState(desired))
+                // 2. Secondary native fallback when external mouse is attached: SPI_SETTOUCHPADPARAMETERS LeaveOnWithMouse
+                if (TrySetLeaveOnWithMouseFallback(desired) && TryReadCurrentEnabled(out after) && after == desired)
                 {
-                    _lastEnabled = desired;
+                    _lastEnabled = after;
+                    RaiseStateChanged(true);
+                    return;
                 }
+
+                // 3. Legacy Synaptics fallback
+                try
+                {
+                    using (RegistryKey syn = Registry.CurrentUser.OpenSubKey(SynapticsPath, true))
+                    {
+                        if (syn != null)
+                        {
+                            syn.SetValue("DisableDevice", desired ? 0 : 1, RegistryValueKind.DWord);
+                            _lastEnabled = desired;
+                            RaiseStateChanged(true);
+                            return;
+                        }
+                    }
+                }
+                catch { }
+
+                OpenTouchpadSettings();
                 RaiseStateChanged(true);
             }
             finally
             {
                 _toggling = false;
             }
-        }
-
-        private static bool TryWriteTouchpadRegistryState(bool enable)
-        {
-            bool wrote = false;
-            try
-            {
-                using (RegistryKey k = Registry.CurrentUser.CreateSubKey(PrecisionStatusPath))
-                {
-                    if (k != null)
-                    {
-                        k.SetValue("Enabled", enable ? 1 : 0, RegistryValueKind.DWord);
-                        wrote = true;
-                    }
-                }
-                using (RegistryKey syn = Registry.CurrentUser.OpenSubKey(SynapticsPath, true))
-                {
-                    if (syn != null)
-                    {
-                        syn.SetValue("DisableDevice", enable ? 0 : 1, RegistryValueKind.DWord);
-                        wrote = true;
-                    }
-                }
-                if (wrote)
-                {
-                    IntPtr res;
-                    SendMessageTimeout(new IntPtr(0xFFFF), 0x001A /* WM_SETTINGCHANGE */, IntPtr.Zero, "PrecisionTouchPad", 0x0002 /* SMTO_ABORTIFHUNG */, 100, out res);
-                }
-            }
-            catch { }
-            return wrote;
-        }
-
-        private static void SendPrecisionTouchpadToggleChord()
-        {
-            try
-            {
-                INPUT[] inputs = new INPUT[6];
-                inputs[0] = MakeKey(VK_LCONTROL, false);
-                inputs[1] = MakeKey(VK_LWIN, false);
-                inputs[2] = MakeKey(VK_F24, false);
-                inputs[3] = MakeKey(VK_F24, true);
-                inputs[4] = MakeKey(VK_LWIN, true);
-                inputs[5] = MakeKey(VK_LCONTROL, true);
-                SendInput((uint)inputs.Length, inputs, Marshal.SizeOf(typeof(INPUT)));
-            }
-            catch { }
-        }
-
-        private static INPUT MakeKey(ushort vk, bool keyUp)
-        {
-            INPUT inp = new INPUT();
-            inp.type = INPUT_KEYBOARD;
-            inp.U.ki.wVk = vk;
-            inp.U.ki.dwFlags = keyUp ? KEYEVENTF_KEYUP : 0u;
-            return inp;
         }
 
         public static void OpenTouchpadSettings()

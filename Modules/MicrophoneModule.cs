@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
 using ModernFlyouts.Core;
@@ -19,6 +20,7 @@ namespace ModernFlyouts.Modules
         private const int RoleConsole = 0;
         private const int RoleMultimedia = 1;
         private const int RoleCommunications = 2;
+        private const uint DEVICE_STATE_ACTIVE = 0x00000001;
 
         private static readonly Guid ClsidDeviceEnumerator = new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E");
         private static readonly Guid IidDeviceEnumerator = new Guid("A95664D2-9614-4F35-A746-DE8DB63617E6");
@@ -56,7 +58,16 @@ namespace ModernFlyouts.Modules
         private static extern int PropVariantClear(ref PropVariantRaw pvar);
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        private delegate int EnumAudioEndpointsInvoker(IntPtr self, int dataFlow, uint stateMask, out IntPtr ppDevices);
+
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         private delegate int GetDefaultEndpointInvoker(IntPtr self, int flow, int role, out IntPtr endpoint);
+
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        private delegate int CollectionGetCountInvoker(IntPtr self, out uint pcDevices);
+
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        private delegate int CollectionItemInvoker(IntPtr self, uint nDevice, out IntPtr ppDevice);
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         private delegate int ActivateEndpointInvoker(IntPtr self, ref Guid iid, uint clsCtx, IntPtr activationParams, out IntPtr iface);
@@ -82,17 +93,25 @@ namespace ModernFlyouts.Modules
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         private delegate int GetMuteInvoker(IntPtr self, [MarshalAs(UnmanagedType.Bool)] out bool muted);
 
-        private IntPtr _endpointVolPtr = IntPtr.Zero;
-        private GetScalarInvoker _getScalar;
-        private GetMuteInvoker _getMute;
-        private SetScalarInvoker _setScalar;
-        private SetMuteInvoker _setMute;
+        private sealed class CaptureTarget
+        {
+            public string Id;
+            public string Name;
+            public IntPtr VolPtr;
+            public GetScalarInvoker GetScalar;
+            public SetScalarInvoker SetScalar;
+            public GetMuteInvoker GetMute;
+            public SetMuteInvoker SetMute;
+            public bool LastMuted;
+            public bool IsPrimary;
+        }
 
+        private readonly List<CaptureTarget> _targets = new List<CaptureTarget>();
         private readonly DispatcherTimer _syncTimer;
         private int _lastPercent = -1;
         private bool _lastMuted;
-        private string _currentDeviceId = string.Empty;
-        private string _currentDeviceName = string.Empty;
+        private string _primaryDeviceId = string.Empty;
+        private string _primaryDeviceName = string.Empty;
         private int _deviceProbeCounter;
         private DateTime _suppressExternalUntil = DateTime.MinValue;
 
@@ -115,39 +134,61 @@ namespace ModernFlyouts.Modules
         {
             get
             {
-                return string.IsNullOrWhiteSpace(_currentDeviceName)
+                return string.IsNullOrWhiteSpace(_primaryDeviceName)
                     ? LocalizationManager.Get("MicDefaultDevice")
-                    : _currentDeviceName;
+                    : _primaryDeviceName;
             }
         }
 
         public bool IsAvailable
         {
-            get { return _endpointVolPtr != IntPtr.Zero; }
+            get { return _targets.Count > 0; }
         }
 
         public event EventHandler<MicrophoneStateEventArgs> StateChanged;
 
         public MicrophoneModule()
         {
-            ReconnectEndpoint();
+            RebuildTargets();
             ReadHardwareState(out _lastPercent, out _lastMuted);
 
             _syncTimer = new DispatcherTimer
             {
-                Interval = TimeSpan.FromMilliseconds(220)
+                Interval = TimeSpan.FromMilliseconds(200)
             };
             _syncTimer.Tick += OnSyncTick;
             _syncTimer.Start();
         }
 
-        private void ReconnectEndpoint()
+        private static bool IsLoopbackStereoMix(string friendlyName)
         {
-            ClearEndpointDelegates();
-            ReleaseCom(ref _endpointVolPtr);
+            if (string.IsNullOrEmpty(friendlyName)) return false;
+            string low = friendlyName.ToLowerInvariant();
+            return low.Contains("stereo mix") || low.Contains("стерео микшер") || low.Contains("what u hear");
+        }
+
+        private void ClearTargets()
+        {
+            foreach (var t in _targets)
+            {
+                t.GetScalar = null;
+                t.SetScalar = null;
+                t.GetMute = null;
+                t.SetMute = null;
+                ReleaseCom(ref t.VolPtr);
+            }
+            _targets.Clear();
+        }
+
+        private void RebuildTargets()
+        {
+            ClearTargets();
+            _primaryDeviceId = string.Empty;
+            _primaryDeviceName = string.Empty;
 
             IntPtr enumerator = IntPtr.Zero;
-            IntPtr device = IntPtr.Zero;
+            IntPtr defaultDev = IntPtr.Zero;
+            IntPtr collection = IntPtr.Zero;
             try
             {
                 Guid clsid = ClsidDeviceEnumerator;
@@ -156,53 +197,125 @@ namespace ModernFlyouts.Modules
                     return;
 
                 var getDefault = GetSlot<GetDefaultEndpointInvoker>(enumerator, 4);
-                if (getDefault(enumerator, FlowCapture, RoleMultimedia, out device) != 0 || device == IntPtr.Zero)
+                if (getDefault(enumerator, FlowCapture, RoleCommunications, out defaultDev) != 0 || defaultDev == IntPtr.Zero)
                 {
-                    if (getDefault(enumerator, FlowCapture, RoleConsole, out device) != 0 || device == IntPtr.Zero)
-                        return;
+                    if (getDefault(enumerator, FlowCapture, RoleMultimedia, out defaultDev) != 0 || defaultDev == IntPtr.Zero)
+                    {
+                        getDefault(enumerator, FlowCapture, RoleConsole, out defaultDev);
+                    }
                 }
 
-                _currentDeviceId = ReadDeviceId(device);
-                _currentDeviceName = ReadFriendlyDeviceName(device);
-
-                var activate = GetSlot<ActivateEndpointInvoker>(device, 3);
-                Guid iidVol = IidEndpointVolume;
-                if (activate(device, ref iidVol, 23u, IntPtr.Zero, out _endpointVolPtr) != 0)
+                if (defaultDev != IntPtr.Zero)
                 {
-                    _endpointVolPtr = IntPtr.Zero;
+                    _primaryDeviceId = ReadDeviceId(defaultDev);
+                    _primaryDeviceName = ReadFriendlyDeviceName(defaultDev);
                 }
-                else if (_endpointVolPtr != IntPtr.Zero)
+
+                // Enumerate ALL active capture endpoints so laptop hardware Mic Mute keys (e.g. Lenovo Fn+F4 on Realtek array
+                // while USB-C headset mic is also connected) are both monitored and muted together!
+                var enumEndpoints = GetSlot<EnumAudioEndpointsInvoker>(enumerator, 3);
+                if (enumEndpoints(enumerator, FlowCapture, DEVICE_STATE_ACTIVE, out collection) == 0 && collection != IntPtr.Zero)
                 {
-                    _setScalar = GetSlot<SetScalarInvoker>(_endpointVolPtr, 7);
-                    _getScalar = GetSlot<GetScalarInvoker>(_endpointVolPtr, 9);
-                    _setMute = GetSlot<SetMuteInvoker>(_endpointVolPtr, 14);
-                    _getMute = GetSlot<GetMuteInvoker>(_endpointVolPtr, 15);
+                    var getCount = GetSlot<CollectionGetCountInvoker>(collection, 3);
+                    var getItem = GetSlot<CollectionItemInvoker>(collection, 4);
+                    uint count;
+                    if (getCount(collection, out count) == 0)
+                    {
+                        for (uint i = 0; i < count; i++)
+                        {
+                            IntPtr dev = IntPtr.Zero;
+                            try
+                            {
+                                if (getItem(collection, i, out dev) != 0 || dev == IntPtr.Zero) continue;
+                                string id = ReadDeviceId(dev);
+                                string name = ReadFriendlyDeviceName(dev);
+                                bool isDef = !string.IsNullOrEmpty(_primaryDeviceId) &&
+                                             string.Equals(id, _primaryDeviceId, StringComparison.OrdinalIgnoreCase);
+
+                                if (!isDef && IsLoopbackStereoMix(name)) continue;
+
+                                AddDeviceTarget(dev, id, name, isDef);
+                            }
+                            finally
+                            {
+                                ReleaseCom(ref dev);
+                            }
+                        }
+                    }
+                }
+
+                if (_targets.Count == 0 && defaultDev != IntPtr.Zero)
+                {
+                    AddDeviceTarget(defaultDev, _primaryDeviceId, _primaryDeviceName, true);
+                }
+
+                if (string.IsNullOrEmpty(_primaryDeviceName) && _targets.Count > 0)
+                {
+                    _primaryDeviceId = _targets[0].Id;
+                    _primaryDeviceName = _targets[0].Name;
+                    _targets[0].IsPrimary = true;
                 }
             }
             catch
             {
-                ClearEndpointDelegates();
-                ReleaseCom(ref _endpointVolPtr);
+                ClearTargets();
             }
             finally
             {
-                ReleaseCom(ref device);
+                ReleaseCom(ref collection);
+                ReleaseCom(ref defaultDev);
                 ReleaseCom(ref enumerator);
             }
         }
 
-        private void ClearEndpointDelegates()
+        private void AddDeviceTarget(IntPtr dev, string id, string name, bool isPrimary)
         {
-            _getScalar = null;
-            _getMute = null;
-            _setScalar = null;
-            _setMute = null;
+            IntPtr volPtr = IntPtr.Zero;
+            try
+            {
+                var activate = GetSlot<ActivateEndpointInvoker>(dev, 3);
+                Guid iidVol = IidEndpointVolume;
+                if (activate(dev, ref iidVol, 23u, IntPtr.Zero, out volPtr) == 0 && volPtr != IntPtr.Zero)
+                {
+                    var getMute = GetSlot<GetMuteInvoker>(volPtr, 15);
+                    bool muted = false;
+                    if (getMute != null) getMute(volPtr, out muted);
+
+                    var target = new CaptureTarget
+                    {
+                        Id = id,
+                        Name = name,
+                        VolPtr = volPtr,
+                        SetScalar = GetSlot<SetScalarInvoker>(volPtr, 7),
+                        GetScalar = GetSlot<GetScalarInvoker>(volPtr, 9),
+                        SetMute = GetSlot<SetMuteInvoker>(volPtr, 14),
+                        GetMute = getMute,
+                        LastMuted = muted,
+                        IsPrimary = isPrimary
+                    };
+                    _targets.Add(target);
+                    volPtr = IntPtr.Zero; // owned by target
+                }
+            }
+            catch
+            {
+                ReleaseCom(ref volPtr);
+            }
         }
 
-        private void CheckDefaultDeviceChanged()
+        private CaptureTarget GetPrimaryTarget()
+        {
+            foreach (var t in _targets)
+            {
+                if (t.IsPrimary) return t;
+            }
+            return _targets.Count > 0 ? _targets[0] : null;
+        }
+
+        private void CheckDeviceListChanged()
         {
             IntPtr enumerator = IntPtr.Zero;
-            IntPtr device = IntPtr.Zero;
+            IntPtr defaultDev = IntPtr.Zero;
             try
             {
                 Guid clsid = ClsidDeviceEnumerator;
@@ -211,30 +324,23 @@ namespace ModernFlyouts.Modules
                     return;
 
                 var getDefault = GetSlot<GetDefaultEndpointInvoker>(enumerator, 4);
-                if (getDefault(enumerator, FlowCapture, RoleMultimedia, out device) != 0 || device == IntPtr.Zero)
+                if (getDefault(enumerator, FlowCapture, RoleCommunications, out defaultDev) != 0 || defaultDev == IntPtr.Zero)
                 {
-                    if (_endpointVolPtr != IntPtr.Zero)
-                    {
-                        ClearEndpointDelegates();
-                        ReleaseCom(ref _endpointVolPtr);
-                        _currentDeviceId = string.Empty;
-                        _currentDeviceName = string.Empty;
-                    }
-                    return;
+                    getDefault(enumerator, FlowCapture, RoleMultimedia, out defaultDev);
                 }
 
-                string devId = ReadDeviceId(device);
-                if (!string.Equals(devId, _currentDeviceId, StringComparison.OrdinalIgnoreCase))
+                string newId = defaultDev != IntPtr.Zero ? ReadDeviceId(defaultDev) : string.Empty;
+                if (!string.Equals(newId, _primaryDeviceId, StringComparison.OrdinalIgnoreCase))
                 {
-                    ReleaseCom(ref device);
+                    ReleaseCom(ref defaultDev);
                     ReleaseCom(ref enumerator);
-                    ReconnectEndpoint();
+                    RebuildTargets();
                 }
             }
             catch { }
             finally
             {
-                ReleaseCom(ref device);
+                ReleaseCom(ref defaultDev);
                 ReleaseCom(ref enumerator);
             }
         }
@@ -317,35 +423,86 @@ namespace ModernFlyouts.Modules
             percent = 100;
             muted = false;
 
-            if (_endpointVolPtr == IntPtr.Zero)
+            if (_targets.Count == 0)
             {
-                ReconnectEndpoint();
-                if (_endpointVolPtr == IntPtr.Zero) return false;
+                RebuildTargets();
+                if (_targets.Count == 0) return false;
             }
 
             try
             {
-                var getScalar = _getScalar ?? (_getScalar = GetSlot<GetScalarInvoker>(_endpointVolPtr, 9));
-                var getMute = _getMute ?? (_getMute = GetSlot<GetMuteInvoker>(_endpointVolPtr, 15));
+                CaptureTarget primary = GetPrimaryTarget();
+                if (primary == null || primary.VolPtr == IntPtr.Zero) return false;
 
                 float scalar;
-                if (getScalar == null || getMute == null || getScalar(_endpointVolPtr, out scalar) != 0)
+                if (primary.GetScalar == null || primary.GetScalar(primary.VolPtr, out scalar) != 0)
                 {
-                    ReconnectEndpoint();
+                    RebuildTargets();
                     return false;
                 }
-
-                bool isMuted;
-                getMute(_endpointVolPtr, out isMuted);
-
                 percent = Math.Max(0, Math.Min(100, (int)Math.Round(scalar * 100.0f)));
-                muted = isMuted;
+
+                // Check mute across all tracked microphones; if an OEM key (e.g. Lenovo Fn+F4) changed ANY mic's mute state,
+                // sync and reflect that transition immediately!
+                bool anyChangedToMute = false;
+                bool anyChangedToUnmute = false;
+                bool primaryMute = false;
+
+                foreach (var t in _targets)
+                {
+                    if (t.VolPtr == IntPtr.Zero || t.GetMute == null) continue;
+                    bool m;
+                    if (t.GetMute(t.VolPtr, out m) == 0)
+                    {
+                        if (m != t.LastMuted)
+                        {
+                            t.LastMuted = m;
+                            if (m) anyChangedToMute = true;
+                            else anyChangedToUnmute = true;
+                        }
+                        if (t.IsPrimary) primaryMute = m;
+                    }
+                }
+
+                if (anyChangedToMute)
+                {
+                    muted = true;
+                    // Keep secondary/primary mics in sync when hardware key toggles one of them
+                    if (DateTime.UtcNow > _suppressExternalUntil) ApplyMuteToAllTargets(true);
+                }
+                else if (anyChangedToUnmute)
+                {
+                    muted = false;
+                    if (DateTime.UtcNow > _suppressExternalUntil) ApplyMuteToAllTargets(false);
+                }
+                else
+                {
+                    muted = primaryMute;
+                }
+
                 return true;
             }
             catch
             {
-                ReconnectEndpoint();
+                RebuildTargets();
                 return false;
+            }
+        }
+
+        private void ApplyMuteToAllTargets(bool muted)
+        {
+            Guid tag = SelfEventTag;
+            foreach (var t in _targets)
+            {
+                if (t.VolPtr == IntPtr.Zero || t.SetMute == null) continue;
+                try
+                {
+                    if (t.SetMute(t.VolPtr, muted, ref tag) == 0)
+                    {
+                        t.LastMuted = muted;
+                    }
+                }
+                catch { }
             }
         }
 
@@ -355,7 +512,7 @@ namespace ModernFlyouts.Modules
             if (_deviceProbeCounter >= 16)
             {
                 _deviceProbeCounter = 0;
-                CheckDefaultDeviceChanged();
+                CheckDeviceListChanged();
             }
 
             int pct;
@@ -369,96 +526,50 @@ namespace ModernFlyouts.Modules
                 _lastPercent = pct;
                 _lastMuted = muted;
 
-                // Trigger flyout automatically when hardware/Windows mic mute changes externally
                 bool showFlyout = hadInitial && muteChanged && DateTime.UtcNow > _suppressExternalUntil;
                 RaiseStateChanged(showFlyout);
             }
         }
 
-        private void SyncCommunicationsEndpointMute(bool muted)
-        {
-            IntPtr enumerator = IntPtr.Zero;
-            IntPtr commDev = IntPtr.Zero;
-            IntPtr commVol = IntPtr.Zero;
-            try
-            {
-                Guid clsid = ClsidDeviceEnumerator;
-                Guid iidEnum = IidDeviceEnumerator;
-                if (CoCreateInstance(ref clsid, IntPtr.Zero, 23u, ref iidEnum, out enumerator) != 0 || enumerator == IntPtr.Zero)
-                    return;
-
-                var getDefault = GetSlot<GetDefaultEndpointInvoker>(enumerator, 4);
-                if (getDefault(enumerator, FlowCapture, RoleCommunications, out commDev) != 0 || commDev == IntPtr.Zero)
-                    return;
-
-                string commId = ReadDeviceId(commDev);
-                if (string.Equals(commId, _currentDeviceId, StringComparison.OrdinalIgnoreCase))
-                    return;
-
-                var activate = GetSlot<ActivateEndpointInvoker>(commDev, 3);
-                Guid iidVol = IidEndpointVolume;
-                if (activate(commDev, ref iidVol, 23u, IntPtr.Zero, out commVol) == 0 && commVol != IntPtr.Zero)
-                {
-                    var setMute = GetSlot<SetMuteInvoker>(commVol, 14);
-                    Guid tag = SelfEventTag;
-                    if (setMute != null) setMute(commVol, muted, ref tag);
-                }
-            }
-            catch { }
-            finally
-            {
-                ReleaseCom(ref commVol);
-                ReleaseCom(ref commDev);
-                ReleaseCom(ref enumerator);
-            }
-        }
-
         public void SetMuted(bool muted, bool suppressFlyoutTrigger = true)
         {
-            if (_endpointVolPtr == IntPtr.Zero) ReconnectEndpoint();
-            if (_endpointVolPtr == IntPtr.Zero) return;
+            if (_targets.Count == 0) RebuildTargets();
+            if (_targets.Count == 0) return;
 
             try
             {
                 if (suppressFlyoutTrigger)
                 {
-                    _suppressExternalUntil = DateTime.UtcNow.AddMilliseconds(400);
+                    _suppressExternalUntil = DateTime.UtcNow.AddMilliseconds(450);
                 }
 
-                var setMute = _setMute ?? (_setMute = GetSlot<SetMuteInvoker>(_endpointVolPtr, 14));
-                Guid tag = SelfEventTag;
-                if (setMute == null || setMute(_endpointVolPtr, muted, ref tag) != 0)
-                {
-                    ReconnectEndpoint();
-                    return;
-                }
+                ApplyMuteToAllTargets(muted);
                 _lastMuted = muted;
-                SyncCommunicationsEndpointMute(muted);
             }
             catch
             {
-                ReconnectEndpoint();
+                RebuildTargets();
             }
         }
 
         public void SetVolumePercent(int percent, bool suppressFlyoutTrigger = true)
         {
             int clamped = Math.Max(0, Math.Min(100, percent));
-            if (_endpointVolPtr == IntPtr.Zero) ReconnectEndpoint();
-            if (_endpointVolPtr == IntPtr.Zero) return;
+            if (_targets.Count == 0) RebuildTargets();
+            CaptureTarget primary = GetPrimaryTarget();
+            if (primary == null || primary.VolPtr == IntPtr.Zero) return;
 
             try
             {
                 if (suppressFlyoutTrigger)
                 {
-                    _suppressExternalUntil = DateTime.UtcNow.AddMilliseconds(400);
+                    _suppressExternalUntil = DateTime.UtcNow.AddMilliseconds(450);
                 }
 
-                var setScalar = _setScalar ?? (_setScalar = GetSlot<SetScalarInvoker>(_endpointVolPtr, 7));
                 Guid tag = SelfEventTag;
-                if (setScalar == null || setScalar(_endpointVolPtr, clamped / 100.0f, ref tag) != 0)
+                if (primary.SetScalar == null || primary.SetScalar(primary.VolPtr, clamped / 100.0f, ref tag) != 0)
                 {
-                    ReconnectEndpoint();
+                    RebuildTargets();
                     return;
                 }
                 _lastPercent = clamped;
@@ -471,7 +582,7 @@ namespace ModernFlyouts.Modules
             }
             catch
             {
-                ReconnectEndpoint();
+                RebuildTargets();
             }
         }
 
@@ -527,8 +638,7 @@ namespace ModernFlyouts.Modules
         {
             _syncTimer.Stop();
             _syncTimer.Tick -= OnSyncTick;
-            ClearEndpointDelegates();
-            ReleaseCom(ref _endpointVolPtr);
+            ClearTargets();
         }
     }
 }

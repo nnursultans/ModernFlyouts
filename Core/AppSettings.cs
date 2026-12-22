@@ -48,9 +48,13 @@ namespace ModernFlyouts.Core
             ScrollLockEnabled = true;
             InsertKeyEnabled = true;
 
-            // Appearance
+            // Appearance & Eye-Care
             Theme = "System";
             AccentColorMode = "Windows";
+            AdaptiveAppColorEnabled = true;
+            EyeCareScreenFilterMode = "Browser"; // "Off", "Browser", "Always"
+            EyeCareIntensityPercent = 18;
+            EyeCareTone = "Amber"; // "Amber", "Sage", "Peach"
             UseAcrylicBlur = true;
             CornerStyle = "Auto"; // "Auto", "Rounded", "Sharp"
             FlyoutOpacity = 0.86;
@@ -94,9 +98,13 @@ namespace ModernFlyouts.Core
         public bool ScrollLockEnabled { get; set; }
         public bool InsertKeyEnabled { get; set; }
 
-        // Appearance
+        // Appearance & Eye-Care
         public string Theme { get; set; }
         public string AccentColorMode { get; set; }
+        public bool AdaptiveAppColorEnabled { get; set; }
+        public string EyeCareScreenFilterMode { get; set; }
+        public int EyeCareIntensityPercent { get; set; }
+        public string EyeCareTone { get; set; }
         public bool UseAcrylicBlur { get; set; }
         public string CornerStyle { get; set; }
         public double FlyoutOpacity { get; set; }
@@ -141,9 +149,22 @@ namespace ModernFlyouts.Core
                 hasSettingsFile = false;
             }
 
-            if (!hasSettingsFile && IsStartupRegistryEnabled())
+            if (!hasSettingsFile)
             {
-                Current.RunAtStartup = true;
+                // Fresh install or accidental deletion: restore from Google Account sync / persistent mirror if available
+                AppSettings restored = GoogleAccountSync.TryRestoreLocalMirror();
+                if (restored != null)
+                {
+                    Current = restored;
+                    hasSettingsFile = true;
+                }
+                else if (IsStartupRegistryEnabled())
+                {
+                    Current.RunAtStartup = true;
+                }
+
+                // Also kick off async cloud check from Google Drive appDataFolder if account is linked
+                GoogleAccountSync.TryRestoreFromCloudOnFreshInstallAsync();
             }
 
             Current.ClampValues();
@@ -247,6 +268,7 @@ namespace ModernFlyouts.Core
                 }
 
                 settings.ApplyStartupRegistry();
+                GoogleAccountSync.NotifySettingsSaved(SettingsPath);
             }
             catch (Exception ex)
             {
@@ -311,6 +333,38 @@ namespace ModernFlyouts.Core
             }
         }
 
+        public static bool ApplyXmlStream(Stream xmlStream, bool preserveStartup, bool saveToDisk)
+        {
+            try
+            {
+                var serializer = new XmlSerializer(typeof(AppSettings));
+                var imported = serializer.Deserialize(xmlStream) as AppSettings;
+                if (imported == null) return false;
+
+                if (preserveStartup)
+                {
+                    imported.RunAtStartup = Current.RunAtStartup;
+                }
+                imported.ClampValues();
+                Current = imported;
+                LocalizationManager.ApplyLanguage(Current.Language);
+                ThemeManager.ApplyCurrentTheme();
+                if (saveToDisk)
+                {
+                    Current.Save(notify: true);
+                }
+                else
+                {
+                    NotifyChanged();
+                }
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         public bool UseRoundedCorners()
         {
             if (string.Equals(CornerStyle, "Sharp", StringComparison.OrdinalIgnoreCase))
@@ -326,8 +380,12 @@ namespace ModernFlyouts.Core
             if (FlyoutOpacity > 1.0) FlyoutOpacity = 1.0;
             if (FlyoutScale < 0.85) FlyoutScale = 0.85;
             if (FlyoutScale > 1.25) FlyoutScale = 1.25;
-            if (HideTimeoutMs < 800) HideTimeoutMs = 800;
+            if (HideTimeoutMs < 200) HideTimeoutMs = 200;
             if (HideTimeoutMs > 15000) HideTimeoutMs = 15000;
+            if (EyeCareIntensityPercent < 5) EyeCareIntensityPercent = 5;
+            if (EyeCareIntensityPercent > 55) EyeCareIntensityPercent = 55;
+            if (string.IsNullOrWhiteSpace(EyeCareScreenFilterMode)) EyeCareScreenFilterMode = "Off";
+            if (string.IsNullOrWhiteSpace(EyeCareTone)) EyeCareTone = "Amber";
             if (VolumeWheelStep < 1) VolumeWheelStep = 1;
             if (VolumeWheelStep > 10) VolumeWheelStep = 10;
             if (VolumeKeyStep < 1) VolumeKeyStep = 1;
