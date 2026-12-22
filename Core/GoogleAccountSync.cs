@@ -44,6 +44,7 @@ namespace ModernFlyouts.Core
 
         public static string ConnectedEmail { get; private set; }
         public static DateTime? LastSyncedLocalTime { get; private set; }
+        public static string LastErrorDetail { get; private set; }
         public static event EventHandler SyncStateChanged;
 
         public static bool IsConnected
@@ -134,6 +135,7 @@ namespace ModernFlyouts.Core
         {
             ConnectedEmail = string.Empty;
             LastSyncedLocalTime = null;
+            LastErrorDetail = string.Empty;
             try
             {
                 if (File.Exists(AccountDatPath)) File.Delete(AccountDatPath);
@@ -149,6 +151,7 @@ namespace ModernFlyouts.Core
         /// </summary>
         public static async Task<string> SignInInteractiveAsync(CancellationToken ct)
         {
+            LastErrorDetail = string.Empty;
             string clientId, clientSecret;
             if (!TryLoadOAuthClient(out clientId, out clientSecret) || string.IsNullOrWhiteSpace(clientId))
             {
@@ -207,9 +210,18 @@ namespace ModernFlyouts.Core
                 string tokenJson = await HttpPostFormAsync(TokenEndpoint, body).ConfigureAwait(false);
                 string accessToken = ExtractJsonString(tokenJson, "access_token");
                 string refreshToken = ExtractJsonString(tokenJson, "refresh_token");
+                string grantedScope = ExtractJsonString(tokenJson, "scope");
                 if (string.IsNullOrEmpty(accessToken))
                 {
                     throw new InvalidOperationException("Failed to obtain Google OAuth access token.");
+                }
+                if (!string.IsNullOrEmpty(grantedScope) &&
+                    grantedScope.IndexOf("drive.appdata", StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    SignOut();
+                    string scopeErr = LocalizationManager.Get("GoogleScopeMissing");
+                    LastErrorDetail = scopeErr;
+                    throw new InvalidOperationException(scopeErr);
                 }
                 if (string.IsNullOrEmpty(refreshToken))
                 {
@@ -220,19 +232,34 @@ namespace ModernFlyouts.Core
                 string email = ExtractJsonString(userJson, "email");
                 if (string.IsNullOrEmpty(email)) email = "Google Account";
 
+                try
+                {
+                    // Check if cloud already has saved SwiftFlyouts settings; if not, upload current right away
+                    string existingCloudXml = await DownloadCloudXmlWithTokenAsync(accessToken).ConfigureAwait(false);
+                    if (!string.IsNullOrWhiteSpace(existingCloudXml))
+                    {
+                        SaveLocalMirrorRaw(existingCloudXml);
+                    }
+                    else
+                    {
+                        await UploadCurrentSettingsWithTokenAsync(accessToken).ConfigureAwait(false);
+                    }
+                }
+                catch (WebException wex)
+                {
+                    bool scopeMissing;
+                    string detail = DescribeGoogleWebError(wex, out scopeMissing);
+                    LastErrorDetail = detail;
+                    if (scopeMissing)
+                    {
+                        SignOut();
+                        throw new InvalidOperationException(detail, wex);
+                    }
+                    SaveAccountToken(email, refreshToken, null);
+                    throw new InvalidOperationException(detail, wex);
+                }
+
                 SaveAccountToken(email, refreshToken, DateTime.Now);
-
-                // Check if cloud already has saved SwiftFlyouts settings; if not, upload current right away
-                string existingCloudXml = await DownloadCloudXmlWithTokenAsync(accessToken).ConfigureAwait(false);
-                if (!string.IsNullOrWhiteSpace(existingCloudXml))
-                {
-                    SaveLocalMirrorRaw(existingCloudXml);
-                }
-                else
-                {
-                    await UploadCurrentSettingsWithTokenAsync(accessToken).ConfigureAwait(false);
-                }
-
                 return email;
             }
         }
@@ -240,10 +267,15 @@ namespace ModernFlyouts.Core
         public static async Task<bool> UploadCurrentSettingsAsync()
         {
             if (!IsConnected) return false;
+            LastErrorDetail = string.Empty;
             try
             {
                 string accessToken = await RefreshAccessTokenAsync().ConfigureAwait(false);
-                if (string.IsNullOrEmpty(accessToken)) return false;
+                if (string.IsNullOrEmpty(accessToken))
+                {
+                    LastErrorDetail = LocalizationManager.Get("GoogleSyncErrGeneric");
+                    return false;
+                }
 
                 bool ok = await UploadCurrentSettingsWithTokenAsync(accessToken).ConfigureAwait(false);
                 if (ok)
@@ -252,8 +284,16 @@ namespace ModernFlyouts.Core
                 }
                 return ok;
             }
+            catch (WebException wex)
+            {
+                bool scopeMissing;
+                LastErrorDetail = DescribeGoogleWebError(wex, out scopeMissing);
+                Logger.Error("GoogleSync.Upload", wex);
+                return false;
+            }
             catch (Exception ex)
             {
+                LastErrorDetail = LocalizationManager.Get("GoogleSyncErrGeneric");
                 Logger.Error("GoogleSync.Upload", ex);
                 return false;
             }
@@ -262,13 +302,22 @@ namespace ModernFlyouts.Core
         public static async Task<bool> RestoreSettingsFromCloudAsync()
         {
             if (!IsConnected) return false;
+            LastErrorDetail = string.Empty;
             try
             {
                 string accessToken = await RefreshAccessTokenAsync().ConfigureAwait(false);
-                if (string.IsNullOrEmpty(accessToken)) return false;
+                if (string.IsNullOrEmpty(accessToken))
+                {
+                    LastErrorDetail = LocalizationManager.Get("GoogleSyncErrGeneric");
+                    return false;
+                }
 
                 string xml = await DownloadCloudXmlWithTokenAsync(accessToken).ConfigureAwait(false);
-                if (string.IsNullOrWhiteSpace(xml)) return false;
+                if (string.IsNullOrWhiteSpace(xml))
+                {
+                    LastErrorDetail = LocalizationManager.Get("GoogleNoBackupYet");
+                    return false;
+                }
 
                 SaveLocalMirrorRaw(xml);
                 SaveAccountToken(ConnectedEmail, LoadRefreshToken(), DateTime.Now);
@@ -295,8 +344,16 @@ namespace ModernFlyouts.Core
                 }
                 return applied;
             }
+            catch (WebException wex)
+            {
+                bool scopeMissing;
+                LastErrorDetail = DescribeGoogleWebError(wex, out scopeMissing);
+                Logger.Error("GoogleSync.Restore", wex);
+                return false;
+            }
             catch (Exception ex)
             {
+                LastErrorDetail = LocalizationManager.Get("GoogleSyncErrGeneric");
                 Logger.Error("GoogleSync.Restore", ex);
                 return false;
             }
@@ -546,6 +603,41 @@ namespace ModernFlyouts.Core
             {
                 return await sr.ReadToEndAsync().ConfigureAwait(false);
             }
+        }
+
+        private static string DescribeGoogleWebError(WebException wex, out bool scopeMissing)
+        {
+            scopeMissing = false;
+            if (wex != null && wex.Response != null)
+            {
+                try
+                {
+                    using (Stream s = wex.Response.GetResponseStream())
+                    {
+                        if (s != null)
+                        {
+                            using (StreamReader sr = new StreamReader(s, Encoding.UTF8))
+                            {
+                                string body = sr.ReadToEnd() ?? string.Empty;
+                                if (body.IndexOf("ACCESS_TOKEN_SCOPE_INSUFFICIENT", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    body.IndexOf("insufficientPermissions", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    body.IndexOf("Insufficient Permission", StringComparison.OrdinalIgnoreCase) >= 0)
+                                {
+                                    scopeMissing = true;
+                                    return LocalizationManager.Get("GoogleScopeMissing");
+                                }
+                                if (body.IndexOf("accessNotConfigured", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    body.IndexOf("SERVICE_DISABLED", StringComparison.OrdinalIgnoreCase) >= 0)
+                                {
+                                    return LocalizationManager.Get("GoogleDriveApiDisabled");
+                                }
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+            return LocalizationManager.Get("GoogleSyncErrGeneric");
         }
 
         private static string ExtractJsonString(string json, string key)

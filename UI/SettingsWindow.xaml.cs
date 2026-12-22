@@ -1278,6 +1278,7 @@ namespace ModernFlyouts.UI
             }
             catch (Exception ex)
             {
+                RefreshGoogleSyncUi();
                 ShowGoogleNotice(ex.Message);
             }
             finally
@@ -1293,7 +1294,10 @@ namespace ModernFlyouts.UI
             {
                 bool ok = await GoogleAccountSync.UploadCurrentSettingsAsync();
                 RefreshGoogleSyncUi();
-                ShowGoogleNotice(ok ? LocalizationManager.Get("GoogleSyncedOk") : LocalizationManager.Get("UpdateFailed"));
+                string err = string.IsNullOrEmpty(GoogleAccountSync.LastErrorDetail)
+                    ? LocalizationManager.Get("GoogleSyncErrGeneric")
+                    : GoogleAccountSync.LastErrorDetail;
+                ShowGoogleNotice(ok ? LocalizationManager.Get("GoogleSyncedOk") : err);
             }
             finally
             {
@@ -1309,7 +1313,10 @@ namespace ModernFlyouts.UI
                 bool ok = await GoogleAccountSync.RestoreSettingsFromCloudAsync();
                 LoadValuesFromSettings();
                 RefreshGoogleSyncUi();
-                ShowGoogleNotice(ok ? LocalizationManager.Get("GoogleRestoredOk") : LocalizationManager.Get("UpdateFailed"));
+                string err = string.IsNullOrEmpty(GoogleAccountSync.LastErrorDetail)
+                    ? LocalizationManager.Get("GoogleSyncErrGeneric")
+                    : GoogleAccountSync.LastErrorDetail;
+                ShowGoogleNotice(ok ? LocalizationManager.Get("GoogleRestoredOk") : err);
             }
             finally
             {
