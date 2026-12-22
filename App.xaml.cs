@@ -451,6 +451,24 @@ namespace ModernFlyouts
                 _microphoneModule.ToggleMuteAndNotifyFlyout();
             };
 
+            _lockKeysModule.TouchpadToggleHotkeyTriggered += async (s, args) =>
+            {
+                await _touchpadModule.ToggleAndNotifyAsync();
+            };
+
+            _lockKeysModule.TouchpadHardwareKeyTriggered += async (s, vk) =>
+            {
+                await _touchpadModule.HandleHardwareTouchpadKeyAsync(vk);
+            };
+
+            NativeMethods.OemHotkeyOsdDetected += (s, args) =>
+            {
+                if (_touchpadModule != null)
+                {
+                    _touchpadModule.NotifyOemOsdDetected();
+                }
+            };
+
             _lockKeysModule.ProjectHotkeyTriggered += (s, args) =>
             {
                 _flyoutWindow.HandleProjectHotkeyPress();

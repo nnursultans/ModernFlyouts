@@ -39,9 +39,14 @@ namespace ModernFlyouts.Modules
         private const int VK_F = 0x46;
         private const int VK_M = 0x4D;
         private const int VK_P = 0x50;
+        private const int VK_T = 0x54;
         private const int VK_LWIN = 0x5B;
         private const int VK_RWIN = 0x5C;
         private const int VK_F20 = 0x83; // Windows hardware Microphone Mute key
+        private const int VK_F21 = 0x84; // OEM hardware Touchpad Toggle key
+        private const int VK_F22 = 0x85; // Windows hardware Touchpad On key
+        private const int VK_F23 = 0x86; // Windows hardware Touchpad Off key
+        private const int VK_F24 = 0x87; // Windows Precision Touchpad Toggle key (with Ctrl+Win)
         private const byte VK_DUMMY_SUPPRESS_START = 0xFF;
         private const uint KEYEVENTF_KEYUP = 0x0002;
         private const int LLKHF_EXTENDED = 0x01;
@@ -61,6 +66,7 @@ namespace ModernFlyouts.Modules
         private bool _rwinHeld;
         private bool _projectKeyHeld;
         private bool _projectKeySwallowed;
+        private bool _touchpadKeyHeld;
 
         public bool IsInsertOvertypeActive
         {
@@ -75,6 +81,8 @@ namespace ModernFlyouts.Modules
         public event EventHandler MediaOnlyKeyTriggered;
         public event EventHandler QuickSummonTriggered;
         public event EventHandler MicMuteHotkeyTriggered;
+        public event EventHandler TouchpadToggleHotkeyTriggered;
+        public event EventHandler<int> TouchpadHardwareKeyTriggered;
         public event EventHandler ProjectHotkeyTriggered;
         public event EventHandler<VolumeKeyInterceptEventArgs> VolumeKeyIntercepted;
         public event EventHandler<MediaKeyInterceptEventArgs> MediaKeyIntercepted;
@@ -142,7 +150,7 @@ namespace ModernFlyouts.Modules
                     bool isKeyUp = msg == NativeMethods.WM_KEYUP || msg == NativeMethods.WM_SYSKEYUP;
 
                     NativeMethods.KBDLLHOOKSTRUCT kb = (NativeMethods.KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(NativeMethods.KBDLLHOOKSTRUCT));
-                    if (kb.dwExtraInfo == DummyExtraInfo)
+                    if (kb.dwExtraInfo == DummyExtraInfo || kb.dwExtraInfo == TouchpadModule.SelfInjectedExtraInfo)
                     {
                         return NativeMethods.CallNextHookEx(_hookHandle, nCode, wParam, lParam);
                     }
@@ -178,6 +186,10 @@ namespace ModernFlyouts.Modules
                             _projectKeyHeld = false;
                             _projectKeySwallowed = false;
                             return new IntPtr(1);
+                        }
+                        else if (vk == VK_F21 || vk == VK_F22 || vk == VK_F23 || vk == VK_F24)
+                        {
+                            _touchpadKeyHeld = false;
                         }
                         else if (vk == NativeMethods.VK_INSERT)
                         {
@@ -267,6 +279,37 @@ namespace ModernFlyouts.Modules
                             var h = MicMuteHotkeyTriggered;
                             if (h != null) h(this, EventArgs.Empty);
                         });
+                    }
+                    else if (isKeyDown && vk == VK_T && AppSettings.Current.GlobalSummonHotkeyEnabled && AppSettings.Current.TouchpadModuleEnabled && IsCtrlAltOnlyPressed())
+                    {
+                        DispatchAction(() =>
+                        {
+                            var h = TouchpadToggleHotkeyTriggered;
+                            if (h != null) h(this, EventArgs.Empty);
+                        });
+                    }
+                    else if (isKeyDown && (vk == VK_F21 || vk == VK_F22 || vk == VK_F23 || vk == VK_F24) &&
+                             AppSettings.Current.TouchpadModuleEnabled && !AppSettings.Current.FlyoutsPaused)
+                    {
+                        bool winOrCtrl = _lwinHeld || _rwinHeld ||
+                            (NativeMethods.GetAsyncKeyState(VK_LWIN) & 0x8000) != 0 ||
+                            (NativeMethods.GetAsyncKeyState(VK_RWIN) & 0x8000) != 0 ||
+                            (NativeMethods.GetAsyncKeyState(NativeMethods.VK_CONTROL) & 0x8000) != 0;
+
+                        // VK_F21/F22/F23 are dedicated Touchpad keys; VK_F24 is Touchpad when paired with Win or Ctrl
+                        if (vk != VK_F24 || winOrCtrl)
+                        {
+                            if (!_touchpadKeyHeld)
+                            {
+                                _touchpadKeyHeld = true;
+                                int capturedTpVk = vk;
+                                DispatchAction(() =>
+                                {
+                                    var h = TouchpadHardwareKeyTriggered;
+                                    if (h != null) h(this, capturedTpVk);
+                                });
+                            }
+                        }
                     }
 
                     else if (isKeyDown && vk == VK_P && ShouldSwallowProjectHotkey())

@@ -459,6 +459,8 @@ namespace ModernFlyouts.Core
         private static readonly Dictionary<uint, string> PidNameCache = new Dictionary<uint, string>();
         private static DateTime _pidCacheResetUtc = DateTime.UtcNow;
 
+        public static event EventHandler OemHotkeyOsdDetected;
+
         private const uint EVENT_OBJECT_SHOW = 0x8002;
         private const uint EVENT_OBJECT_LOCATIONCHANGE = 0x800B;
         private const uint WINEVENT_OUTOFCONTEXT = 0x0000;
@@ -608,6 +610,11 @@ namespace ModernFlyouts.Core
                     if (procName.StartsWith("FnHotkey", StringComparison.OrdinalIgnoreCase))
                     {
                         ShowWindow(hwnd, SW_HIDE);
+                        var oemEvt = OemHotkeyOsdDetected;
+                        if (oemEvt != null)
+                        {
+                            try { oemEvt(null, EventArgs.Empty); } catch { }
+                        }
                     }
                 }
             }

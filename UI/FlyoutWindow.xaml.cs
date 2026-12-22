@@ -383,14 +383,14 @@ namespace ModernFlyouts.UI
             var settings = AppSettings.Current;
             if (settings.FlyoutsPaused || !settings.TouchpadModuleEnabled) return;
 
-            RefreshQuickControlsState();
             ShowStatusFlyout(
                 glyph: "\uEFA5",
                 title: LocalizationManager.Get("TouchpadTitle"),
                 subtitle: isEnabled ? LocalizationManager.Get("TouchpadOnSub") : LocalizationManager.Get("TouchpadOffSub"),
                 isActive: isEnabled,
                 pillText: isEnabled ? LocalizationManager.Get("PillOn") : LocalizationManager.Get("PillOff"),
-                pillClickAction: () => { var t = _touchpad.ToggleAndNotifyAsync(); });
+                pillClickAction: () => { var t = _touchpad.ToggleAndNotifyAsync(); },
+                includeQuickControls: true);
         }
 
         public void ShowDisplayFlyout(DisplayMonitorEventArgs args)
@@ -478,14 +478,14 @@ namespace ModernFlyouts.UI
             var settings = AppSettings.Current;
             if (settings.FlyoutsPaused || !settings.AirplaneModeModuleEnabled) return;
 
-            RefreshQuickControlsState();
             ShowStatusFlyout(
                 glyph: "\uE709",
                 title: LocalizationManager.Get("AirplaneTitle"),
                 subtitle: isEnabled ? LocalizationManager.Get("AirplaneOnSub") : LocalizationManager.Get("AirplaneOffSub"),
                 isActive: isEnabled,
                 pillText: isEnabled ? LocalizationManager.Get("PillOn") : LocalizationManager.Get("PillOff"),
-                pillClickAction: () => { var t = _airplane.ToggleAirplaneModeAsync(); });
+                pillClickAction: () => { var t = _airplane.ToggleAirplaneModeAsync(); },
+                includeQuickControls: true);
         }
 
         public void ShowLockKeyFlyout(LockKeyEventArgs args)
@@ -501,7 +501,7 @@ namespace ModernFlyouts.UI
             ShowStatusFlyout(glyph, args.Title, args.StatusText, args.IsActive, pill, null);
         }
 
-        private void ShowStatusFlyout(string glyph, string title, string subtitle, bool isActive, string pillText, Action pillClickAction)
+        private void ShowStatusFlyout(string glyph, string title, string subtitle, bool isActive, string pillText, Action pillClickAction, bool includeQuickControls = false)
         {
             _timelineTickTimer.Stop();
             CollapseAllSections();
@@ -527,6 +527,11 @@ namespace ModernFlyouts.UI
             }
 
             StatusIndicatorSection.Visibility = Visibility.Visible;
+            if (includeQuickControls && AppSettings.Current.ShowQuickControlsInFlyout)
+            {
+                RefreshQuickControlsState();
+                QuickControlsSection.Visibility = Visibility.Visible;
+            }
             PresentFlyout();
         }
 

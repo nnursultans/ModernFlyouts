@@ -31,7 +31,12 @@ namespace ModernFlyouts.Modules
         private const uint KEYEVENTF_KEYUP = 0x0002;
         private const ushort VK_LWIN = 0x5B;
         private const ushort VK_LCONTROL = 0xA2;
+        private const ushort VK_F21 = 0x84;
+        private const ushort VK_F22 = 0x85;
+        private const ushort VK_F23 = 0x86;
         private const ushort VK_F24 = 0x87;
+
+        internal static readonly IntPtr SelfInjectedExtraInfo = new IntPtr(0x53465450); // "SFTP"
 
         private const string PrecisionStatusPath = @"Software\Microsoft\Windows\CurrentVersion\PrecisionTouchPad\Status";
         private const string SynapticsPath = @"Software\Synaptics\SynTP\TouchPadPS2";
@@ -85,6 +90,7 @@ namespace ModernFlyouts.Modules
 
         private readonly DispatcherTimer _pollTimer;
         private bool _lastEnabled = true;
+        private int _lastStateMask = -1;
         private bool _hasInitial;
         private bool _toggling;
         private DateTime _suppressExternalUntil = DateTime.MinValue;
@@ -99,7 +105,8 @@ namespace ModernFlyouts.Modules
             get
             {
                 bool present, enabled;
-                if (TryGetSpiTouchpadState(out present, out enabled))
+                int mask;
+                if (TryGetSpiTouchpadState(out present, out enabled, out mask))
                 {
                     return present;
                 }
@@ -112,24 +119,27 @@ namespace ModernFlyouts.Modules
         public TouchpadModule()
         {
             bool initial;
-            if (TryReadCurrentEnabled(out initial))
+            int mask;
+            if (TryReadCurrentState(out initial, out mask))
             {
                 _lastEnabled = initial;
+                _lastStateMask = mask;
                 _hasInitial = true;
             }
 
             _pollTimer = new DispatcherTimer
             {
-                Interval = TimeSpan.FromMilliseconds(260)
+                Interval = TimeSpan.FromMilliseconds(200)
             };
             _pollTimer.Tick += OnPollTick;
             _pollTimer.Start();
         }
 
-        private static bool TryGetSpiTouchpadState(out bool present, out bool enabled)
+        private static bool TryGetSpiTouchpadState(out bool present, out bool enabled, out int stateMask)
         {
             present = false;
             enabled = true;
+            stateMask = 0;
             IntPtr ptr = IntPtr.Zero;
             try
             {
@@ -143,8 +153,10 @@ namespace ModernFlyouts.Modules
                     present = (flags1 & (BitTouchpadPresent | BitLegacyPresent)) != 0;
                     bool swEnabled = (flags1 & BitTouchpadEnabled) != 0;
                     bool active = (flags1 & BitTouchpadActive) != 0;
-                    bool mouseConnected = (flags1 & BitExternalMousePresent) != 0;
-                    enabled = swEnabled && (!mouseConnected || active);
+                    // BitTouchpadEnabled (0x08) is Windows's master Touchpad On/Off state (even when an external mouse
+                    // is connected with LeaveOnWithMouse=0). Track both bits in stateMask so any change triggers OSD.
+                    enabled = swEnabled;
+                    stateMask = (swEnabled ? 1 : 0) | (active ? 2 : 0);
                     return true;
                 }
             }
@@ -218,6 +230,7 @@ namespace ModernFlyouts.Modules
             inp.U.ki.wVk = vk;
             inp.U.ki.wScan = (ushort)MapVirtualKey(vk, 0);
             inp.U.ki.dwFlags = (extended ? KEYEVENTF_EXTENDEDKEY : 0u) | (keyUp ? KEYEVENTF_KEYUP : 0u);
+            inp.U.ki.dwExtraInfo = SelfInjectedExtraInfo;
             return inp;
         }
 
@@ -257,33 +270,121 @@ namespace ModernFlyouts.Modules
 
         private static bool TryReadCurrentEnabled(out bool enabled)
         {
+            int mask;
+            return TryReadCurrentState(out enabled, out mask);
+        }
+
+        private static bool TryReadCurrentState(out bool enabled, out int stateMask)
+        {
             bool present;
-            if (TryGetSpiTouchpadState(out present, out enabled) && present)
+            if (TryGetSpiTouchpadState(out present, out enabled, out stateMask) && present)
             {
                 return true;
             }
-            return TryReadFallbackRegistryState(out enabled);
+            bool ok = TryReadFallbackRegistryState(out enabled);
+            stateMask = enabled ? 1 : 0;
+            return ok;
         }
 
         private void OnPollTick(object sender, EventArgs e)
         {
+            PollImmediate();
+        }
+
+        public void PollImmediate()
+        {
             if (_toggling) return;
 
             bool current;
-            if (!TryReadCurrentEnabled(out current)) return;
+            int mask;
+            if (!TryReadCurrentState(out current, out mask)) return;
 
             if (!_hasInitial)
             {
                 _lastEnabled = current;
+                _lastStateMask = mask;
                 _hasInitial = true;
                 return;
             }
 
-            if (current != _lastEnabled)
+            if (current != _lastEnabled || (_lastStateMask >= 0 && mask != _lastStateMask))
             {
                 _lastEnabled = current;
+                _lastStateMask = mask;
                 bool trigger = DateTime.UtcNow > _suppressExternalUntil;
                 RaiseStateChanged(trigger);
+            }
+        }
+
+        public async void NotifyOemOsdDetected()
+        {
+            try
+            {
+                await Task.Delay(50);
+                PollImmediate();
+                await Task.Delay(140);
+                PollImmediate();
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// Invoked when an external hardware/OEM Touchpad key (Ctrl+Win+F24, F21, F22, F23) is detected
+        /// in WH_KEYBOARD_LL. If Windows or the OEM utility already toggled SPI state, displays the OSD
+        /// immediately; if Windows ignored a non-extended OEM SendInput chord, completes the toggle natively.
+        /// </summary>
+        public async Task HandleHardwareTouchpadKeyAsync(int vk)
+        {
+            if (_toggling) return;
+            _toggling = true;
+            try
+            {
+                bool before;
+                int beforeMask;
+                if (TryReadCurrentState(out before, out beforeMask))
+                {
+                    _lastEnabled = before;
+                    _lastStateMask = beforeMask;
+                }
+
+                _suppressExternalUntil = DateTime.UtcNow.AddMilliseconds(700);
+                await Task.Delay(85);
+
+                bool after;
+                int afterMask;
+                if (TryReadCurrentState(out after, out afterMask) && after != _lastEnabled)
+                {
+                    _lastEnabled = after;
+                    _lastStateMask = afterMask;
+                    RaiseStateChanged(true);
+                    return;
+                }
+
+                // Determine desired state for F22 (Enable), F23 (Disable), or F21/F24 (Toggle)
+                bool desired = !_lastEnabled;
+                if (vk == VK_F22) desired = true;
+                else if (vk == VK_F23) desired = false;
+
+                if (desired == _lastEnabled)
+                {
+                    // Already in requested explicit state (e.g. F22 when already ON) — still show OSD confirmation!
+                    RaiseStateChanged(true);
+                    return;
+                }
+
+                SendPrecisionTouchpadToggleChord();
+                await Task.Delay(120);
+
+                if (TryReadCurrentState(out after, out afterMask))
+                {
+                    _lastEnabled = after;
+                    _lastStateMask = afterMask;
+                }
+                RaiseStateChanged(true);
+            }
+            finally
+            {
+                _toggling = false;
             }
         }
 
@@ -307,17 +408,20 @@ namespace ModernFlyouts.Modules
                 await Task.Delay(130);
 
                 bool after;
-                if (TryReadCurrentEnabled(out after) && after != _lastEnabled)
+                int afterMask;
+                if (TryReadCurrentState(out after, out afterMask) && after != _lastEnabled)
                 {
                     _lastEnabled = after;
+                    _lastStateMask = afterMask;
                     RaiseStateChanged(true);
                     return;
                 }
 
                 // 2. Secondary native fallback when external mouse is attached: SPI_SETTOUCHPADPARAMETERS LeaveOnWithMouse
-                if (TrySetLeaveOnWithMouseFallback(desired) && TryReadCurrentEnabled(out after) && after == desired)
+                if (TrySetLeaveOnWithMouseFallback(desired) && TryReadCurrentState(out after, out afterMask))
                 {
-                    _lastEnabled = after;
+                    _lastEnabled = desired;
+                    _lastStateMask = afterMask;
                     RaiseStateChanged(true);
                     return;
                 }
