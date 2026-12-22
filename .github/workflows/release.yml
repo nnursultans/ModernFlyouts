@@ -110,7 +110,7 @@ jobs:
 
   build-ios:
     needs: resolve-version
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     defaults:
       run:
         working-directory: iOS
@@ -154,6 +154,7 @@ jobs:
           path: iOS/SwiftFlyouts-iOS-unsigned.ipa
 
   publish-release:
+    if: always() && needs.resolve-version.result == 'success' && needs.build-windows.result == 'success'
     needs: [resolve-version, build-windows, build-ios]
     runs-on: ubuntu-latest
     env:
@@ -172,6 +173,8 @@ jobs:
           path: release-assets
 
       - name: Download iOS artifact
+        if: needs.build-ios.result == 'success'
+        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           name: release-ios
