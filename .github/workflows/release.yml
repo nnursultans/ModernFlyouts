@@ -123,7 +123,9 @@ jobs:
           sed -i '' 's/MARKETING_VERSION: "[^"]*"/MARKETING_VERSION: "${{ needs.resolve-version.outputs.version }}"/' project.yml
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: which xcodegen || brew install xcodegen
 
       - name: Generate Xcode project
         run: xcodegen generate
