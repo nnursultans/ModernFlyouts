@@ -14,8 +14,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("SwiftFlyouts Setup Wizard (Fluent Design OSD)")]
 [assembly: AssemblyProduct("SwiftFlyouts Installer")]
 [assembly: AssemblyCompany("Nurik228")]
-[assembly: AssemblyVersion("1.7.2.0")]
-[assembly: AssemblyFileVersion("1.7.2.0")]
+[assembly: AssemblyVersion("1.7.3.0")]
+[assembly: AssemblyFileVersion("1.7.3.0")]
 
 namespace SwiftFlyoutsSetup
 {
@@ -43,7 +43,7 @@ namespace SwiftFlyoutsSetup
     {
         public const string Name = "SwiftFlyouts";
         public const string Publisher = "Nurik228";
-        public const string AppVersion = "1.7.2";
+        public const string AppVersion = "1.7.3";
         public const string RepoUrl = "https://github.com/nnursultans/ModernFlyouts";
         public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\SwiftFlyouts";
         public const string LegacyUninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ModernFlyouts";
