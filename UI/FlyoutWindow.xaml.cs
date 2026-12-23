@@ -28,6 +28,7 @@ namespace ModernFlyouts.UI
         private bool _updatingMicUi;
         private bool _updatingSeekUi;
         private bool _isUserSeeking;
+        private int _dismissGeneration;
         private Action _statusPillToggleAction;
 
         // Custom non-activating drag state
@@ -293,6 +294,18 @@ namespace ModernFlyouts.UI
             var settings = AppSettings.Current;
             if (settings.FlyoutsPaused || !settings.AudioModuleEnabled) return;
 
+            // Fast-path: if Audio flyout is already visible on screen, update volume in-place
+            // without collapsing/rebuilding sections or triggering layout flicker on rapid key presses.
+            if (IsVisible && includeVolume && AudioSection.Visibility == Visibility.Visible)
+            {
+                _dismissGeneration++;
+                OuterSurface.BeginAnimation(OpacityProperty, null);
+                OuterSurface.Opacity = 1.0;
+                UpdateAudioControls(volumePercent, isMuted);
+                RestartHideTimer();
+                return;
+            }
+
             if (settings.HideDefaultWindowsOSD)
             {
                 NativeMethods.SuppressLegacyNativeOsd(true);
@@ -537,6 +550,7 @@ namespace ModernFlyouts.UI
 
         private void PresentFlyout()
         {
+            _dismissGeneration++;
             UpdateLayout();
             ApplyPositionFromSettings();
 
@@ -598,6 +612,14 @@ namespace ModernFlyouts.UI
             _hideTimer.Stop();
             if (IsMouseOver || _isDragging || _isUserSeeking) return;
 
+            bool volumeKeyHeld = (NativeMethods.GetAsyncKeyState(NativeMethods.VK_VOLUME_UP) & 0x8000) != 0
+                || (NativeMethods.GetAsyncKeyState(NativeMethods.VK_VOLUME_DOWN) & 0x8000) != 0;
+            if (volumeKeyHeld)
+            {
+                RestartHideTimer();
+                return;
+            }
+
             DismissWithAnimation();
         }
 
@@ -613,6 +635,7 @@ namespace ModernFlyouts.UI
             _hideTimer.Stop();
             if (!IsVisible) return;
 
+            int gen = ++_dismissGeneration;
             if (!AppSettings.Current.EnableAnimations)
             {
                 HideAndStopTimers();
@@ -625,7 +648,7 @@ namespace ModernFlyouts.UI
             };
             fadeOut.Completed += (s, args) =>
             {
-                if (OuterSurface.Opacity <= 0.05)
+                if (gen == _dismissGeneration && OuterSurface.Opacity <= 0.05)
                 {
                     HideAndStopTimers();
                 }
