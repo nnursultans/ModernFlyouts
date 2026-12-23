@@ -769,7 +769,7 @@ namespace ModernFlyouts.UI
             int parsed;
             if (int.TryParse((TimeoutMsBox.Text ?? string.Empty).Trim(), out parsed))
             {
-                int clamped = Math.Max(200, Math.Min(15000, parsed));
+                int clamped = Math.Max(650, Math.Min(15000, parsed));
                 AppSettings.Current.HideTimeoutMs = clamped;
                 _loadingUi = true;
                 try

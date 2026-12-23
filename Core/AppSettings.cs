@@ -387,7 +387,7 @@ namespace ModernFlyouts.Core
             if (FlyoutOpacity > 1.0) FlyoutOpacity = 1.0;
             if (FlyoutScale < 0.85) FlyoutScale = 0.85;
             if (FlyoutScale > 1.25) FlyoutScale = 1.25;
-            if (HideTimeoutMs < 200) HideTimeoutMs = 200;
+            if (HideTimeoutMs < 650) HideTimeoutMs = 650;
             if (HideTimeoutMs > 15000) HideTimeoutMs = 15000;
             if (EyeCareIntensityPercent < 5) EyeCareIntensityPercent = 5;
             if (EyeCareIntensityPercent > 55) EyeCareIntensityPercent = 55;

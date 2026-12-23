@@ -552,7 +552,7 @@ namespace ModernFlyouts.UI
 
         private void PresentFlyout()
         {
-            _dismissGeneration++;
+            int gen = ++_dismissGeneration;
             UpdateLayout();
             ApplyPositionFromSettings();
 
@@ -565,42 +565,60 @@ namespace ModernFlyouts.UI
 
             if (wasHidden)
             {
-                if (animate)
+                bool fromBottom = AppSettings.Current.AlignmentPreset.StartsWith("Bottom", StringComparison.OrdinalIgnoreCase);
+                OuterSurface.Opacity = win11Backdrop ? 1.0 : (animate ? 0.0 : 1.0);
+                SlideTransform.Y = animate ? (fromBottom ? 8.0 : -8.0) : 0.0;
+
+                // Cloak HWND before Show() so DWM never flashes an empty gray Acrylic rectangle
+                // while WPF allocates its D3D render surface and paints the first frame.
+                if (win11Backdrop && _hwnd != IntPtr.Zero)
                 {
-                    bool fromBottom = AppSettings.Current.AlignmentPreset.StartsWith("Bottom", StringComparison.OrdinalIgnoreCase);
-                    // On Windows 11 DWM Acrylic (DWMSBT_TRANSIENTWINDOW), setting OuterSurface.Opacity = 0 before Show()
-                    // causes DWM to render a blank gray Acrylic rectangle for 1-2 frames before content fades in.
-                    // Keep content at full opacity on Win11 and animate a crisp slide-in instead.
-                    OuterSurface.Opacity = win11Backdrop ? 1.0 : 0.0;
-                    SlideTransform.Y = fromBottom ? 8.0 : -8.0;
-                    Show();
-                    ApplyPositionFromSettings();
+                    NativeMethods.SetWindowCloaked(_hwnd, true);
+                }
 
-                    if (!win11Backdrop)
+                Show();
+                ApplyPositionFromSettings();
+
+                if (win11Backdrop && _hwnd != IntPtr.Zero)
+                {
+                    Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() =>
                     {
-                        var fadeIn = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(140))
+                        if (gen != _dismissGeneration || !IsVisible) return;
+                        NativeMethods.SetWindowCloaked(_hwnd, false);
+                        if (animate)
                         {
-                            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                        };
-                        OuterSurface.BeginAnimation(OpacityProperty, fadeIn);
-                    }
-
+                            var slideIn = new DoubleAnimation(fromBottom ? 8.0 : -8.0, 0.0, TimeSpan.FromMilliseconds(130))
+                            {
+                                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                            };
+                            SlideTransform.BeginAnimation(TranslateTransform.YProperty, slideIn);
+                        }
+                        else
+                        {
+                            SlideTransform.Y = 0.0;
+                        }
+                    }));
+                }
+                else if (animate)
+                {
+                    var fadeIn = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(140))
+                    {
+                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                    };
                     var slideIn = new DoubleAnimation(fromBottom ? 8.0 : -8.0, 0.0, TimeSpan.FromMilliseconds(140))
                     {
                         EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
                     };
+                    OuterSurface.BeginAnimation(OpacityProperty, fadeIn);
                     SlideTransform.BeginAnimation(TranslateTransform.YProperty, slideIn);
-                }
-                else
-                {
-                    OuterSurface.Opacity = 1.0;
-                    SlideTransform.Y = 0.0;
-                    Show();
-                    ApplyPositionFromSettings();
                 }
             }
             else
             {
+                if (win11Backdrop && _hwnd != IntPtr.Zero)
+                {
+                    NativeMethods.SetWindowCloaked(_hwnd, false);
+                }
                 OuterSurface.Opacity = 1.0;
                 SlideTransform.Y = 0.0;
             }
@@ -613,7 +631,8 @@ namespace ModernFlyouts.UI
             _hideTimer.Stop();
             if (IsMouseOver || _isDragging || _isUserSeeking) return;
 
-            _hideTimer.Interval = TimeSpan.FromMilliseconds(AppSettings.Current.HideTimeoutMs);
+            int timeoutMs = Math.Max(650, AppSettings.Current.HideTimeoutMs);
+            _hideTimer.Interval = TimeSpan.FromMilliseconds(timeoutMs);
             _hideTimer.Start();
         }
 
@@ -637,6 +656,10 @@ namespace ModernFlyouts.UI
         {
             _hideTimer.Stop();
             _timelineTickTimer.Stop();
+            if (NativeMethods.SupportsSystemBackdrop && _hwnd != IntPtr.Zero)
+            {
+                NativeMethods.SetWindowCloaked(_hwnd, true);
+            }
             Hide();
         }
 

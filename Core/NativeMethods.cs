@@ -51,6 +51,7 @@ namespace ModernFlyouts.Core
         public const int SW_RESTORE = 9;
 
         // DWM Attributes
+        public const int DWMWA_CLOAK = 13;                                // Windows 8/10/11
         public const int DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 = 19; // Windows 10 1903/1909
         public const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;             // Windows 10 20H1+ & Windows 11
         public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;            // Windows 11+
@@ -330,6 +331,17 @@ namespace ModernFlyouts.Core
             else if (SupportsWin10Acrylic) backdrop = "Win10 Acrylic";
             else backdrop = "Win10 BlurBehind";
             return string.Format("{0} (Build {1}) · {2}", os, build, backdrop);
+        }
+
+        public static void SetWindowCloaked(IntPtr hwnd, bool cloaked)
+        {
+            if (hwnd == IntPtr.Zero) return;
+            try
+            {
+                int val = cloaked ? 1 : 0;
+                DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, ref val, sizeof(int));
+            }
+            catch { }
         }
 
         /// <summary>
