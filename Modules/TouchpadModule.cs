@@ -94,6 +94,7 @@ namespace ModernFlyouts.Modules
         private ManagementEventWatcher _lenovoKeyLockWatcher;
         private ManagementEventWatcher _lenovoUtilityWatcher;
         private bool _lastEnabled = true;
+        private bool _lastSpiEnabled = true;
         private int _lastStateMask = -1;
         private bool? _lastGameZoneTpLocked;
         private bool _hasInitial;
@@ -127,6 +128,7 @@ namespace ModernFlyouts.Modules
             int mask;
             if (TryReadCurrentState(out initial, out mask))
             {
+                _lastSpiEnabled = initial;
                 _lastEnabled = initial;
                 _lastStateMask = mask;
                 _hasInitial = true;
@@ -199,7 +201,7 @@ namespace ModernFlyouts.Modules
                     return;
                 }
 
-                bool nowEnabled = !tpLocked;
+                bool nowEnabled = _lastSpiEnabled && !tpLocked;
                 var app = Application.Current;
                 if (app != null)
                 {
@@ -396,22 +398,24 @@ namespace ModernFlyouts.Modules
         {
             if (_toggling) return;
 
-            bool current;
+            bool currentSpi;
             int mask;
-            if (!TryReadCurrentState(out current, out mask)) return;
+            if (!TryReadCurrentState(out currentSpi, out mask)) return;
 
             if (!_hasInitial)
             {
-                _lastEnabled = current;
+                _lastSpiEnabled = currentSpi;
+                _lastEnabled = currentSpi && !(_lastGameZoneTpLocked.HasValue && _lastGameZoneTpLocked.Value);
                 _lastStateMask = mask;
                 _hasInitial = true;
                 return;
             }
 
-            if (current != _lastEnabled || (_lastStateMask >= 0 && mask != _lastStateMask))
+            if (currentSpi != _lastSpiEnabled || (_lastStateMask >= 0 && mask != _lastStateMask))
             {
-                _lastEnabled = current;
+                _lastSpiEnabled = currentSpi;
                 _lastStateMask = mask;
+                _lastEnabled = currentSpi && !(_lastGameZoneTpLocked.HasValue && _lastGameZoneTpLocked.Value);
                 bool trigger = DateTime.UtcNow > _suppressExternalUntil;
                 RaiseStateChanged(trigger);
             }
@@ -453,9 +457,10 @@ namespace ModernFlyouts.Modules
 
                 bool after;
                 int afterMask;
-                if (TryReadCurrentState(out after, out afterMask) && after != _lastEnabled)
+                if (TryReadCurrentState(out after, out afterMask) && after != _lastSpiEnabled)
                 {
-                    _lastEnabled = after;
+                    _lastSpiEnabled = after;
+                    _lastEnabled = after && !(_lastGameZoneTpLocked.HasValue && _lastGameZoneTpLocked.Value);
                     _lastStateMask = afterMask;
                     RaiseStateChanged(true);
                     return;
@@ -510,9 +515,10 @@ namespace ModernFlyouts.Modules
 
                 bool after;
                 int afterMask;
-                if (TryReadCurrentState(out after, out afterMask) && after != _lastEnabled)
+                if (TryReadCurrentState(out after, out afterMask) && after != _lastSpiEnabled)
                 {
-                    _lastEnabled = after;
+                    _lastSpiEnabled = after;
+                    _lastEnabled = after && !(_lastGameZoneTpLocked.HasValue && _lastGameZoneTpLocked.Value);
                     _lastStateMask = afterMask;
                     RaiseStateChanged(true);
                     return;
