@@ -1013,7 +1013,20 @@ namespace ModernFlyouts.UI
                     }));
                 });
 
-                if (string.IsNullOrEmpty(setupPath) || !UpdateChecker.LaunchFullInstaller(setupPath))
+                if (string.IsNullOrEmpty(setupPath))
+                {
+                    UpdateStatusIcon.Text = "\uE7BA";
+                    UpdateStatusSubText.Text = LocalizationManager.Get("UpdateFailed");
+                    UpdateDownloadProgress.Visibility = Visibility.Collapsed;
+                    BtnCheckUpdates.IsEnabled = true;
+                    BtnDownloadInstallUpdate.IsEnabled = true;
+                    _downloadingUpdate = false;
+                    return;
+                }
+
+                UpdateDownloadProgress.Value = 100;
+                UpdateStatusSubText.Text = LocalizationManager.Get("UpdateInstalling");
+                if (!UpdateChecker.LaunchFullInstaller(setupPath))
                 {
                     UpdateStatusIcon.Text = "\uE7BA";
                     UpdateStatusSubText.Text = LocalizationManager.Get("UpdateFailed");

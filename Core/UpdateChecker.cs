@@ -194,7 +194,18 @@ namespace ModernFlyouts.Core
 
             try
             {
-                var psi = new ProcessStartInfo(installerPath)
+                string args = "/S /LAUNCH";
+                try
+                {
+                    string curDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+                    if (!string.IsNullOrEmpty(curDir) && File.Exists(Path.Combine(curDir, "Uninstall.exe")))
+                    {
+                        args += " /D=\"" + curDir.TrimEnd('\\') + "\"";
+                    }
+                }
+                catch { }
+
+                var psi = new ProcessStartInfo(installerPath, args)
                 {
                     UseShellExecute = true
                 };

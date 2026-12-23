@@ -121,6 +121,7 @@ namespace ModernFlyouts.Core
                 new[] { "UpdateDownloadInstall", "Download & Install", "Скачать и установить", "Descargar e instalar", "Herunterladen & installieren", "Télécharger et installer", "İndir ve yükle", "下载并安装", "ダウンロードしてインストール" },
                 new[] { "UpdateLater", "Later", "Позже", "Más tarde", "Später", "Plus tard", "Sonra", "稍后", "後で" },
                 new[] { "UpdateDownloadingPctFmt", "Downloading installer... {0}%", "Загрузка установщика... {0}%", "Descargando instalador... {0}%", "Installer wird heruntergeladen... {0}%", "Téléchargement du programme d'installation... {0}%", "Yükleyici indiriliyor... %{0}", "正在下载安装程序... {0}%", "インストーラーをダウンロード中... {0}%" },
+                new[] { "UpdateInstalling", "Installing update and restarting...", "Установка обновления и перезапуск...", "Instalando actualización y reiniciando...", "Update wird installiert und neu gestartet...", "Installation de la mise à jour et redémarrage...", "Güncelleme yükleniyor ve yeniden başlatılıyor...", "正在安装更新并重启...", "アップデートをインストールして再起動しています..." },
                 new[] { "AccentIndigo", "Indigo", "Индиго", "Índigo", "Indigo", "Indigo", "Çivit", "靛蓝", "インディゴ" },
                 new[] { "AccentCoral", "Coral Orange", "Коралловый", "Naranja Coral", "Koralle", "Corail", "Mercan", "珊瑚橙", "コーラル" },
                 new[] { "AccentSilver", "Silver Graphite", "Серебристый", "Plata Grafito", "Silber Graphit", "Argent Graphite", "Gümüş Grafit", "银灰", "シルバー" },
