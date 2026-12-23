@@ -384,6 +384,7 @@ namespace ModernFlyouts.UI
 
                 HeaderAboutText.Text = LocalizationManager.Get("NavAbout");
                 AboutVersionLabelText.Text = LocalizationManager.Get("AboutVersion");
+                AboutOsEnvText.Text = NativeMethods.GetOsDisplayLabel() + "  \u00B7  " + DeviceDetector.GetLocalizedDeviceLabel();
                 AboutDescText.Text = LocalizationManager.Get("AboutDesc");
                 BtnCheckUpdates.Content = LocalizationManager.Get("BtnCheckUpdates");
                 BtnDownloadInstallUpdate.Content = LocalizationManager.Get("UpdateDownloadInstall");

@@ -163,6 +163,13 @@ namespace ModernFlyouts.Core
                     Current.RunAtStartup = true;
                 }
 
+                // On fresh Desktop PC installs without a touchpad, disable laptop-only modules by default
+                if (!hasSettingsFile && DeviceDetector.IsDesktop && !DeviceDetector.HasTouchpad)
+                {
+                    Current.TouchpadModuleEnabled = false;
+                    Current.BrightnessModuleEnabled = false;
+                }
+
                 // Also kick off async cloud check from Google Drive appDataFolder if account is linked
                 GoogleAccountSync.TryRestoreFromCloudOnFreshInstallAsync();
             }

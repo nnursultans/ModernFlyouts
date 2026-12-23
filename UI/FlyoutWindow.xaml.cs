@@ -848,6 +848,13 @@ namespace ModernFlyouts.UI
             QuickMicGlyph.Text = micActive ? "\uE720" : "\uEC54";
             ApplyQuickTileVisual(QuickMicBtn, QuickMicGlyph, QuickMicLabel, micActive);
 
+            bool showTpTile = DeviceDetector.ShouldShowTouchpadControls;
+            QuickTouchpadBtn.Visibility = showTpTile ? Visibility.Visible : Visibility.Collapsed;
+            if (QuickControlsGrid != null)
+            {
+                QuickControlsGrid.Columns = showTpTile ? 4 : 3;
+            }
+
             bool tpActive = _touchpad != null && _touchpad.IsEnabled;
             ApplyQuickTileVisual(QuickTouchpadBtn, QuickTouchpadGlyph, QuickTouchpadLabel, tpActive);
 

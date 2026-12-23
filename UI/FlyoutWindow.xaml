@@ -723,7 +723,7 @@
                 <Border Height="1"
                         Background="{DynamicResource CardBorderBrush}"
                         Margin="2,8,2,8" />
-                <UniformGrid Columns="4" Rows="1">
+                <UniformGrid x:Name="QuickControlsGrid" Columns="4" Rows="1">
                     <Button x:Name="QuickMicBtn"
                             Margin="0,0,4,0"
                             Padding="4,6"

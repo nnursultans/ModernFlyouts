@@ -157,6 +157,7 @@ namespace ModernFlyouts.UI
         public void UpdateHardwareStates(bool micActive, bool touchpadEnabled, bool airplaneOn, DisplayProjectionMode projMode)
         {
             _micMenuItem.Checked = micActive;
+            _touchpadMenuItem.Visible = DeviceDetector.ShouldShowTouchpadControls;
             _touchpadMenuItem.Checked = touchpadEnabled;
             _airplaneMenuItem.Checked = airplaneOn;
             _projInternalItem.Checked = projMode == DisplayProjectionMode.Internal;
