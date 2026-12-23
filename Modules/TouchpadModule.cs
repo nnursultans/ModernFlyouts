@@ -1,7 +1,9 @@
 using System;
 using System.Diagnostics;
+using System.Management;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
@@ -89,8 +91,11 @@ namespace ModernFlyouts.Modules
         private static extern uint MapVirtualKey(uint uCode, uint uMapType);
 
         private readonly DispatcherTimer _pollTimer;
+        private ManagementEventWatcher _lenovoKeyLockWatcher;
+        private ManagementEventWatcher _lenovoUtilityWatcher;
         private bool _lastEnabled = true;
         private int _lastStateMask = -1;
+        private bool? _lastGameZoneTpLocked;
         private bool _hasInitial;
         private bool _toggling;
         private DateTime _suppressExternalUntil = DateTime.MinValue;
@@ -133,6 +138,101 @@ namespace ModernFlyouts.Modules
             };
             _pollTimer.Tick += OnPollTick;
             _pollTimer.Start();
+
+            StartLenovoWmiWatchers();
+        }
+
+        private void StartLenovoWmiWatchers()
+        {
+            // Lenovo LOQ / Legion laptops (e.g. LOQ 15IAX9 Fn+F8) toggle Touchpad Lock in the EC
+            // and emit root\WMI LENOVO_GAMEZONE_KEYLOCK_STATUS_EVENT (bit 1 = Touchpad locked)
+            // without changing Windows SPI_GETTOUCHPADPARAMETERS.
+            try
+            {
+                var scope = new ManagementScope(@"\\.\root\WMI");
+                var keyLockQuery = new WqlEventQuery("SELECT * FROM LENOVO_GAMEZONE_KEYLOCK_STATUS_EVENT");
+                _lenovoKeyLockWatcher = new ManagementEventWatcher(scope, keyLockQuery);
+                _lenovoKeyLockWatcher.EventArrived += OnLenovoKeyLockEventArrived;
+                _lenovoKeyLockWatcher.Start();
+            }
+            catch
+            {
+                DisposeWatcher(ref _lenovoKeyLockWatcher);
+            }
+
+            try
+            {
+                var scope = new ManagementScope(@"\\.\root\WMI");
+                var utilQuery = new WqlEventQuery("SELECT * FROM LENOVO_UTILITY_EVENT");
+                _lenovoUtilityWatcher = new ManagementEventWatcher(scope, utilQuery);
+                _lenovoUtilityWatcher.EventArrived += OnLenovoUtilityEventArrived;
+                _lenovoUtilityWatcher.Start();
+            }
+            catch
+            {
+                DisposeWatcher(ref _lenovoUtilityWatcher);
+            }
+        }
+
+        private void OnLenovoKeyLockEventArrived(object sender, EventArrivedEventArgs e)
+        {
+            try
+            {
+                if (e == null || e.NewEvent == null) return;
+                object raw = e.NewEvent.Properties["KeyLockState"].Value;
+                if (raw == null) return;
+
+                uint state = Convert.ToUInt32(raw);
+                bool tpLocked = (state & 0x02u) != 0;
+                bool winLocked = (state & 0x01u) != 0;
+
+                // Ignore events where only WinKey lock (bit 0) changed while Touchpad lock (bit 1) stayed unchanged
+                if (_lastGameZoneTpLocked.HasValue && _lastGameZoneTpLocked.Value == tpLocked)
+                {
+                    return;
+                }
+
+                bool firstEvent = !_lastGameZoneTpLocked.HasValue;
+                _lastGameZoneTpLocked = tpLocked;
+                if (firstEvent && !tpLocked && winLocked)
+                {
+                    return;
+                }
+
+                bool nowEnabled = !tpLocked;
+                var app = Application.Current;
+                if (app != null)
+                {
+                    app.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        _lastEnabled = nowEnabled;
+                        _suppressExternalUntil = DateTime.UtcNow.AddMilliseconds(600);
+                        RaiseStateChanged(true);
+                    }));
+                }
+            }
+            catch { }
+        }
+
+        private void OnLenovoUtilityEventArrived(object sender, EventArrivedEventArgs e)
+        {
+            try
+            {
+                var app = Application.Current;
+                if (app != null)
+                {
+                    app.Dispatcher.BeginInvoke(new Action(() => NotifyOemOsdDetected()));
+                }
+            }
+            catch { }
+        }
+
+        private static void DisposeWatcher(ref ManagementEventWatcher watcher)
+        {
+            if (watcher == null) return;
+            try { watcher.Stop(); } catch { }
+            try { watcher.Dispose(); } catch { }
+            watcher = null;
         }
 
         private static bool TryGetSpiTouchpadState(out bool present, out bool enabled, out int stateMask)
@@ -480,6 +580,16 @@ namespace ModernFlyouts.Modules
         {
             _pollTimer.Stop();
             _pollTimer.Tick -= OnPollTick;
+            if (_lenovoKeyLockWatcher != null)
+            {
+                _lenovoKeyLockWatcher.EventArrived -= OnLenovoKeyLockEventArrived;
+                DisposeWatcher(ref _lenovoKeyLockWatcher);
+            }
+            if (_lenovoUtilityWatcher != null)
+            {
+                _lenovoUtilityWatcher.EventArrived -= OnLenovoUtilityEventArrived;
+                DisposeWatcher(ref _lenovoUtilityWatcher);
+            }
         }
     }
 }
