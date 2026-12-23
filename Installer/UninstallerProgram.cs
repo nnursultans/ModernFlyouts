@@ -19,8 +19,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("SwiftFlyouts Uninstaller")]
 [assembly: AssemblyProduct("SwiftFlyouts")]
 [assembly: AssemblyCompany("Nurik228")]
-[assembly: AssemblyVersion("1.7.3.0")]
-[assembly: AssemblyFileVersion("1.7.3.0")]
+[assembly: AssemblyVersion("1.7.4.0")]
+[assembly: AssemblyFileVersion("1.7.4.0")]
 
 namespace ModernFlyouts.Uninstaller
 {
