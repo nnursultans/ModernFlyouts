@@ -300,7 +300,9 @@ namespace ModernFlyouts.UI
             {
                 _dismissGeneration++;
                 OuterSurface.BeginAnimation(OpacityProperty, null);
+                SlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
                 OuterSurface.Opacity = 1.0;
+                SlideTransform.Y = 0.0;
                 UpdateAudioControls(volumePercent, isMuted);
                 RestartHideTimer();
                 return;
@@ -556,29 +558,37 @@ namespace ModernFlyouts.UI
 
             bool wasHidden = !IsVisible;
             bool animate = AppSettings.Current.EnableAnimations;
+            bool win11Backdrop = NativeMethods.SupportsSystemBackdrop;
+
+            OuterSurface.BeginAnimation(OpacityProperty, null);
+            SlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
 
             if (wasHidden)
             {
-                OuterSurface.BeginAnimation(OpacityProperty, null);
-                SlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
-
                 if (animate)
                 {
-                    OuterSurface.Opacity = 0.0;
+                    bool fromBottom = AppSettings.Current.AlignmentPreset.StartsWith("Bottom", StringComparison.OrdinalIgnoreCase);
+                    // On Windows 11 DWM Acrylic (DWMSBT_TRANSIENTWINDOW), setting OuterSurface.Opacity = 0 before Show()
+                    // causes DWM to render a blank gray Acrylic rectangle for 1-2 frames before content fades in.
+                    // Keep content at full opacity on Win11 and animate a crisp slide-in instead.
+                    OuterSurface.Opacity = win11Backdrop ? 1.0 : 0.0;
+                    SlideTransform.Y = fromBottom ? 8.0 : -8.0;
                     Show();
                     ApplyPositionFromSettings();
 
-                    var fadeIn = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(150))
+                    if (!win11Backdrop)
                     {
-                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                    };
-                    bool fromBottom = AppSettings.Current.AlignmentPreset.StartsWith("Bottom", StringComparison.OrdinalIgnoreCase);
-                    var slideIn = new DoubleAnimation(fromBottom ? 10.0 : -10.0, 0.0, TimeSpan.FromMilliseconds(170))
-                    {
-                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                    };
+                        var fadeIn = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(140))
+                        {
+                            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                        };
+                        OuterSurface.BeginAnimation(OpacityProperty, fadeIn);
+                    }
 
-                    OuterSurface.BeginAnimation(OpacityProperty, fadeIn);
+                    var slideIn = new DoubleAnimation(fromBottom ? 8.0 : -8.0, 0.0, TimeSpan.FromMilliseconds(140))
+                    {
+                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                    };
                     SlideTransform.BeginAnimation(TranslateTransform.YProperty, slideIn);
                 }
                 else
@@ -591,8 +601,8 @@ namespace ModernFlyouts.UI
             }
             else
             {
-                OuterSurface.BeginAnimation(OpacityProperty, null);
                 OuterSurface.Opacity = 1.0;
+                SlideTransform.Y = 0.0;
             }
 
             RestartHideTimer();
@@ -639,6 +649,28 @@ namespace ModernFlyouts.UI
             if (!AppSettings.Current.EnableAnimations)
             {
                 HideAndStopTimers();
+                return;
+            }
+
+            // On Windows 11 DWM Acrylic, fading OuterSurface.Opacity to 0 leaves a blank gray Acrylic box.
+            // Use a quick slide-out and hide cleanly so no empty gray box ever appears.
+            if (NativeMethods.SupportsSystemBackdrop)
+            {
+                bool fromBottom = AppSettings.Current.AlignmentPreset.StartsWith("Bottom", StringComparison.OrdinalIgnoreCase);
+                var slideOut = new DoubleAnimation(SlideTransform.Y, fromBottom ? 6.0 : -6.0, TimeSpan.FromMilliseconds(85))
+                {
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+                };
+                slideOut.Completed += (s, args) =>
+                {
+                    if (gen == _dismissGeneration)
+                    {
+                        SlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+                        SlideTransform.Y = 0.0;
+                        HideAndStopTimers();
+                    }
+                };
+                SlideTransform.BeginAnimation(TranslateTransform.YProperty, slideOut);
                 return;
             }
 
