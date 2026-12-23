@@ -857,6 +857,7 @@ namespace ModernFlyouts.UI
             s.FlyoutsPaused = PauseFlyoutsToggle.IsChecked == true;
 
             NativeMethods.SuppressLegacyNativeOsd(s.HideDefaultWindowsOSD);
+            NativeMethods.SuppressOemOsdWindows(s.HideDefaultWindowsOSD && !s.FlyoutsPaused);
             ThemeManager.ApplyCurrentTheme();
             if (_eyeCare != null) _eyeCare.RefreshNow();
             s.Save(notify: true);

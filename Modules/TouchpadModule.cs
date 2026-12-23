@@ -205,6 +205,7 @@ namespace ModernFlyouts.Modules
                 {
                     app.Dispatcher.BeginInvoke(new Action(() =>
                     {
+                        ModernFlyouts.Core.NativeMethods.SuppressOemOsdWindows(true);
                         _lastEnabled = nowEnabled;
                         _suppressExternalUntil = DateTime.UtcNow.AddMilliseconds(600);
                         RaiseStateChanged(true);

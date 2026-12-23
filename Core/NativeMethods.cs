@@ -197,11 +197,20 @@ namespace ModernFlyouts.Core
         private static extern IntPtr CreateRoundRectRgn(int nLeftRect, int nTopRect, int nRightRect, int nBottomRect, int nWidthEllipse, int nHeightEllipse);
 
         [DllImport("gdi32.dll")]
+        private static extern IntPtr CreateRectRgn(int nLeftRect, int nTopRect, int nRightRect, int nBottomRect);
+
+        [DllImport("gdi32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool DeleteObject(IntPtr hObject);
 
         [DllImport("user32.dll")]
         private static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, [MarshalAs(UnmanagedType.Bool)] bool bRedraw);
+
+        public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
 
         [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
         public static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
@@ -453,6 +462,7 @@ namespace ModernFlyouts.Core
         }
 
         private static IntPtr _cachedNativeOsdHwnd = IntPtr.Zero;
+        private static readonly HashSet<IntPtr> _clippedOemHwnds = new HashSet<IntPtr>();
         private static IntPtr _winEventHookShow = IntPtr.Zero;
         private static IntPtr _winEventHookLoc = IntPtr.Zero;
         private static readonly WinEventDelegate WinEventCallback = OnWinEventNotification;
@@ -499,6 +509,7 @@ namespace ModernFlyouts.Core
             if (AppSettings.Current.HideDefaultWindowsOSD)
             {
                 SuppressLegacyNativeOsd(true);
+                SuppressOemOsdWindows(true);
             }
         }
 
@@ -515,6 +526,75 @@ namespace ModernFlyouts.Core
                 _winEventHookLoc = IntPtr.Zero;
             }
             SuppressLegacyNativeOsd(false);
+            SuppressOemOsdWindows(false);
+        }
+
+        private static void ClipAndHideOemWindow(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero) return;
+            try
+            {
+                IntPtr emptyRgn = CreateRectRgn(0, 0, 0, 0);
+                if (emptyRgn != IntPtr.Zero)
+                {
+                    if (SetWindowRgn(hwnd, emptyRgn, true) == 0)
+                    {
+                        DeleteObject(emptyRgn);
+                    }
+                    else
+                    {
+                        _clippedOemHwnds.Add(hwnd);
+                    }
+                }
+                SetWindowPos(hwnd, IntPtr.Zero, -32000, -32000, 0, 0, SWP_NOZORDER | SWP_NOACTIVATE | SWP_HIDEWINDOW);
+                ShowWindow(hwnd, SW_HIDE);
+            }
+            catch { }
+        }
+
+        public static void SuppressOemOsdWindows(bool hide)
+        {
+            try
+            {
+                if (!hide)
+                {
+                    foreach (IntPtr h in _clippedOemHwnds)
+                    {
+                        try { SetWindowRgn(h, IntPtr.Zero, true); } catch { }
+                    }
+                    _clippedOemHwnds.Clear();
+                    return;
+                }
+
+                if (!AppSettings.Current.HideDefaultWindowsOSD || AppSettings.Current.FlyoutsPaused) return;
+
+                EnumWindows((hwnd, lParam) =>
+                {
+                    var clsSb = new StringBuilder(64);
+                    if (GetClassName(hwnd, clsSb, clsSb.Capacity) <= 0) return true;
+                    string cls = clsSb.ToString();
+
+                    if (string.Equals(cls, "FNHOTKEYCAPSLKNUMLK", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(cls, "FNForMonitorMic", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ClipAndHideOemWindow(hwnd);
+                        return true;
+                    }
+
+                    if (string.Equals(cls, "#32770", StringComparison.Ordinal))
+                    {
+                        uint pid;
+                        GetWindowThreadProcessId(hwnd, out pid);
+                        string procName = ResolveProcessNameCached(pid);
+                        if (procName.StartsWith("FnHotkey", StringComparison.OrdinalIgnoreCase))
+                        {
+                            ClipAndHideOemWindow(hwnd);
+                        }
+                    }
+                    return true;
+                }, IntPtr.Zero);
+            }
+            catch { }
         }
 
         private static void OnWinEventNotification(
@@ -555,7 +635,7 @@ namespace ModernFlyouts.Core
             if (string.Equals(cls, "FNHOTKEYCAPSLKNUMLK", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(cls, "FNForMonitorMic", StringComparison.OrdinalIgnoreCase))
             {
-                ShowWindow(hwnd, SW_HIDE);
+                ClipAndHideOemWindow(hwnd);
                 return;
             }
 
@@ -609,7 +689,7 @@ namespace ModernFlyouts.Core
                     string procName = ResolveProcessNameCached(pid);
                     if (procName.StartsWith("FnHotkey", StringComparison.OrdinalIgnoreCase))
                     {
-                        ShowWindow(hwnd, SW_HIDE);
+                        ClipAndHideOemWindow(hwnd);
                         var oemEvt = OemHotkeyOsdDetected;
                         if (oemEvt != null)
                         {
