@@ -49,7 +49,7 @@ jobs:
       manifest_signed: ${{ steps.collect.outputs.manifest_signed }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -189,7 +189,7 @@ jobs:
         working-directory: iOS
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Stamp iOS MARKETING_VERSION ${{ needs.resolve-version.outputs.version }}
         run: |
@@ -240,7 +240,7 @@ jobs:
       TAG: ${{ needs.resolve-version.outputs.tag }}
     steps:
       - name: Checkout repository (for commit changelog)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
