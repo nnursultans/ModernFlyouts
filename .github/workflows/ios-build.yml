@@ -46,7 +46,7 @@ jobs:
           zip -r SwiftFlyouts-iOS-unsigned.ipa Payload
 
       - name: Upload .ipa artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SwiftFlyouts-iOS-ipa
           path: iOS/SwiftFlyouts-iOS-unsigned.ipa
