@@ -299,6 +299,15 @@ namespace ModernFlyouts.UI
             if (IsVisible && includeVolume && AudioSection.Visibility == Visibility.Visible)
             {
                 _dismissGeneration++;
+                DateTime nowUtc = DateTime.UtcNow;
+                double msSinceLast = (nowUtc - _lastPresentUtc).TotalMilliseconds;
+                _isRapidAdjusting = (msSinceLast >= 0 && msSinceLast <= 650);
+                _lastPresentUtc = nowUtc;
+
+                if (NativeMethods.SupportsSystemBackdrop && _hwnd != IntPtr.Zero)
+                {
+                    NativeMethods.SetWindowCloaked(_hwnd, false);
+                }
                 OuterSurface.BeginAnimation(OpacityProperty, null);
                 SlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
                 OuterSurface.Opacity = 1.0;
@@ -655,15 +664,6 @@ namespace ModernFlyouts.UI
         {
             _hideTimer.Stop();
             if (IsMouseOver || _isDragging || _isUserSeeking) return;
-
-            bool volumeKeyHeld = (NativeMethods.GetAsyncKeyState(NativeMethods.VK_VOLUME_UP) & 0x8000) != 0
-                || (NativeMethods.GetAsyncKeyState(NativeMethods.VK_VOLUME_DOWN) & 0x8000) != 0;
-            if (volumeKeyHeld)
-            {
-                _isRapidAdjusting = true;
-                RestartHideTimer();
-                return;
-            }
 
             _isRapidAdjusting = false;
             DismissWithAnimation();
