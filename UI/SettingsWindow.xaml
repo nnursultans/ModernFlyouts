@@ -1005,6 +1005,22 @@
                         </Grid>
                     </Border>
 
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE895;" /></Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock x:Name="AutoUpdatesTitleText" Style="{StaticResource CardTitleStyle}" Text="Automatic Update Checks" />
+                                <TextBlock x:Name="AutoUpdatesDescText" Style="{StaticResource CardDescStyle}" Text="Check GitHub Releases in the background (disable for 100% offline mode)" />
+                            </StackPanel>
+                            <CheckBox x:Name="AutoUpdatesToggle" Grid.Column="2" Style="{StaticResource FluentToggleSwitchStyle}" Click="OnControlToggled" />
+                        </Grid>
+                    </Border>
+
                     <TextBlock x:Name="SecPresetsText" Style="{StaticResource SectionLabelStyle}" Text="Presets" />
 
                     <!-- Google Account Cloud Settings Sync Card -->

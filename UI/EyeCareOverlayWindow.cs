@@ -16,8 +16,20 @@ namespace ModernFlyouts.UI
     {
         private const int WS_EX_LAYERED = 0x00080000;
         private readonly Border _tintSurface;
+        private HwndSource _hwndSource;
         private bool _active;
         private bool _allowClose;
+        private int _closedFlag;
+
+        public bool IsHookInstalled
+        {
+            get { return _hwndSource != null && System.Threading.Interlocked.CompareExchange(ref _closedFlag, 0, 0) == 0; }
+        }
+
+        public bool IsWindowClosed
+        {
+            get { return System.Threading.Interlocked.CompareExchange(ref _closedFlag, 0, 0) != 0; }
+        }
 
         public EyeCareOverlayWindow()
         {
@@ -56,16 +68,17 @@ namespace ModernFlyouts.UI
                          | NativeMethods.WS_EX_NOACTIVATE;
                 NativeMethods.SetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE, new IntPtr(exStyle));
 
-                HwndSource src = HwndSource.FromHwnd(hwnd);
-                if (src != null)
+                _hwndSource = HwndSource.FromHwnd(hwnd);
+                if (_hwndSource != null)
                 {
-                    src.AddHook(WndProc);
+                    _hwndSource.AddHook(WndProc);
                 }
             }
         }
 
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
+            if (IsWindowClosed) return IntPtr.Zero;
             if (msg == NativeMethods.WM_MOUSEACTIVATE)
             {
                 handled = true;
@@ -76,6 +89,7 @@ namespace ModernFlyouts.UI
 
         public void SyncVirtualScreenBounds()
         {
+            if (IsWindowClosed) return;
             Left = SystemParameters.VirtualScreenLeft;
             Top = SystemParameters.VirtualScreenTop;
             Width = Math.Max(100, SystemParameters.VirtualScreenWidth);
@@ -84,6 +98,7 @@ namespace ModernFlyouts.UI
 
         public void UpdateTintBrush()
         {
+            if (IsWindowClosed) return;
             var s = AppSettings.Current;
             int pct = Math.Max(5, Math.Min(55, s.EyeCareIntensityPercent));
             // Map 5..55% comfort intensity to gentle translucent alpha 7..68 so text stays razor-sharp
@@ -111,6 +126,7 @@ namespace ModernFlyouts.UI
 
         public void SetFilterActive(bool shouldShow)
         {
+            if (IsWindowClosed) return;
             SyncVirtualScreenBounds();
             UpdateTintBrush();
 
@@ -130,7 +146,7 @@ namespace ModernFlyouts.UI
                 var fadeOut = new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(220));
                 fadeOut.Completed += (s, e) =>
                 {
-                    if (!_active && IsVisible) Hide();
+                    if (!IsWindowClosed && !_active && IsVisible) Hide();
                 };
                 _tintSurface.BeginAnimation(OpacityProperty, fadeOut);
             }
@@ -139,7 +155,41 @@ namespace ModernFlyouts.UI
         public void AllowClose()
         {
             _allowClose = true;
-            try { Close(); } catch { }
+            if (IsWindowClosed) return;
+            try
+            {
+                Close();
+            }
+            catch { }
+            finally
+            {
+                CleanupWindowHooks();
+            }
+        }
+
+        private void CleanupWindowHooks()
+        {
+            if (System.Threading.Interlocked.Exchange(ref _closedFlag, 1) != 0)
+            {
+                return;
+            }
+
+            _active = false;
+            try { _tintSurface.BeginAnimation(OpacityProperty, null); } catch { }
+
+            HwndSource src = _hwndSource;
+            _hwndSource = null;
+            if (src != null)
+            {
+                try { src.RemoveHook(WndProc); } catch { }
+                try { if (!src.IsDisposed) src.Dispose(); } catch { }
+            }
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            CleanupWindowHooks();
+            base.OnClosed(e);
         }
 
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)

@@ -3,12 +3,28 @@ bin/
 obj/
 Installer/obj/
 Packaging/MSIX/obj/
+Tests/**/bin/
+Tests/**/obj/
+TestResults/
 dist/
 
-# User-specific & IDE files
+# User-specific, IDE & runtime files
 *.user
 *.suo
 *.userosscache
 *.sln.docstates
 .vs/
 *.pdb
+
+# Local user settings, logs, credentials & signing keys (never commit)
+settings.xml
+settings.xml.bak
+cloud_mirror.xml
+google_account.dat
+google_client.dat
+error.log
+error.log.*
+*.pfx
+*.snk
+*.p12
+*.key

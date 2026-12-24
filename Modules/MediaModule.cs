@@ -52,10 +52,12 @@ namespace ModernFlyouts.Modules
 
     public sealed class MediaModule : IDisposable
     {
+        private readonly object _sessionGate = new object();
         private GlobalSystemMediaTransportControlsSessionManager _manager;
         private GlobalSystemMediaTransportControlsSession _activeSession;
         private int _selectedIndex = -1;
-        private bool _disposed;
+        private int _disposedInt;
+        private volatile bool _disposed;
         private long _refreshGeneration;
 
         public MediaSessionSnapshot LatestSnapshot { get; private set; }
@@ -70,8 +72,9 @@ namespace ModernFlyouts.Modules
                 {
                     StartSmtcBridge();
                 }
-                catch
+                catch (Exception ex)
                 {
+                    Logger.Warning("MediaModule.StartSmtcBridge", ex);
                 }
             }
         }
@@ -86,36 +89,50 @@ namespace ModernFlyouts.Modules
         {
             try
             {
-                _manager = await WinRtBridge.ToTask(GlobalSystemMediaTransportControlsSessionManager.RequestAsync()).ConfigureAwait(false);
-                if (_manager == null || _disposed) return;
+                var mgr = await WinRtBridge.ToTask(GlobalSystemMediaTransportControlsSessionManager.RequestAsync()).ConfigureAwait(false);
+                if (mgr == null || _disposed) return;
 
-                _manager.CurrentSessionChanged += OnCurrentSessionChanged;
-                _manager.SessionsChanged += OnSessionsChanged;
+                lock (_sessionGate)
+                {
+                    if (_disposed) return;
+                    _manager = mgr;
+                    _manager.CurrentSessionChanged += OnCurrentSessionChanged;
+                    _manager.SessionsChanged += OnSessionsChanged;
+                }
                 AttachTargetSession(followSystemCurrent: true);
                 await RefreshSnapshotAsync().ConfigureAwait(false);
             }
-            catch
+            catch (Exception ex)
             {
+                Logger.Warning("MediaModule.InitializeAsync", ex);
             }
         }
 
         private void OnCurrentSessionChanged(GlobalSystemMediaTransportControlsSessionManager sender, CurrentSessionChangedEventArgs args)
         {
+            if (_disposed) return;
             AttachTargetSession(followSystemCurrent: true);
             var refreshTask = RefreshSnapshotAsync();
         }
 
         private void OnSessionsChanged(GlobalSystemMediaTransportControlsSessionManager sender, SessionsChangedEventArgs args)
         {
+            if (_disposed) return;
             AttachTargetSession(followSystemCurrent: false);
             var refreshTask = RefreshSnapshotAsync();
         }
 
         private IReadOnlyList<GlobalSystemMediaTransportControlsSession> GetAllSessionsSafe()
         {
+            if (_disposed) return null;
             try
             {
-                if (_manager != null) return _manager.GetSessions();
+                GlobalSystemMediaTransportControlsSessionManager mgr;
+                lock (_sessionGate)
+                {
+                    mgr = _manager;
+                }
+                if (mgr != null) return mgr.GetSessions();
             }
             catch { }
             return null;
@@ -123,66 +140,74 @@ namespace ModernFlyouts.Modules
 
         private void AttachTargetSession(bool followSystemCurrent)
         {
-            DetachSession();
-            try
+            lock (_sessionGate)
             {
-                if (_manager == null) return;
-                var sessions = GetAllSessionsSafe();
-                int count = sessions != null ? sessions.Count : 0;
-
-                if (count == 0)
+                DetachSessionLocked();
+                if (_disposed || _manager == null) return;
+                try
                 {
-                    _selectedIndex = -1;
-                    _activeSession = null;
-                    return;
-                }
+                    var sessions = _manager.GetSessions();
+                    int count = sessions != null ? sessions.Count : 0;
 
-                if (followSystemCurrent || _selectedIndex < 0 || _selectedIndex >= count)
-                {
-                    var sysCur = _manager.GetCurrentSession();
-                    _selectedIndex = 0;
-                    if (sysCur != null)
+                    if (count == 0)
                     {
-                        for (int i = 0; i < count; i++)
+                        _selectedIndex = -1;
+                        _activeSession = null;
+                        return;
+                    }
+
+                    if (followSystemCurrent || _selectedIndex < 0 || _selectedIndex >= count)
+                    {
+                        var sysCur = _manager.GetCurrentSession();
+                        _selectedIndex = 0;
+                        if (sysCur != null)
                         {
-                            if (string.Equals(sessions[i].SourceAppUserModelId, sysCur.SourceAppUserModelId, StringComparison.OrdinalIgnoreCase))
+                            for (int i = 0; i < count; i++)
                             {
-                                _selectedIndex = i;
-                                break;
+                                if (string.Equals(sessions[i].SourceAppUserModelId, sysCur.SourceAppUserModelId, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    _selectedIndex = i;
+                                    break;
+                                }
                             }
                         }
+                        _activeSession = sysCur ?? sessions[0];
                     }
-                    _activeSession = sysCur ?? sessions[0];
-                }
-                else
-                {
-                    _activeSession = sessions[_selectedIndex];
-                }
+                    else
+                    {
+                        _activeSession = sessions[_selectedIndex];
+                    }
 
-                if (_activeSession != null)
-                {
-                    _activeSession.MediaPropertiesChanged += OnSessionMediaChanged;
-                    _activeSession.PlaybackInfoChanged += OnSessionPlaybackChanged;
-                    _activeSession.TimelinePropertiesChanged += OnSessionTimelineChanged;
+                    if (_activeSession != null && !_disposed)
+                    {
+                        _activeSession.MediaPropertiesChanged += OnSessionMediaChanged;
+                        _activeSession.PlaybackInfoChanged += OnSessionPlaybackChanged;
+                        _activeSession.TimelinePropertiesChanged += OnSessionTimelineChanged;
+                    }
                 }
-            }
-            catch
-            {
-                _activeSession = null;
+                catch
+                {
+                    _activeSession = null;
+                }
             }
         }
 
         public async Task SwitchSessionAsync(int delta)
         {
+            if (_disposed) return;
             try
             {
                 var sessions = GetAllSessionsSafe();
                 int count = sessions != null ? sessions.Count : 0;
                 if (count <= 1) return;
 
-                if (_selectedIndex < 0) _selectedIndex = 0;
-                _selectedIndex = (_selectedIndex + delta) % count;
-                if (_selectedIndex < 0) _selectedIndex += count;
+                lock (_sessionGate)
+                {
+                    if (_disposed) return;
+                    if (_selectedIndex < 0) _selectedIndex = 0;
+                    _selectedIndex = (_selectedIndex + delta) % count;
+                    if (_selectedIndex < 0) _selectedIndex += count;
+                }
 
                 AttachTargetSession(followSystemCurrent: false);
                 await RefreshSnapshotAsync().ConfigureAwait(false);
@@ -190,7 +215,7 @@ namespace ModernFlyouts.Modules
             catch { }
         }
 
-        private void DetachSession()
+        private void DetachSessionLocked()
         {
             if (_activeSession != null)
             {
@@ -207,16 +232,19 @@ namespace ModernFlyouts.Modules
 
         private void OnSessionMediaChanged(GlobalSystemMediaTransportControlsSession sender, MediaPropertiesChangedEventArgs args)
         {
+            if (_disposed) return;
             var refreshTask = RefreshSnapshotAsync();
         }
 
         private void OnSessionPlaybackChanged(GlobalSystemMediaTransportControlsSession sender, PlaybackInfoChangedEventArgs args)
         {
+            if (_disposed) return;
             var refreshTask = RefreshSnapshotAsync();
         }
 
         private void OnSessionTimelineChanged(GlobalSystemMediaTransportControlsSession sender, TimelinePropertiesChangedEventArgs args)
         {
+            if (_disposed) return;
             var refreshTask = RefreshSnapshotAsync();
         }
 
@@ -371,11 +399,13 @@ namespace ModernFlyouts.Modules
 
         private void PublishSnapshot(MediaSessionSnapshot snapshot)
         {
+            if (_disposed) return;
             LatestSnapshot = snapshot;
             if (Application.Current != null)
             {
                 Application.Current.Dispatcher.BeginInvoke(new Action(() =>
                 {
+                    if (_disposed) return;
                     var handler = MediaUpdated;
                     if (handler != null)
                     {
@@ -387,12 +417,17 @@ namespace ModernFlyouts.Modules
 
         private GlobalSystemMediaTransportControlsSession ResolveSession()
         {
-            if (_activeSession != null) return _activeSession;
-            return _manager != null ? _manager.GetCurrentSession() : null;
+            if (_disposed) return null;
+            lock (_sessionGate)
+            {
+                if (_activeSession != null) return _activeSession;
+                return _manager != null ? _manager.GetCurrentSession() : null;
+            }
         }
 
         public async Task TogglePlayPauseAsync()
         {
+            if (_disposed) return;
             try
             {
                 var s = ResolveSession();
@@ -404,6 +439,7 @@ namespace ModernFlyouts.Modules
 
         public async Task SkipNextAsync()
         {
+            if (_disposed) return;
             try
             {
                 var s = ResolveSession();
@@ -414,6 +450,7 @@ namespace ModernFlyouts.Modules
 
         public async Task SkipPreviousAsync()
         {
+            if (_disposed) return;
             try
             {
                 var s = ResolveSession();
@@ -424,6 +461,7 @@ namespace ModernFlyouts.Modules
 
         public async Task SeekToSecondsAsync(double seconds)
         {
+            if (_disposed) return;
             try
             {
                 var s = ResolveSession();
@@ -439,6 +477,7 @@ namespace ModernFlyouts.Modules
 
         public async Task ToggleShuffleAsync()
         {
+            if (_disposed) return;
             try
             {
                 var s = ResolveSession();
@@ -454,6 +493,7 @@ namespace ModernFlyouts.Modules
 
         public async Task CycleRepeatAsync()
         {
+            if (_disposed) return;
             try
             {
                 var s = ResolveSession();
@@ -472,14 +512,24 @@ namespace ModernFlyouts.Modules
 
         public void Dispose()
         {
-            _disposed = true;
-            DetachSession();
-            if (_manager != null)
+            if (Interlocked.Exchange(ref _disposedInt, 1) != 0)
             {
-                try { _manager.CurrentSessionChanged -= OnCurrentSessionChanged; } catch { }
-                try { _manager.SessionsChanged -= OnSessionsChanged; } catch { }
+                return;
+            }
+            _disposed = true;
+            GlobalSystemMediaTransportControlsSessionManager mgr;
+            lock (_sessionGate)
+            {
+                DetachSessionLocked();
+                mgr = _manager;
                 _manager = null;
             }
+            if (mgr != null)
+            {
+                try { mgr.CurrentSessionChanged -= OnCurrentSessionChanged; } catch { }
+                try { mgr.SessionsChanged -= OnSessionsChanged; } catch { }
+            }
+            MediaUpdated = null;
         }
     }
 }

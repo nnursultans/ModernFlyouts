@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to **SwiftFlyouts** are documented in this file.
+
+## [Unreleased]
+
+### Security Hardening
+- **Logger Security Hardening (`Core/Logger.cs`):** Added `INFO`, `WARNING`, `ERROR`, and `CRITICAL` levels; centralized `SanitizeMessage` redacting OAuth tokens (`access_token`, `refresh_token`), `client_secret`, `Bearer`/`Authorization` headers, authorization codes, passwords, and email addresses; added 256 KB × 3 log rotation (`error.log.1..3`) with `FileStream.Flush(true)` and thread-safe writes.
+- **XML Security Hardening (`Core/AppSettings.cs`, `Core/GoogleAccountSync.cs`):** Replaced all raw `XmlSerializer.Deserialize(Stream)` calls with `DeserializeSafe` / `LoadFromFileSafe` (`DtdProcessing.Prohibit`, `XmlResolver = null`, `MaxCharactersInDocument = 262144`, `MaxCharactersFromEntities = 0`, 256 KB file-size limit) and pre-validated cloud XML before updating `cloud_mirror.xml`.
+- **UpdateChecker Security Hardening (`Core/UpdateChecker.cs`):** Replaced `WebClient` with explicit per-redirect HTTPS validation (`AllowAutoRedirect = false`) restricted to official GitHub hosts (blocking HTTP, IP literals, `localhost`, and untrusted domains), strict semantic-version tag validation, fail-closed RSA-SHA256 verification of `SHA256SUMS.txt.sig`, constant-time SHA-256 verification, Win32 `WinVerifyTrust` Authenticode + publisher checks, isolated per-user staging (`%LOCALAPPDATA%\SwiftFlyoutsSync\Updates`), size caps, cancellation support, and `AutoCheckUpdatesEnabled` control.
+- **GoogleAccountSync Security Hardening (`Core/GoogleAccountSync.cs`):** Hardened loopback OAuth callback validation (`HTTP GET` only, exact callback path, constant-time `state`, single-use replay protection, auth timeout, `try/finally` `HttpListener` cleanup), automatic `invalid_grant` credential reset without dropping valid tokens on transient network errors, transparent legacy plaintext → DPAPI migration, `GoogleAutoSyncEnabled` enforcement, and centralized `Shutdown()`.
+
+### Reliability & Bug Fixes
+- **Application Lifecycle & Thread Safety (`App.xaml.cs`, `Core/NativeMethods.cs`, `Modules/*`, `UI/EyeCareOverlayWindow.cs`):** Added idempotent `CleanupResources()` / `OnExit()` with `_appShutdownCts` cancellation for IPC pipe and background tasks, unsubscribed static event handlers, synchronized `NativeMethods` (`_clippedOemHwnds`, `PidNameCache`), `AirplaneModeModule` (`_trackedRadios`), `TouchpadModule` & `BrightnessModule` (WMI watchers), and `MediaModule` (`_activeSession`), and ensured `EyeCareOverlayWindow` removes its `WndProc` hook and disposes `HwndSource` on close.
+- **Exception Handling & Settings Validation (`App.xaml.cs`, `Core/AppSettings.cs`, `Modules/*`):** Added `IsFatalException` check in `DispatcherUnhandledException` (fatal errors are logged as `CRITICAL` and not silently swallowed), wrapped `async void` event handlers, added `AccentColorMode` whitelist, fixed `TargetMonitor` validation to preserve `"Screen:N"` multi-monitor selections, and implemented `SaveAtomicWithBackup` (`settings.xml.bak`) + `LoadWithBackupRecovery`.
+
+### Testing, CI/CD & Documentation
+- **Automated Test Suite (`Tests/SwiftFlyouts.Tests`):** Added 76 xUnit unit tests targeting `net48` with mock HTTP transports and fake WMI/MediaSession harnesses covering XML/XXE, Logger sanitization/rotation, UpdateChecker redirects/signatures, Google OAuth/DPAPI, lifecycle/thread safety, and settings recovery.
+- **CI/CD & Automation (`.github/`):** Added PR CI workflow (`ci.yml`), hardened `release.yml` (unit tests gate, `SHA256SUMS.txt` + `SHA256SUMS.txt.sig` self-verification, Draft Release gate when unsigned), added `dependabot.yml`, YAML Issue Forms (`bug_report.yml`, `feature_request.yml`, `config.yml`), `pull_request_template.md`, and hardened `.gitignore`.
+- **Documentation:** Added `docs/ARCHITECTURE.md` (with Mermaid diagram), `SECURITY.md`, `CONTRIBUTING.md`, updated `PRIVACY.md` and `README.md`.
+
+## [1.7.6]
+- Baseline open-source release prior to the security and stability hardening cycle (Windows 10/11 WPF Fluent OSD, hardware modules, Eye-Care adaptive palette, optional Google Account Sync, Setup Installer, MSIX packaging, and SwiftUI iOS companion).

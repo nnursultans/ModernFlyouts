@@ -91,6 +91,7 @@ namespace ModernFlyouts.Modules
         private static extern uint MapVirtualKey(uint uCode, uint uMapType);
 
         private readonly DispatcherTimer _pollTimer;
+        private readonly object _watcherGate = new object();
         private ManagementEventWatcher _lenovoKeyLockWatcher;
         private ManagementEventWatcher _lenovoUtilityWatcher;
         private bool _lastEnabled = true;
@@ -99,6 +100,7 @@ namespace ModernFlyouts.Modules
         private bool? _lastGameZoneTpLocked;
         private bool _hasInitial;
         private bool _toggling;
+        private int _disposedInt;
         private volatile bool _disposed;
         private DateTime _suppressExternalUntil = DateTime.MinValue;
 
@@ -155,35 +157,64 @@ namespace ModernFlyouts.Modules
             // Lenovo LOQ / Legion laptops (e.g. LOQ 15IAX9 Fn+F8) toggle Touchpad Lock in the EC
             // and emit root\WMI LENOVO_GAMEZONE_KEYLOCK_STATUS_EVENT (bit 1 = Touchpad locked)
             // without changing Windows SPI_GETTOUCHPADPARAMETERS.
+            if (_disposed) return;
+            ManagementEventWatcher keyWatcher = null;
             try
             {
                 var scope = new ManagementScope(@"\\.\root\WMI");
                 var keyLockQuery = new WqlEventQuery("SELECT * FROM LENOVO_GAMEZONE_KEYLOCK_STATUS_EVENT");
-                _lenovoKeyLockWatcher = new ManagementEventWatcher(scope, keyLockQuery);
-                _lenovoKeyLockWatcher.EventArrived += OnLenovoKeyLockEventArrived;
-                _lenovoKeyLockWatcher.Start();
+                keyWatcher = new ManagementEventWatcher(scope, keyLockQuery);
+                keyWatcher.EventArrived += OnLenovoKeyLockEventArrived;
+                keyWatcher.Start();
+
+                lock (_watcherGate)
+                {
+                    if (_disposed)
+                    {
+                        keyWatcher.EventArrived -= OnLenovoKeyLockEventArrived;
+                        DisposeWatcher(ref keyWatcher);
+                        return;
+                    }
+                    _lenovoKeyLockWatcher = keyWatcher;
+                    keyWatcher = null;
+                }
             }
             catch
             {
-                DisposeWatcher(ref _lenovoKeyLockWatcher);
+                DisposeWatcher(ref keyWatcher);
             }
 
+            if (_disposed) return;
+            ManagementEventWatcher utilWatcher = null;
             try
             {
                 var scope = new ManagementScope(@"\\.\root\WMI");
                 var utilQuery = new WqlEventQuery("SELECT * FROM LENOVO_UTILITY_EVENT");
-                _lenovoUtilityWatcher = new ManagementEventWatcher(scope, utilQuery);
-                _lenovoUtilityWatcher.EventArrived += OnLenovoUtilityEventArrived;
-                _lenovoUtilityWatcher.Start();
+                utilWatcher = new ManagementEventWatcher(scope, utilQuery);
+                utilWatcher.EventArrived += OnLenovoUtilityEventArrived;
+                utilWatcher.Start();
+
+                lock (_watcherGate)
+                {
+                    if (_disposed)
+                    {
+                        utilWatcher.EventArrived -= OnLenovoUtilityEventArrived;
+                        DisposeWatcher(ref utilWatcher);
+                        return;
+                    }
+                    _lenovoUtilityWatcher = utilWatcher;
+                    utilWatcher = null;
+                }
             }
             catch
             {
-                DisposeWatcher(ref _lenovoUtilityWatcher);
+                DisposeWatcher(ref utilWatcher);
             }
         }
 
         private void OnLenovoKeyLockEventArrived(object sender, EventArrivedEventArgs e)
         {
+            if (_disposed) return;
             try
             {
                 if (e == null || e.NewEvent == null) return;
@@ -225,12 +256,16 @@ namespace ModernFlyouts.Modules
 
         private void OnLenovoUtilityEventArrived(object sender, EventArrivedEventArgs e)
         {
+            if (_disposed) return;
             try
             {
                 var app = Application.Current;
                 if (app != null)
                 {
-                    app.Dispatcher.BeginInvoke(new Action(() => NotifyOemOsdDetected()));
+                    app.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (!_disposed) NotifyOemOsdDetected();
+                    }));
                 }
             }
             catch { }
@@ -429,14 +464,20 @@ namespace ModernFlyouts.Modules
 
         public async void NotifyOemOsdDetected()
         {
+            if (_disposed) return;
             try
             {
                 await Task.Delay(50);
+                if (_disposed) return;
                 PollImmediate();
                 await Task.Delay(140);
+                if (_disposed) return;
                 PollImmediate();
             }
-            catch { }
+            catch (Exception ex)
+            {
+                ModernFlyouts.Core.Logger.Warning("TouchpadModule.NotifyOemOsdDetected", ex);
+            }
         }
 
         /// <summary>
@@ -446,7 +487,7 @@ namespace ModernFlyouts.Modules
         /// </summary>
         public async Task HandleHardwareTouchpadKeyAsync(int vk)
         {
-            if (_toggling) return;
+            if (_disposed || _toggling) return;
             _toggling = true;
             try
             {
@@ -502,7 +543,7 @@ namespace ModernFlyouts.Modules
 
         public async Task ToggleAndNotifyAsync()
         {
-            if (_toggling) return;
+            if (_disposed || _toggling) return;
             _toggling = true;
             try
             {
@@ -591,19 +632,33 @@ namespace ModernFlyouts.Modules
 
         public void Dispose()
         {
-            _disposed = true;
+            if (System.Threading.Interlocked.Exchange(ref _disposedInt, 1) != 0)
+            {
+                return;
+            }
+            ManagementEventWatcher keyW;
+            ManagementEventWatcher utilW;
+            lock (_watcherGate)
+            {
+                _disposed = true;
+                keyW = _lenovoKeyLockWatcher;
+                _lenovoKeyLockWatcher = null;
+                utilW = _lenovoUtilityWatcher;
+                _lenovoUtilityWatcher = null;
+            }
             _pollTimer.Stop();
             _pollTimer.Tick -= OnPollTick;
-            if (_lenovoKeyLockWatcher != null)
+            if (keyW != null)
             {
-                _lenovoKeyLockWatcher.EventArrived -= OnLenovoKeyLockEventArrived;
-                DisposeWatcher(ref _lenovoKeyLockWatcher);
+                keyW.EventArrived -= OnLenovoKeyLockEventArrived;
+                DisposeWatcher(ref keyW);
             }
-            if (_lenovoUtilityWatcher != null)
+            if (utilW != null)
             {
-                _lenovoUtilityWatcher.EventArrived -= OnLenovoUtilityEventArrived;
-                DisposeWatcher(ref _lenovoUtilityWatcher);
+                utilW.EventArrived -= OnLenovoUtilityEventArrived;
+                DisposeWatcher(ref utilW);
             }
+            StateChanged = null;
         }
     }
 }

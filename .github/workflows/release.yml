@@ -12,7 +12,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ inputs.tag || github.ref_name }}
@@ -21,6 +21,7 @@ concurrency:
 jobs:
   resolve-version:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       tag: ${{ steps.ver.outputs.tag }}
       version: ${{ steps.ver.outputs.version }}
@@ -42,9 +43,15 @@ jobs:
   build-windows:
     needs: resolve-version
     runs-on: windows-latest
+    timeout-minutes: 25
+    outputs:
+      signed: ${{ steps.sign.outputs.signed }}
+      manifest_signed: ${{ steps.collect.outputs.manifest_signed }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Stamp release version ${{ needs.resolve-version.outputs.version }}
         shell: pwsh
@@ -84,23 +91,89 @@ jobs:
             }
           }
 
+      - name: Setup .NET SDK (for unit tests)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
       - name: Build Windows portable EXE and Setup Wizard
         shell: pwsh
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File Installer\build_installer.ps1
+
+      - name: Run unit tests before packaging release
+        run: dotnet test Tests/SwiftFlyouts.Tests/SwiftFlyouts.Tests.csproj -c Release --verbosity minimal
+
+      - name: Sign Windows binaries (when Authenticode certificate secrets are configured)
+        id: sign
+        shell: pwsh
+        env:
+          SIGNING_CERT_PFX_BASE64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
+          SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:SIGNING_CERT_PFX_BASE64)) {
+            Write-Host "::warning::No code-signing certificate configured. Release will be created as DRAFT to prevent automatic unsigned production publication."
+            "signed=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            exit 0
+          }
+          $pfxPath = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          [System.IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:SIGNING_CERT_PFX_BASE64))
+          try {
+            $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+            if (-not $signtool) { throw "signtool.exe not found" }
+            & $signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f $pfxPath /p $env:SIGNING_CERT_PASSWORD "bin\Release\SwiftFlyouts.exe" "dist\SwiftFlyouts_Setup.exe"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            "signed=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          } finally {
+            if (Test-Path $pfxPath) { Remove-Item $pfxPath -Force }
+          }
 
       - name: Build Windows MSIX package
         shell: pwsh
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File Packaging\MSIX\build_msix.ps1 -Version "${{ needs.resolve-version.outputs.version4 }}"
 
-      - name: Collect Windows artifacts
+      - name: Collect Windows artifacts and generate SHA256SUMS.txt
+        id: collect
         shell: pwsh
+        env:
+          RELEASE_MANIFEST_SIGNING_KEY_XML: ${{ secrets.RELEASE_MANIFEST_SIGNING_KEY_XML }}
         run: |
+          if (-not (Test-Path "bin\Release\SwiftFlyouts.exe")) { throw "Missing bin\Release\SwiftFlyouts.exe" }
+          if (-not (Test-Path "dist\SwiftFlyouts_Setup.exe")) { throw "Missing dist\SwiftFlyouts_Setup.exe" }
+
           New-Item -ItemType Directory -Path release-win -Force | Out-Null
           Copy-Item "bin\Release\SwiftFlyouts.exe" "release-win\SwiftFlyouts.exe"
           Copy-Item "dist\SwiftFlyouts_Setup.exe" "release-win\SwiftFlyouts_Setup.exe"
           Copy-Item "dist\*.msix" "release-win\"
+
+          $lines = @("# SwiftFlyouts ${{ needs.resolve-version.outputs.tag }} SHA-256 Checksums")
+          Get-ChildItem "release-win" -File | Sort-Object Name | ForEach-Object {
+            $h = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $lines += "$h  $($_.Name)"
+          }
+          [System.IO.File]::WriteAllLines("release-win\SHA256SUMS.txt", $lines, [System.Text.UTF8Encoding]::new($false))
+          Get-Content "release-win\SHA256SUMS.txt"
+
+          if (-not [string]::IsNullOrWhiteSpace($env:RELEASE_MANIFEST_SIGNING_KEY_XML)) {
+            $manifestBytes = [System.IO.File]::ReadAllBytes("release-win\SHA256SUMS.txt")
+            $rsa = New-Object System.Security.Cryptography.RSACryptoServiceProvider
+            try {
+              $rsa.PersistKeyInCsp = $false
+              $rsa.FromXmlString($env:RELEASE_MANIFEST_SIGNING_KEY_XML)
+              $sigBytes = $rsa.SignData($manifestBytes, [System.Security.Cryptography.CryptoConfig]::MapNameToOID("SHA256"))
+              $verified = $rsa.VerifyData($manifestBytes, [System.Security.Cryptography.CryptoConfig]::MapNameToOID("SHA256"), $sigBytes)
+              if (-not $verified) { throw "Self-verification of SHA256SUMS.txt.sig FAILED!" }
+              [System.IO.File]::WriteAllText("release-win\SHA256SUMS.txt.sig", [Convert]::ToBase64String($sigBytes), [System.Text.UTF8Encoding]::new($false))
+              Write-Host "Signed and verified SHA256SUMS.txt -> SHA256SUMS.txt.sig"
+              "manifest_signed=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            } finally {
+              $rsa.Dispose()
+            }
+          } else {
+            Write-Host "::warning::RELEASE_MANIFEST_SIGNING_KEY_XML secret is not set; SHA256SUMS.txt.sig was not generated. Release will remain DRAFT."
+            "manifest_signed=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          }
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
@@ -159,6 +232,9 @@ jobs:
     if: always() && needs.resolve-version.result == 'success' && needs.build-windows.result == 'success'
     needs: [resolve-version, build-windows, build-ios]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TAG: ${{ needs.resolve-version.outputs.tag }}
@@ -211,10 +287,17 @@ jobs:
               echo "- **SwiftFlyouts-iOS-unsigned.ipa** — Unsigned iOS 16.2+ package (${TAG})."
             } > release_notes.md
 
+            DRAFT_FLAG=""
+            if [ "${{ needs.build-windows.outputs.signed }}" != "true" ] || [ "${{ needs.build-windows.outputs.manifest_signed }}" != "true" ]; then
+              DRAFT_FLAG="--draft"
+              echo "Creating DRAFT release because Authenticode and/or manifest signature is not configured."
+            fi
+
             gh release create "$TAG" \
               --repo "${{ github.repository }}" \
               --title "SwiftFlyouts $TAG" \
               --notes-file release_notes.md \
+              $DRAFT_FLAG \
               --latest
           else
             # Remove any outdated .msix assets with a different filename before uploading fresh ones

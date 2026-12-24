@@ -19,7 +19,13 @@ namespace ModernFlyouts
         private const string PipeName = "ModernFlyouts_IPC_Pipe_v1";
 
         private Mutex _singleInstanceMutex;
-        private bool _ipcRunning;
+        private volatile bool _ipcRunning;
+        private readonly object _ipcGate = new object();
+        private NamedPipeServerStream _activeIpcServer;
+        private readonly CancellationTokenSource _appShutdownCts = new CancellationTokenSource();
+        private int _cleanedUp;
+        private EventHandler _appSettingsChangedHandler;
+        private EventHandler _oemHotkeyOsdHandler;
         private AudioModule _audioModule;
         private MediaModule _mediaModule;
         private BrightnessModule _brightnessModule;
@@ -56,17 +62,38 @@ namespace ModernFlyouts
 
             DispatcherUnhandledException += (s, args) =>
             {
-                Logger.Error("UI thread", args.Exception);
-                args.Handled = true;
+                try
+                {
+                    if (IsFatalException(args.Exception))
+                    {
+                        Logger.Critical("Fatal UI thread exception", args.Exception);
+                        args.Handled = false;
+                        return;
+                    }
+                    Logger.Error("UI thread exception", args.Exception);
+                    args.Handled = true;
+                }
+                catch
+                {
+                    // Never allow the unhandled exception handler itself to throw
+                }
             };
             AppDomain.CurrentDomain.UnhandledException += (s, args) =>
             {
-                Logger.Error("Unhandled", args.ExceptionObject as Exception);
+                try
+                {
+                    Logger.Critical("Unhandled AppDomain exception", args.ExceptionObject as Exception);
+                }
+                catch { }
             };
             System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (s, args) =>
             {
-                Logger.Error("Task", args.Exception);
-                args.SetObserved();
+                try
+                {
+                    Logger.Error("Unobserved background task exception", args.Exception);
+                    args.SetObserved();
+                }
+                catch { }
             };
             SessionEnding += OnSessionEnding;
 
@@ -117,8 +144,16 @@ namespace ModernFlyouts
                 _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted);
             _trayManager.OpenSettingsRequested += (s, args) => ShowSettingsWindow();
             _trayManager.ToggleMicRequested += (s, args) => _microphoneModule.ToggleMuteAndNotifyFlyout();
-            _trayManager.ToggleTouchpadRequested += async (s, args) => await _touchpadModule.ToggleAndNotifyAsync();
-            _trayManager.ToggleAirplaneRequested += async (s, args) => await _airplaneModule.ToggleAirplaneModeAsync();
+            _trayManager.ToggleTouchpadRequested += async (s, args) =>
+            {
+                try { if (_touchpadModule != null) await _touchpadModule.ToggleAndNotifyAsync(); }
+                catch (Exception ex) { Logger.Warning("Tray.ToggleTouchpad", ex); }
+            };
+            _trayManager.ToggleAirplaneRequested += async (s, args) =>
+            {
+                try { if (_airplaneModule != null) await _airplaneModule.ToggleAirplaneModeAsync(); }
+                catch (Exception ex) { Logger.Warning("Tray.ToggleAirplane", ex); }
+            };
             _trayManager.ProjectionModeRequested += (s, mode) => _displayModule.SetProjectionMode(mode, triggerFlyout: true);
             _trayManager.ExitRequested += (s, args) => ExitApplication();
             _trayManager.UpdateBalloonClicked += (s, info) => ShowUpdateInsideSettings(info);
@@ -185,43 +220,72 @@ namespace ModernFlyouts
 
         private void StartIpcServer()
         {
+            if (_ipcRunning || _appShutdownCts.IsCancellationRequested) return;
             _ipcRunning = true;
+            CancellationToken ct = _appShutdownCts.Token;
             var ipcTask = Task.Run(async () =>
             {
-                while (_ipcRunning)
+                while (_ipcRunning && !ct.IsCancellationRequested)
                 {
                     bool hadError = false;
                     try
                     {
                         using (var server = new NamedPipeServerStream(PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous))
                         {
-                            await Task.Factory.FromAsync(server.BeginWaitForConnection, server.EndWaitForConnection, null).ConfigureAwait(false);
-                            if (!_ipcRunning) break;
-
-                            using (var ms = new MemoryStream())
+                            lock (_ipcGate)
                             {
-                                byte[] buf = new byte[1024];
-                                int read;
-                                while ((read = server.Read(buf, 0, buf.Length)) > 0)
+                                if (!_ipcRunning || ct.IsCancellationRequested) break;
+                                _activeIpcServer = server;
+                            }
+                            try
+                            {
+                                using (ct.Register(() => { try { server.Dispose(); } catch { } }))
                                 {
-                                    ms.Write(buf, 0, read);
+                                    await Task.Factory.FromAsync(server.BeginWaitForConnection, server.EndWaitForConnection, null).ConfigureAwait(false);
                                 }
-                                string msg = Encoding.UTF8.GetString(ms.ToArray()).Trim();
-                                if (!string.IsNullOrWhiteSpace(msg))
+                                if (!_ipcRunning || ct.IsCancellationRequested) break;
+
+                                using (var ms = new MemoryStream())
                                 {
-                                    var disp = Dispatcher.BeginInvoke(new Action(() => HandleIncomingPayload(msg)));
+                                    byte[] buf = new byte[1024];
+                                    int read;
+                                    while ((read = server.Read(buf, 0, buf.Length)) > 0)
+                                    {
+                                        if (ms.Length + read > 8192) break;
+                                        ms.Write(buf, 0, read);
+                                    }
+                                    string msg = Encoding.UTF8.GetString(ms.ToArray()).Trim();
+                                    if (!string.IsNullOrWhiteSpace(msg) && !_appShutdownCts.IsCancellationRequested)
+                                    {
+                                        var disp = Dispatcher.BeginInvoke(new Action(() => HandleIncomingPayload(msg)));
+                                    }
+                                }
+                            }
+                            finally
+                            {
+                                lock (_ipcGate)
+                                {
+                                    if (ReferenceEquals(_activeIpcServer, server))
+                                    {
+                                        _activeIpcServer = null;
+                                    }
                                 }
                             }
                         }
                     }
-                    catch
+                    catch (Exception ex)
                     {
+                        if (_ipcRunning && !ct.IsCancellationRequested)
+                        {
+                            Logger.Warning("IPC server loop error (" + ex.GetType().Name + ")");
+                        }
                         hadError = true;
                     }
 
-                    if (hadError && _ipcRunning)
+                    if (hadError && _ipcRunning && !ct.IsCancellationRequested)
                     {
-                        await Task.Delay(300).ConfigureAwait(false);
+                        try { await Task.Delay(300, ct).ConfigureAwait(false); }
+                        catch (OperationCanceledException) { break; }
                     }
                 }
             });
@@ -326,21 +390,29 @@ namespace ModernFlyouts
 
             _lockKeysModule.MediaKeyIntercepted += async (s, args) =>
             {
-                if (args.VirtualKey == NativeMethods.VK_MEDIA_PLAY_PAUSE || args.VirtualKey == NativeMethods.VK_MEDIA_STOP)
+                try
                 {
-                    await _mediaModule.TogglePlayPauseAsync();
+                    if (_mediaModule == null) return;
+                    if (args.VirtualKey == NativeMethods.VK_MEDIA_PLAY_PAUSE || args.VirtualKey == NativeMethods.VK_MEDIA_STOP)
+                    {
+                        await _mediaModule.TogglePlayPauseAsync();
+                    }
+                    else if (args.VirtualKey == NativeMethods.VK_MEDIA_NEXT_TRACK)
+                    {
+                        await _mediaModule.SkipNextAsync();
+                    }
+                    else if (args.VirtualKey == NativeMethods.VK_MEDIA_PREV_TRACK)
+                    {
+                        await _mediaModule.SkipPreviousAsync();
+                    }
+                    await _mediaModule.RefreshSnapshotAsync();
+                    bool includeVolume = AppSettings.Current.ShowVolumeOnMediaKeys;
+                    if (_flyoutWindow != null && _audioModule != null)
+                    {
+                        _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted, includeVolume);
+                    }
                 }
-                else if (args.VirtualKey == NativeMethods.VK_MEDIA_NEXT_TRACK)
-                {
-                    await _mediaModule.SkipNextAsync();
-                }
-                else if (args.VirtualKey == NativeMethods.VK_MEDIA_PREV_TRACK)
-                {
-                    await _mediaModule.SkipPreviousAsync();
-                }
-                await _mediaModule.RefreshSnapshotAsync();
-                bool includeVolume = AppSettings.Current.ShowVolumeOnMediaKeys;
-                _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted, includeVolume);
+                catch (Exception ex) { Logger.Warning("MediaKeyIntercepted", ex); }
             };
 
             _audioModule.StateChanged += (s, args) =>
@@ -444,7 +516,7 @@ namespace ModernFlyouts
                 }
             };
 
-            AppSettings.SettingsChanged += (s, args) =>
+            _appSettingsChangedHandler = (s, args) =>
             {
                 if (_eyeCareOverlay != null && _eyeCareModule != null)
                 {
@@ -452,29 +524,39 @@ namespace ModernFlyouts
                     _eyeCareOverlay.SetFilterActive(_eyeCareModule.ShouldFilterScreen);
                 }
             };
+            AppSettings.SettingsChanged += _appSettingsChangedHandler;
 
             _lockKeysModule.MicMuteHotkeyTriggered += (s, args) =>
             {
-                _microphoneModule.ToggleMuteAndNotifyFlyout();
+                if (_microphoneModule != null) _microphoneModule.ToggleMuteAndNotifyFlyout();
             };
 
             _lockKeysModule.TouchpadToggleHotkeyTriggered += async (s, args) =>
             {
-                await _touchpadModule.ToggleAndNotifyAsync();
+                try
+                {
+                    if (_touchpadModule != null) await _touchpadModule.ToggleAndNotifyAsync();
+                }
+                catch (Exception ex) { Logger.Warning("TouchpadToggleHotkeyTriggered", ex); }
             };
 
             _lockKeysModule.TouchpadHardwareKeyTriggered += async (s, vk) =>
             {
-                await _touchpadModule.HandleHardwareTouchpadKeyAsync(vk);
+                try
+                {
+                    if (_touchpadModule != null) await _touchpadModule.HandleHardwareTouchpadKeyAsync(vk);
+                }
+                catch (Exception ex) { Logger.Warning("TouchpadHardwareKeyTriggered", ex); }
             };
 
-            NativeMethods.OemHotkeyOsdDetected += (s, args) =>
+            _oemHotkeyOsdHandler = (s, args) =>
             {
                 if (_touchpadModule != null)
                 {
                     _touchpadModule.NotifyOemOsdDetected();
                 }
             };
+            NativeMethods.OemHotkeyOsdDetected += _oemHotkeyOsdHandler;
 
             _lockKeysModule.ProjectHotkeyTriggered += (s, args) =>
             {
@@ -493,16 +575,53 @@ namespace ModernFlyouts
 
             _lockKeysModule.MediaOnlyKeyTriggered += async (s, args) =>
             {
-                await _mediaModule.RefreshSnapshotAsync();
-                bool includeVolume = AppSettings.Current.ShowVolumeOnMediaKeys;
-                _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted, includeVolume);
+                try
+                {
+                    if (_mediaModule != null) await _mediaModule.RefreshSnapshotAsync();
+                    bool includeVolume = AppSettings.Current.ShowVolumeOnMediaKeys;
+                    if (_flyoutWindow != null && _audioModule != null)
+                    {
+                        _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted, includeVolume);
+                    }
+                }
+                catch (Exception ex) { Logger.Warning("MediaOnlyKeyTriggered", ex); }
             };
 
             _lockKeysModule.QuickSummonTriggered += async (s, args) =>
             {
-                await _mediaModule.RefreshSnapshotAsync();
-                _audioModule.RefreshAndNotify(triggerFlyout: true);
+                try
+                {
+                    if (_mediaModule != null) await _mediaModule.RefreshSnapshotAsync();
+                    if (_audioModule != null) _audioModule.RefreshAndNotify(triggerFlyout: true);
+                }
+                catch (Exception ex) { Logger.Warning("QuickSummonTriggered", ex); }
             };
+        }
+
+        public static bool IsFatalException(Exception ex)
+        {
+            if (ex == null) return false;
+            if (ex is OutOfMemoryException ||
+                ex is StackOverflowException ||
+                ex is AccessViolationException ||
+                ex is AppDomainUnloadedException ||
+                ex is BadImageFormatException ||
+                ex is CannotUnloadAppDomainException ||
+                ex is ThreadAbortException)
+            {
+                return true;
+            }
+
+            var agg = ex as AggregateException;
+            if (agg != null)
+            {
+                foreach (var inner in agg.InnerExceptions)
+                {
+                    if (IsFatalException(inner)) return true;
+                }
+            }
+
+            return ex.InnerException != null && IsFatalException(ex.InnerException);
         }
 
         private void StartBackgroundUpdateCheck()
@@ -521,20 +640,26 @@ namespace ModernFlyouts
 
         private void CheckForUpdateInBackground(int initialDelayMs)
         {
+            if (!AppSettings.Current.AutoCheckUpdatesEnabled || _appShutdownCts.IsCancellationRequested) return;
+            CancellationToken ct = _appShutdownCts.Token;
+
             Task.Run(async () =>
             {
                 try
                 {
                     if (initialDelayMs > 0)
                     {
-                        await Task.Delay(initialDelayMs).ConfigureAwait(false);
+                        await Task.Delay(initialDelayMs, ct).ConfigureAwait(false);
                     }
-                    var info = await UpdateChecker.CheckForUpdateAsync().ConfigureAwait(false);
-                    if (info != null && !string.Equals(info.TagName, _notifiedUpdateTag, StringComparison.OrdinalIgnoreCase))
+                    if (!AppSettings.Current.AutoCheckUpdatesEnabled || ct.IsCancellationRequested) return;
+
+                    var info = await UpdateChecker.CheckForUpdateAsync(isAutomatic: true, ct: ct).ConfigureAwait(false);
+                    if (info != null && !ct.IsCancellationRequested && !string.Equals(info.TagName, _notifiedUpdateTag, StringComparison.OrdinalIgnoreCase))
                     {
                         _notifiedUpdateTag = info.TagName;
                         var op = Dispatcher.BeginInvoke(new Action(() =>
                         {
+                            if (_appShutdownCts.IsCancellationRequested) return;
                             if (_trayManager != null)
                             {
                                 _trayManager.ShowUpdateBalloon(info);
@@ -544,7 +669,14 @@ namespace ModernFlyouts
                         if (op == null) return;
                     }
                 }
-                catch { }
+                catch (OperationCanceledException)
+                {
+                    // Expected on application shutdown
+                }
+                catch (Exception ex)
+                {
+                    Logger.Warning("Background update check failed", ex);
+                }
             });
         }
 
@@ -605,15 +737,46 @@ namespace ModernFlyouts
                 _displayModule != null ? _displayModule.CurrentProjectionMode : DisplayProjectionMode.Internal);
         }
 
-        private void CleanupResources()
+        public void CleanupResources()
         {
+            // Idempotent guard: safe to invoke multiple times (ExitApplication, OnExit, OnSessionEnding)
+            if (Interlocked.Exchange(ref _cleanedUp, 1) != 0)
+            {
+                return;
+            }
+
             _ipcRunning = false;
+            try { _appShutdownCts.Cancel(); } catch { }
+
+            lock (_ipcGate)
+            {
+                if (_activeIpcServer != null)
+                {
+                    try { _activeIpcServer.Dispose(); } catch { }
+                    _activeIpcServer = null;
+                }
+            }
+
+            // Unsubscribe static & app-level event handlers so no closed references are retained
+            SessionEnding -= OnSessionEnding;
+            if (_appSettingsChangedHandler != null)
+            {
+                AppSettings.SettingsChanged -= _appSettingsChangedHandler;
+                _appSettingsChangedHandler = null;
+            }
+            if (_oemHotkeyOsdHandler != null)
+            {
+                NativeMethods.OemHotkeyOsdDetected -= _oemHotkeyOsdHandler;
+                _oemHotkeyOsdHandler = null;
+            }
+
             if (_updatePollTimer != null)
             {
                 _updatePollTimer.Stop();
                 _updatePollTimer = null;
             }
             AppSettings.FlushPendingSave();
+            GoogleAccountSync.Shutdown();
             NativeMethods.StopOsdWatcher();
             ThemeManager.Shutdown();
 
@@ -628,7 +791,7 @@ namespace ModernFlyouts
             if (_brightnessModule != null) { _brightnessModule.Dispose(); _brightnessModule = null; }
             if (_mediaModule != null) { _mediaModule.Dispose(); _mediaModule = null; }
             if (_audioModule != null) { _audioModule.Dispose(); _audioModule = null; }
-            if (_settingsWindow != null) { _settingsWindow.AllowClose(); }
+            if (_settingsWindow != null) { _settingsWindow.AllowClose(); _settingsWindow = null; }
 
             if (_singleInstanceMutex != null)
             {
@@ -636,6 +799,8 @@ namespace ModernFlyouts
                 _singleInstanceMutex.Dispose();
                 _singleInstanceMutex = null;
             }
+
+            try { _appShutdownCts.Dispose(); } catch { }
         }
 
         private void ExitApplication()
@@ -648,6 +813,16 @@ namespace ModernFlyouts
             {
                 Shutdown();
             }
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            try
+            {
+                CleanupResources();
+            }
+            catch { }
+            base.OnExit(e);
         }
     }
 }
