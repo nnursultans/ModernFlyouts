@@ -1,5 +1,6 @@
 using System;
 using System.Management;
+using System.Threading.Tasks;
 using System.Windows;
 
 namespace ModernFlyouts.Modules
@@ -16,6 +17,7 @@ namespace ModernFlyouts.Modules
         private ManagementEventWatcher _watcher;
         private int _currentPercent = 75;
         private bool _hardwareSupported;
+        private volatile bool _disposed;
         private DateTime _suppressWatcherUntil = DateTime.MinValue;
 
         public int CurrentBrightness
@@ -32,8 +34,14 @@ namespace ModernFlyouts.Modules
 
         public BrightnessModule()
         {
-            ProbeInitialBrightness();
-            StartHardwareWatcher();
+            // Run WMI brightness probe & watcher off the UI thread so Windows autostart never blocks on WMI
+            Task.Run(() =>
+            {
+                if (_disposed) return;
+                ProbeInitialBrightness();
+                if (_disposed) return;
+                StartHardwareWatcher();
+            });
         }
 
         private void ProbeInitialBrightness()
@@ -160,6 +168,7 @@ namespace ModernFlyouts.Modules
 
         public void Dispose()
         {
+            _disposed = true;
             if (_watcher != null)
             {
                 try

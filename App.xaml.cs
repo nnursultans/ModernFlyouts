@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.IO.Pipes;
 using System.Linq;
+using System.Runtime;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -39,6 +40,18 @@ namespace ModernFlyouts
 
         protected override void OnStartup(StartupEventArgs e)
         {
+            // Enable .NET 4.8 Multicore JIT background compilation for faster cold boot & autostart
+            try
+            {
+                string jitDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "SwiftFlyoutsSync");
+                if (!Directory.Exists(jitDir)) Directory.CreateDirectory(jitDir);
+                ProfileOptimization.SetProfileRoot(jitDir);
+                ProfileOptimization.StartProfile("Startup.profile");
+            }
+            catch { }
+
             base.OnStartup(e);
 
             DispatcherUnhandledException += (s, args) =>
@@ -57,28 +70,24 @@ namespace ModernFlyouts
             };
             SessionEnding += OnSessionEnding;
 
-            AppSettings.Load();
-            LocalizationManager.ApplyLanguage(AppSettings.Current.Language);
-
             string launchPayload = ExtractLaunchPayload(e.Args);
 
+            // Check single-instance mutex BEFORE loading settings/XAML so secondary launches forward IPC in <5ms
             bool createdNew;
             _singleInstanceMutex = new Mutex(true, @"Local\ModernFlyouts_FluentOSD_SingleInstance", out createdNew);
             if (!createdNew)
             {
-                // Forward command (.mflyout file, modernflyouts:// URL, or open settings) to running tray instance
                 string messageToSend = string.IsNullOrWhiteSpace(launchPayload) ? "OPEN_SETTINGS" : launchPayload;
                 TrySendIpcMessage(messageToSend);
                 Shutdown();
                 return;
             }
 
-            if (!NativeMethods.IsPackagedMsix)
-            {
-                ShellRegistration.RegisterDefaultAppCapabilities(null, null);
-            }
+            AppSettings.Load();
+            LocalizationManager.ApplyLanguage(AppSettings.Current.Language);
             ThemeManager.Initialize();
 
+            // Install keyboard hook & core audio first so volume/media/hotkey keys work immediately on login
             _audioModule = new AudioModule();
             _mediaModule = new MediaModule();
             _brightnessModule = new BrightnessModule();
@@ -103,18 +112,6 @@ namespace ModernFlyouts
             _flyoutWindow.EnsureHandleReady();
             _flyoutWindow.OpenSettingsRequested += (s, args) => ShowSettingsWindow();
 
-            _settingsWindow = new SettingsWindow(
-                _flyoutWindow,
-                _audioModule,
-                _brightnessModule,
-                _airplaneModule,
-                _microphoneModule,
-                _touchpadModule,
-                _displayModule,
-                _lockKeysModule,
-                _eyeCareModule);
-            _settingsWindow.UpdateInstallerLaunched += (s, args) => ExitApplication();
-
             _trayManager = new TrayIconManager();
             _trayManager.ShowFlyoutRequested += (s, args) =>
                 _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted);
@@ -130,7 +127,17 @@ namespace ModernFlyouts
             WireModuleEvents();
             StartIpcServer();
             NativeMethods.StartOsdWatcher();
-            UpdateChecker.CleanupOldUpdateInstallers();
+
+            // Defer non-critical shell registration & temp cleanup to a background thread so boot stays instant
+            Task.Run(() =>
+            {
+                if (!NativeMethods.IsPackagedMsix)
+                {
+                    ShellRegistration.RegisterDefaultAppCapabilities(null, null);
+                }
+                UpdateChecker.CleanupOldUpdateInstallers();
+            });
+
             StartBackgroundUpdateCheck();
 
             bool startMinimized = e.Args != null && e.Args.Any(a =>
@@ -541,26 +548,46 @@ namespace ModernFlyouts
             });
         }
 
+        private SettingsWindow EnsureSettingsWindow()
+        {
+            if (_settingsWindow == null)
+            {
+                _settingsWindow = new SettingsWindow(
+                    _flyoutWindow,
+                    _audioModule,
+                    _brightnessModule,
+                    _airplaneModule,
+                    _microphoneModule,
+                    _touchpadModule,
+                    _displayModule,
+                    _lockKeysModule,
+                    _eyeCareModule);
+                _settingsWindow.UpdateInstallerLaunched += (s, args) => ExitApplication();
+            }
+            return _settingsWindow;
+        }
+
         private void ShowUpdateInsideSettings(ReleaseUpdateInfo info)
         {
-            if (info == null || NativeMethods.IsPackagedMsix || _settingsWindow == null) return;
+            if (info == null || NativeMethods.IsPackagedMsix) return;
 
-            _settingsWindow.ShowAvailableUpdate(info, navigateToAbout: true);
+            var win = EnsureSettingsWindow();
+            win.ShowAvailableUpdate(info, navigateToAbout: true);
             ShowSettingsWindow();
         }
 
         private void ShowSettingsWindow()
         {
-            if (_settingsWindow == null) return;
-            if (!_settingsWindow.IsVisible)
+            var win = EnsureSettingsWindow();
+            if (!win.IsVisible)
             {
-                _settingsWindow.Show();
+                win.Show();
             }
-            if (_settingsWindow.WindowState == WindowState.Minimized)
+            if (win.WindowState == WindowState.Minimized)
             {
-                _settingsWindow.WindowState = WindowState.Normal;
+                win.WindowState = WindowState.Normal;
             }
-            _settingsWindow.Activate();
+            win.Activate();
         }
 
         private void OnSessionEnding(object sender, SessionEndingCancelEventArgs e)

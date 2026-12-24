@@ -1,6 +1,7 @@
 using System;
 using System.Management;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace ModernFlyouts.Core
@@ -29,6 +30,7 @@ namespace ModernFlyouts.Core
         private static extern bool SystemParametersInfo(uint uiAction, uint uiParam, IntPtr pvParam, uint fWinIni);
 
         private static bool _initialized;
+        private static bool _wmiEnrichmentStarted;
         private static DeviceFormFactor _formFactor = DeviceFormFactor.Unknown;
         private static bool _hasBattery;
         private static bool _hasTouchpad;
@@ -93,25 +95,41 @@ namespace ModernFlyouts.Core
             if (_initialized) return;
             _initialized = true;
 
+            // Fast (<1ms) Win32 checks run synchronously; slow WMI SMBIOS/model queries run asynchronously
+            // so Windows autostart never stalls waiting for the WMI service at logon.
             _hasBattery = DetectBattery();
             _hasTouchpad = DetectTouchpadHardware();
+            _formFactor = (_hasBattery || _hasTouchpad) ? DeviceFormFactor.Laptop : DeviceFormFactor.Desktop;
 
-            DeviceFormFactor chassisType = DetectChassisFormFactor();
-            DeviceFormFactor pcSysType = DetectComputerSystemInfo(out _deviceModel);
+            if (!_wmiEnrichmentStarted)
+            {
+                _wmiEnrichmentStarted = true;
+                Task.Run(() =>
+                {
+                    try
+                    {
+                        string model;
+                        DeviceFormFactor chassisType = DetectChassisFormFactor();
+                        DeviceFormFactor pcSysType = DetectComputerSystemInfo(out model);
 
-            if (chassisType != DeviceFormFactor.Unknown)
-            {
-                _formFactor = (chassisType == DeviceFormFactor.Desktop && _hasBattery && _hasTouchpad)
-                    ? DeviceFormFactor.Laptop
-                    : chassisType;
-            }
-            else if (pcSysType != DeviceFormFactor.Unknown)
-            {
-                _formFactor = pcSysType;
-            }
-            else
-            {
-                _formFactor = (_hasBattery || _hasTouchpad) ? DeviceFormFactor.Laptop : DeviceFormFactor.Desktop;
+                        if (!string.IsNullOrEmpty(model))
+                        {
+                            _deviceModel = model;
+                        }
+
+                        if (chassisType != DeviceFormFactor.Unknown)
+                        {
+                            _formFactor = (chassisType == DeviceFormFactor.Desktop && _hasBattery && _hasTouchpad)
+                                ? DeviceFormFactor.Laptop
+                                : chassisType;
+                        }
+                        else if (pcSysType != DeviceFormFactor.Unknown)
+                        {
+                            _formFactor = pcSysType;
+                        }
+                    }
+                    catch { }
+                });
             }
         }
 

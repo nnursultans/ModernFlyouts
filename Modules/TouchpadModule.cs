@@ -99,6 +99,7 @@ namespace ModernFlyouts.Modules
         private bool? _lastGameZoneTpLocked;
         private bool _hasInitial;
         private bool _toggling;
+        private volatile bool _disposed;
         private DateTime _suppressExternalUntil = DateTime.MinValue;
 
         public bool IsEnabled
@@ -141,7 +142,12 @@ namespace ModernFlyouts.Modules
             _pollTimer.Tick += OnPollTick;
             _pollTimer.Start();
 
-            StartLenovoWmiWatchers();
+            // Subscribe Lenovo WMI event watchers asynchronously so startup is instant
+            Task.Run(() =>
+            {
+                if (_disposed) return;
+                StartLenovoWmiWatchers();
+            });
         }
 
         private void StartLenovoWmiWatchers()
@@ -585,6 +591,7 @@ namespace ModernFlyouts.Modules
 
         public void Dispose()
         {
+            _disposed = true;
             _pollTimer.Stop();
             _pollTimer.Tick -= OnPollTick;
             if (_lenovoKeyLockWatcher != null)

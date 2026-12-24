@@ -32,6 +32,24 @@ namespace ModernFlyouts.Core
 
                 string openCommand = "\"" + exePath + "\" \"%1\"";
 
+                // Fast-path: if already registered to the exact same executable & icon, skip redundant
+                // registry writes and SHChangeNotify (which stalls Explorer icon cache at logon).
+                try
+                {
+                    using (var existingCmd = Registry.CurrentUser.OpenSubKey(@"Software\Classes\Applications\SwiftFlyouts.exe\shell\open\command", false))
+                    using (var existingCap = Registry.CurrentUser.OpenSubKey(@"Software\ModernFlyouts\Capabilities", false))
+                    {
+                        string curCmd = existingCmd != null ? existingCmd.GetValue("") as string : null;
+                        string curIcon = existingCap != null ? existingCap.GetValue("ApplicationIcon") as string : null;
+                        if (string.Equals(curCmd, openCommand, StringComparison.OrdinalIgnoreCase) &&
+                            string.Equals(curIcon, iconPath, StringComparison.OrdinalIgnoreCase))
+                        {
+                            return;
+                        }
+                    }
+                }
+                catch { }
+
                 // 1. Capabilities key for Windows Settings -> Apps -> Default apps
                 using (var capKey = Registry.CurrentUser.CreateSubKey(@"Software\ModernFlyouts\Capabilities"))
                 {
