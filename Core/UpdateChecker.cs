@@ -22,6 +22,7 @@ namespace ModernFlyouts.Core
     public static class UpdateChecker
     {
         private const string LatestReleaseApiUrl = "https://api.github.com/repos/nnursultans/ModernFlyouts/releases/latest";
+        private const string LatestReleaseWebUrl = "https://github.com/nnursultans/ModernFlyouts/releases/latest";
 
         public static Version GetCurrentVersion()
         {
@@ -50,88 +51,142 @@ namespace ModernFlyouts.Core
         {
             return Task.Run<ReleaseUpdateInfo>(() =>
             {
-                try
-                {
-                    if (NativeMethods.IsPackagedMsix)
-                    {
-                        return null;
-                    }
-
-                    ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-
-                    var req = (HttpWebRequest)WebRequest.Create(LatestReleaseApiUrl);
-                    req.Method = "GET";
-                    req.UserAgent = "ModernFlyouts/" + GetCurrentVersion().ToString();
-                    req.Accept = "application/vnd.github+json";
-                    req.Timeout = 10000;
-                    req.ReadWriteTimeout = 10000;
-
-                    string json;
-                    using (var resp = (HttpWebResponse)req.GetResponse())
-                    using (var stream = resp.GetResponseStream())
-                    using (var reader = new StreamReader(stream, Encoding.UTF8))
-                    {
-                        json = reader.ReadToEnd();
-                    }
-
-                    if (string.IsNullOrWhiteSpace(json)) return null;
-
-                    Match tagMatch = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
-                    if (!tagMatch.Success) return null;
-
-                    string tag = tagMatch.Groups[1].Value.Trim();
-                    Version latest = ParseTagVersion(tag);
-                    if (latest == null) return null;
-
-                    Version current = GetCurrentVersion();
-                    if (latest <= current) return null;
-
-                    Match htmlMatch = Regex.Match(json, "\"html_url\"\\s*:\\s*\"(https://github\\.com/[^\"]+/releases/tag/[^\"]+)\"");
-                    string pageUrl = htmlMatch.Success
-                        ? htmlMatch.Groups[1].Value
-                        : "https://github.com/nnursultans/ModernFlyouts/releases/latest";
-
-                    string notes = ExtractJsonStringField(json, "body");
-
-                    string setupUrl = null;
-                    string portableUrl = null;
-                    MatchCollection assetMatches = Regex.Matches(json, "\"browser_download_url\"\\s*:\\s*\"(https://[^\"]+)\"");
-                    foreach (Match m in assetMatches)
-                    {
-                        string url = m.Groups[1].Value;
-                        if (url.EndsWith("/SwiftFlyouts_Setup.exe", StringComparison.OrdinalIgnoreCase))
-                        {
-                            setupUrl = url;
-                        }
-                        else if (setupUrl == null && url.EndsWith("/ModernFlyouts_Setup.exe", StringComparison.OrdinalIgnoreCase))
-                        {
-                            setupUrl = url;
-                        }
-                        else if (url.EndsWith("/SwiftFlyouts.exe", StringComparison.OrdinalIgnoreCase))
-                        {
-                            portableUrl = url;
-                        }
-                        else if (portableUrl == null && url.EndsWith("/ModernFlyouts.exe", StringComparison.OrdinalIgnoreCase))
-                        {
-                            portableUrl = url;
-                        }
-                    }
-
-                    return new ReleaseUpdateInfo
-                    {
-                        TagName = tag,
-                        Version = latest,
-                        ReleaseNotes = CleanNotesForDisplay(notes),
-                        ReleasePageUrl = pageUrl,
-                        SetupDownloadUrl = setupUrl,
-                        PortableDownloadUrl = portableUrl
-                    };
-                }
-                catch
+                if (NativeMethods.IsPackagedMsix)
                 {
                     return null;
                 }
+
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                Version current = GetCurrentVersion();
+
+                ReleaseUpdateInfo apiResult = TryCheckViaGitHubApi(current);
+                if (apiResult != null)
+                {
+                    return apiResult;
+                }
+
+                // Fallback when api.github.com hits the 60 req/hr unauthenticated IP rate limit (HTTP 403):
+                // github.com/releases/latest returns a 302 Location header with zero API rate limit.
+                return TryCheckViaWebRedirect(current);
             });
+        }
+
+        private static ReleaseUpdateInfo TryCheckViaGitHubApi(Version current)
+        {
+            try
+            {
+                var req = (HttpWebRequest)WebRequest.Create(LatestReleaseApiUrl);
+                req.Method = "GET";
+                req.UserAgent = "SwiftFlyouts/" + current.ToString();
+                req.Accept = "application/vnd.github+json";
+                req.Timeout = 8000;
+                req.ReadWriteTimeout = 8000;
+
+                string json;
+                using (var resp = (HttpWebResponse)req.GetResponse())
+                using (var stream = resp.GetResponseStream())
+                using (var reader = new StreamReader(stream, Encoding.UTF8))
+                {
+                    json = reader.ReadToEnd();
+                }
+
+                if (string.IsNullOrWhiteSpace(json)) return null;
+
+                Match tagMatch = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
+                if (!tagMatch.Success) return null;
+
+                string tag = tagMatch.Groups[1].Value.Trim();
+                Version latest = ParseTagVersion(tag);
+                if (latest == null || latest <= current) return null;
+
+                Match htmlMatch = Regex.Match(json, "\"html_url\"\\s*:\\s*\"(https://github\\.com/[^\"]+/releases/tag/[^\"]+)\"");
+                string pageUrl = htmlMatch.Success
+                    ? htmlMatch.Groups[1].Value
+                    : "https://github.com/nnursultans/ModernFlyouts/releases/tag/" + tag;
+
+                string notes = ExtractJsonStringField(json, "body");
+
+                string setupUrl = null;
+                string portableUrl = null;
+                MatchCollection assetMatches = Regex.Matches(json, "\"browser_download_url\"\\s*:\\s*\"(https://[^\"]+)\"");
+                foreach (Match m in assetMatches)
+                {
+                    string url = m.Groups[1].Value;
+                    if (url.EndsWith("/SwiftFlyouts_Setup.exe", StringComparison.OrdinalIgnoreCase))
+                    {
+                        setupUrl = url;
+                    }
+                    else if (setupUrl == null && url.EndsWith("/ModernFlyouts_Setup.exe", StringComparison.OrdinalIgnoreCase))
+                    {
+                        setupUrl = url;
+                    }
+                    else if (url.EndsWith("/SwiftFlyouts.exe", StringComparison.OrdinalIgnoreCase))
+                    {
+                        portableUrl = url;
+                    }
+                    else if (portableUrl == null && url.EndsWith("/ModernFlyouts.exe", StringComparison.OrdinalIgnoreCase))
+                    {
+                        portableUrl = url;
+                    }
+                }
+
+                return new ReleaseUpdateInfo
+                {
+                    TagName = tag,
+                    Version = latest,
+                    ReleaseNotes = CleanNotesForDisplay(notes),
+                    ReleasePageUrl = pageUrl,
+                    SetupDownloadUrl = setupUrl,
+                    PortableDownloadUrl = portableUrl
+                };
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static ReleaseUpdateInfo TryCheckViaWebRedirect(Version current)
+        {
+            try
+            {
+                var req = (HttpWebRequest)WebRequest.Create(LatestReleaseWebUrl);
+                req.Method = "HEAD";
+                req.AllowAutoRedirect = false;
+                req.UserAgent = "SwiftFlyouts/" + current.ToString();
+                req.Timeout = 8000;
+                req.ReadWriteTimeout = 8000;
+
+                string location = null;
+                using (var resp = (HttpWebResponse)req.GetResponse())
+                {
+                    location = resp.Headers["Location"];
+                }
+
+                if (string.IsNullOrWhiteSpace(location)) return null;
+
+                Match m = Regex.Match(location, "/releases/tag/([^/?#]+)", RegexOptions.IgnoreCase);
+                if (!m.Success) return null;
+
+                string tag = m.Groups[1].Value.Trim();
+                Version latest = ParseTagVersion(tag);
+                if (latest == null || latest <= current) return null;
+
+                string baseDownload = "https://github.com/nnursultans/ModernFlyouts/releases/download/" + tag;
+                return new ReleaseUpdateInfo
+                {
+                    TagName = tag,
+                    Version = latest,
+                    ReleaseNotes = string.Empty,
+                    ReleasePageUrl = "https://github.com/nnursultans/ModernFlyouts/releases/tag/" + tag,
+                    SetupDownloadUrl = baseDownload + "/SwiftFlyouts_Setup.exe",
+                    PortableDownloadUrl = baseDownload + "/SwiftFlyouts.exe"
+                };
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         public static async Task<string> DownloadFullInstallerAsync(ReleaseUpdateInfo info, Action<int> onProgressPercent)
