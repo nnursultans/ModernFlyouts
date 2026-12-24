@@ -183,7 +183,7 @@ jobs:
 
   build-ios:
     needs: resolve-version
-    runs-on: macos-15-intel
+    runs-on: macos-15
     defaults:
       run:
         working-directory: iOS
