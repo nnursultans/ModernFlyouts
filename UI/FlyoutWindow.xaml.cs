@@ -565,7 +565,7 @@ namespace ModernFlyouts.UI
             ApplyPositionFromSettings();
 
             bool wasHidden = !IsVisible;
-            int configuredTimeout = Math.Max(10, Math.Min(10000, AppSettings.Current.HideTimeoutMs));
+            int configuredTimeout = Math.Max(100, Math.Min(10000, AppSettings.Current.HideTimeoutMs));
             bool animate = AppSettings.Current.EnableAnimations && configuredTimeout >= 200;
             bool win11Backdrop = NativeMethods.SupportsSystemBackdrop;
 
@@ -640,7 +640,7 @@ namespace ModernFlyouts.UI
             _hideTimer.Stop();
             if (IsMouseOver || _isDragging || _isUserSeeking) return;
 
-            int timeoutMs = Math.Max(10, Math.Min(10000, AppSettings.Current.HideTimeoutMs));
+            int timeoutMs = Math.Max(100, Math.Min(10000, AppSettings.Current.HideTimeoutMs));
             // During rapid consecutive key presses (e.g. holding or tapping Volume Up/Down),
             // keep the flyout open across key-repeat gaps so it does not close and reopen repeatedly.
             if (_isRapidAdjusting && timeoutMs < 600)
@@ -686,7 +686,7 @@ namespace ModernFlyouts.UI
             if (!IsVisible) return;
 
             int gen = ++_dismissGeneration;
-            int configuredTimeout = Math.Max(10, Math.Min(10000, AppSettings.Current.HideTimeoutMs));
+            int configuredTimeout = Math.Max(100, Math.Min(10000, AppSettings.Current.HideTimeoutMs));
             if (!AppSettings.Current.EnableAnimations || configuredTimeout < 200)
             {
                 HideAndStopTimers();

@@ -595,7 +595,7 @@ namespace ModernFlyouts.Core
             if (FlyoutScale > 1.25) FlyoutScale = 1.25;
             if (double.IsNaN(CustomLeft) || double.IsInfinity(CustomLeft) || CustomLeft < -10000 || CustomLeft > 20000) CustomLeft = 48.0;
             if (double.IsNaN(CustomTop) || double.IsInfinity(CustomTop) || CustomTop < -10000 || CustomTop > 20000) CustomTop = 48.0;
-            if (HideTimeoutMs < 10) HideTimeoutMs = 10;
+            if (HideTimeoutMs < 100) HideTimeoutMs = 100;
             if (HideTimeoutMs > 10000) HideTimeoutMs = 10000;
             if (EyeCareIntensityPercent < 5) EyeCareIntensityPercent = 5;
             if (EyeCareIntensityPercent > 55) EyeCareIntensityPercent = 55;
