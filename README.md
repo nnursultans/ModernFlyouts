@@ -28,7 +28,7 @@ A lightweight, native **C# / WPF** utility for **Windows 10 & Windows 11** (plus
   - **Display Brightness (`WMI`)** and **Lock Keys** (`Caps Lock`, `Num Lock`, `Scroll Lock`, `Insert`).
 - **Fluent Personalization & Eye-Care:**
   - 8 built-in languages with instant hot-switching (English, Русский, Español, Deutsch, Français, Türkçe, 中文 (简体), 日本語).
-  - Live flyout preview, Windows DWM accent sync + solid/gradient presets, **Adaptive Tab Color & Warm Eye-Care Screen Filter**, multi-monitor placement (`Primary`, `Cursor`, or specific `Screen:N`), and millisecond auto-hide timeout (`650–15000 ms`).
+  - Live flyout preview, Windows DWM accent sync + solid/gradient presets, **Adaptive Tab Color & Warm Eye-Care Screen Filter**, multi-monitor placement (`Primary`, `Cursor`, or specific `Screen:N`), and millisecond auto-hide timeout (`10–10000 ms`).
   - **Presets (`.mflyout`)**, **`modernflyouts://` URL protocol**, and optional **Google Account Cloud Settings Sync** (OAuth 2.0 PKCE + Google Drive `appDataFolder`, DPAPI-encrypted locally).
 - **Security & Privacy Controls:**
   - XXE-hardened XML parsing (256 KB cap), atomic `settings.xml.bak` backup & recovery, secret-sanitizing rotating logs (`error.log`), signed-manifest + SHA-256 + Authenticode update verification, and a toggle in **Settings → General & Preview** to disable automatic background update checks.

@@ -749,7 +749,7 @@
                                     <TextBlock x:Name="TimeoutValueText" Text="ms" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
                                 </StackPanel>
                             </Grid>
-                            <Slider x:Name="TimeoutSlider" Minimum="650" Maximum="10000" TickFrequency="50" IsSnapToTickEnabled="True" Style="{StaticResource FluentSliderStyle}" Margin="48,8,0,0" ValueChanged="OnTimeoutSliderChanged" />
+                            <Slider x:Name="TimeoutSlider" Minimum="10" Maximum="10000" TickFrequency="10" IsSnapToTickEnabled="True" Style="{StaticResource FluentSliderStyle}" Margin="48,8,0,0" ValueChanged="OnTimeoutSliderChanged" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

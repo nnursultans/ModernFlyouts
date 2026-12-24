@@ -631,7 +631,7 @@ namespace ModernFlyouts.UI
             _hideTimer.Stop();
             if (IsMouseOver || _isDragging || _isUserSeeking) return;
 
-            int timeoutMs = Math.Max(650, AppSettings.Current.HideTimeoutMs);
+            int timeoutMs = Math.Max(10, Math.Min(10000, AppSettings.Current.HideTimeoutMs));
             _hideTimer.Interval = TimeSpan.FromMilliseconds(timeoutMs);
             _hideTimer.Start();
         }

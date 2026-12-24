@@ -233,7 +233,7 @@ namespace SwiftFlyouts.Tests
                 FlyoutScale = 5.0,
                 CustomLeft = double.PositiveInfinity,
                 CustomTop = -999999,
-                HideTimeoutMs = 50,
+                HideTimeoutMs = 5,
                 EyeCareIntensityPercent = 999,
                 VolumeWheelStep = 0,
                 VolumeKeyStep = 99
@@ -254,7 +254,7 @@ namespace SwiftFlyouts.Tests
             Assert.Equal(1.25, s.FlyoutScale);
             Assert.Equal(48.0, s.CustomLeft);
             Assert.Equal(48.0, s.CustomTop);
-            Assert.Equal(650, s.HideTimeoutMs);
+            Assert.Equal(10, s.HideTimeoutMs);
             Assert.Equal(55, s.EyeCareIntensityPercent);
             Assert.Equal(1, s.VolumeWheelStep);
             Assert.Equal(10, s.VolumeKeyStep);
