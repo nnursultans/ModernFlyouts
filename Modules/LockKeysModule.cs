@@ -105,9 +105,10 @@ namespace ModernFlyouts.Modules
                     _hookHandle = NativeMethods.SetWindowsHookEx(NativeMethods.WH_KEYBOARD_LL, _hookCallback, hMod, 0);
                 }
             }
-            catch
+            catch (Exception ex)
             {
                 _hookHandle = IntPtr.Zero;
+                Logger.Error("LockKeysModule.InstallHook", ex);
             }
         }
 

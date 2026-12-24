@@ -1,0 +1,136 @@
+name: CI (Build, Test & Security Analysis)
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - 'iOS/**'
+      - '**.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-ci:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify required project files
+        shell: pwsh
+        run: |
+          $required = @(
+            'ModernFlyouts.csproj',
+            'LICENSE',
+            'README.md',
+            'PRIVACY.md',
+            'SECURITY.md',
+            'Installer\build_installer.ps1',
+            'Tests\SwiftFlyouts.Tests\SwiftFlyouts.Tests.csproj'
+          )
+          foreach ($f in $required) {
+            if (-not (Test-Path $f)) {
+              Write-Host "::error::Required project file is missing: $f"
+              exit 1
+            }
+          }
+          Write-Host "All required project files present."
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore test dependencies
+        run: dotnet restore Tests/SwiftFlyouts.Tests/SwiftFlyouts.Tests.csproj
+
+      - name: Clean Release build (.NET Framework 4.8 / C# 5)
+        shell: pwsh
+        run: |
+          $msbuild = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\MSBuild.exe"
+          if (-not (Test-Path $msbuild)) {
+            Write-Host "::error::.NET Framework 4.8 MSBuild.exe not found at $msbuild"
+            exit 1
+          }
+          & $msbuild ModernFlyouts.csproj /p:Configuration=Release /t:Rebuild /v:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path "bin\Release\SwiftFlyouts.exe")) {
+            Write-Host "::error::Expected Release output bin\Release\SwiftFlyouts.exe was not produced."
+            exit 1
+          }
+
+      - name: Build Windows Setup Installer (Release)
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File Installer\build_installer.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path "dist\SwiftFlyouts_Setup.exe")) {
+            Write-Host "::error::Expected installer dist\SwiftFlyouts_Setup.exe was not produced."
+            exit 1
+          }
+
+      - name: Run full unit test suite (xUnit on net48)
+        run: dotnet test Tests/SwiftFlyouts.Tests/SwiftFlyouts.Tests.csproj -c Release --no-restore --verbosity normal
+
+      - name: Static security & repository hygiene analysis
+        shell: pwsh
+        run: |
+          $failed = $false
+
+          # 1. Disallow unsafe raw XmlSerializer.Deserialize(Stream)
+          $rawDeserialize = Select-String -Path Core\*.cs, Modules\*.cs, UI\*.cs -Pattern '\.Deserialize\(\s*(stream|fs|ms|xmlStream)\s*\)' -ErrorAction SilentlyContinue
+          if ($rawDeserialize) {
+            Write-Host "::error::Unsafe raw XmlSerializer.Deserialize(Stream) detected:"
+            $rawDeserialize | ForEach-Object { Write-Host $_.ToString() }
+            $failed = $true
+          }
+
+          # 2. Disallow bypassing TLS certificate validation
+          $tlsBypass = Select-String -Path App.xaml.cs, Core\*.cs, Modules\*.cs, UI\*.cs, Installer\*.cs -Pattern 'ServerCertificateValidationCallback' -ErrorAction SilentlyContinue
+          if ($tlsBypass) {
+            Write-Host "::error::TLS ServerCertificateValidationCallback override detected:"
+            $tlsBypass | ForEach-Object { Write-Host $_.ToString() }
+            $failed = $true
+          }
+
+          # 3. Disallow hardcoded secrets or private keys in source
+          $secrets = Select-String -Path App.xaml.cs, Core\*.cs, Modules\*.cs, UI\*.cs, Installer\*.cs -Pattern 'GOCSPX-[A-Za-z0-9_\-]+|BEGIN (RSA )?PRIVATE KEY|<RSAKeyValue>|ya29\.[A-Za-z0-9\-_]+' -ErrorAction SilentlyContinue
+          if ($secrets) {
+            Write-Host "::error::Potential hardcoded secret detected:"
+            $secrets | ForEach-Object { Write-Host $_.ToString() }
+            $failed = $true
+          }
+
+          # 4. Disallow tracked local user settings, logs, or signing keys in Git
+          $badTracked = git ls-files | Select-String -Pattern '(^|/)settings\.xml(\.bak)?$|google_account\.dat$|google_client\.dat$|error\.log|\.pfx$|\.snk$|\.p12$'
+          if ($badTracked) {
+            Write-Host "::error::Sensitive or local runtime file is tracked in Git:"
+            $badTracked | ForEach-Object { Write-Host $_.ToString() }
+            $failed = $true
+          }
+
+          if ($failed) { exit 1 }
+          Write-Host "Static security and hygiene checks passed."
+
+      - name: Formatting check (test project)
+        run: dotnet format whitespace Tests/SwiftFlyouts.Tests/SwiftFlyouts.Tests.csproj --verify-no-changes
+
+      - name: Check vulnerable NuGet dependencies
+        shell: pwsh
+        run: |
+          $out = dotnet list Tests/SwiftFlyouts.Tests/SwiftFlyouts.Tests.csproj package --vulnerable --include-transitive
+          $out | Write-Host
+          if ($out -match 'has the following vulnerable packages') {
+            Write-Host "::error::Vulnerable NuGet package detected!"
+            exit 1
+          }

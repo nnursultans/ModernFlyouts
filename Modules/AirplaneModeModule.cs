@@ -41,7 +41,8 @@ namespace ModernFlyouts.Modules
         private readonly DispatcherTimer _pollTimer;
         private bool? _lastAirplaneState;
         private bool _toggling;
-        private bool _disposed;
+        private int _disposedInt;
+        private volatile bool _disposed;
         private DateTime _suppressExternalUntil = DateTime.MinValue;
 
         public bool IsAirplaneModeOn
@@ -170,6 +171,8 @@ namespace ModernFlyouts.Modules
             }
         }
 
+        private readonly object _radiosGate = new object();
+
         private async Task InitializeRadiosAsync()
         {
             try
@@ -177,12 +180,19 @@ namespace ModernFlyouts.Modules
                 var radios = await WinRtBridge.ToTask(Radio.GetRadiosAsync()).ConfigureAwait(false);
                 if (radios == null || _disposed) return;
 
-                foreach (var radio in radios)
+                lock (_radiosGate)
                 {
-                    if (radio.Kind == RadioKind.WiFi || radio.Kind == RadioKind.Bluetooth || radio.Kind == RadioKind.MobileBroadband)
+                    if (_disposed) return;
+                    foreach (var radio in radios)
                     {
-                        _trackedRadios.Add(radio);
-                        radio.StateChanged += OnRadioStateChanged;
+                        if (radio.Kind == RadioKind.WiFi || radio.Kind == RadioKind.Bluetooth || radio.Kind == RadioKind.MobileBroadband)
+                        {
+                            if (!_trackedRadios.Contains(radio))
+                            {
+                                _trackedRadios.Add(radio);
+                                radio.StateChanged += OnRadioStateChanged;
+                            }
+                        }
                     }
                 }
 
@@ -191,7 +201,10 @@ namespace ModernFlyouts.Modules
                     _lastAirplaneState = EvaluateWinRtAirplaneState();
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Logger.Warning("Initializing WinRT radios failed", ex);
+            }
         }
 
         private void OnRadioStateChanged(Radio sender, object args)
@@ -246,13 +259,18 @@ namespace ModernFlyouts.Modules
                 }
 
                 // 2. Secondary path: WinRT Radio.SetStateAsync on tracked radios
-                if (_trackedRadios.Count > 0)
+                Radio[] radioSnapshot;
+                lock (_radiosGate)
+                {
+                    radioSnapshot = _trackedRadios.ToArray();
+                }
+                if (radioSnapshot.Length > 0)
                 {
                     var access = await WinRtBridge.ToTask(Radio.RequestAccessAsync());
                     if (access == RadioAccessStatus.Allowed)
                     {
                         RadioState targetState = desiredOn ? RadioState.Off : RadioState.On;
-                        foreach (var r in _trackedRadios)
+                        foreach (var r in radioSnapshot)
                         {
                             try { await WinRtBridge.ToTask(r.SetStateAsync(targetState)); } catch { }
                         }
@@ -264,8 +282,9 @@ namespace ModernFlyouts.Modules
 
                 OpenAirplaneSettings();
             }
-            catch
+            catch (Exception ex)
             {
+                Logger.Warning("AirplaneModeModule.ToggleAirplaneModeAsync", ex);
                 OpenAirplaneSettings();
             }
             finally
@@ -297,25 +316,36 @@ namespace ModernFlyouts.Modules
 
         private bool EvaluateWinRtAirplaneState()
         {
-            if (_trackedRadios.Count == 0) return false;
-            foreach (var r in _trackedRadios)
+            lock (_radiosGate)
             {
-                if (r.State == RadioState.On)
-                    return false;
+                if (_trackedRadios.Count == 0) return false;
+                foreach (var r in _trackedRadios)
+                {
+                    if (r.State == RadioState.On)
+                        return false;
+                }
+                return true;
             }
-            return true;
         }
 
         public void Dispose()
         {
+            if (System.Threading.Interlocked.Exchange(ref _disposedInt, 1) != 0)
+            {
+                return;
+            }
             _disposed = true;
             _pollTimer.Stop();
             _pollTimer.Tick -= OnPollTick;
-            foreach (var r in _trackedRadios)
+            lock (_radiosGate)
             {
-                try { r.StateChanged -= OnRadioStateChanged; } catch { }
+                foreach (var r in _trackedRadios)
+                {
+                    try { r.StateChanged -= OnRadioStateChanged; } catch { }
+                }
+                _trackedRadios.Clear();
             }
-            _trackedRadios.Clear();
+            StateChanged = null;
         }
     }
 }

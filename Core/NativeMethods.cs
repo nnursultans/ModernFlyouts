@@ -474,12 +474,55 @@ namespace ModernFlyouts.Core
         }
 
         private static IntPtr _cachedNativeOsdHwnd = IntPtr.Zero;
+        private static readonly object OemClipGate = new object();
+        private static readonly object PidCacheGate = new object();
         private static readonly HashSet<IntPtr> _clippedOemHwnds = new HashSet<IntPtr>();
         private static IntPtr _winEventHookShow = IntPtr.Zero;
         private static IntPtr _winEventHookLoc = IntPtr.Zero;
         private static readonly WinEventDelegate WinEventCallback = OnWinEventNotification;
         private static readonly Dictionary<uint, string> PidNameCache = new Dictionary<uint, string>();
         private static DateTime _pidCacheResetUtc = DateTime.UtcNow;
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool IsWindow(IntPtr hWnd);
+
+        public static bool TrackClippedOemHwnd(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero) return false;
+            lock (OemClipGate)
+            {
+                return _clippedOemHwnds.Add(hwnd);
+            }
+        }
+
+        public static IntPtr[] DrainClippedOemHwnds()
+        {
+            lock (OemClipGate)
+            {
+                IntPtr[] snapshot = new IntPtr[_clippedOemHwnds.Count];
+                _clippedOemHwnds.CopyTo(snapshot);
+                _clippedOemHwnds.Clear();
+                return snapshot;
+            }
+        }
+
+        public static int GetClippedOemHwndCount()
+        {
+            lock (OemClipGate)
+            {
+                return _clippedOemHwnds.Count;
+            }
+        }
+
+        public static void ClearPidNameCache()
+        {
+            lock (PidCacheGate)
+            {
+                PidNameCache.Clear();
+                _pidCacheResetUtc = DateTime.UtcNow;
+            }
+        }
 
         public static event EventHandler OemHotkeyOsdDetected;
 
@@ -539,23 +582,33 @@ namespace ModernFlyouts.Core
             }
             SuppressLegacyNativeOsd(false);
             SuppressOemOsdWindows(false);
+            ClearPidNameCache();
         }
 
         private static void ClipAndHideOemWindow(IntPtr hwnd)
         {
-            if (hwnd == IntPtr.Zero) return;
+            if (hwnd == IntPtr.Zero || !IsWindow(hwnd)) return;
             try
             {
-                IntPtr emptyRgn = CreateRectRgn(0, 0, 0, 0);
-                if (emptyRgn != IntPtr.Zero)
+                bool alreadyTracked;
+                lock (OemClipGate)
                 {
-                    if (SetWindowRgn(hwnd, emptyRgn, true) == 0)
+                    alreadyTracked = _clippedOemHwnds.Contains(hwnd);
+                }
+
+                if (!alreadyTracked)
+                {
+                    IntPtr emptyRgn = CreateRectRgn(0, 0, 0, 0);
+                    if (emptyRgn != IntPtr.Zero)
                     {
-                        DeleteObject(emptyRgn);
-                    }
-                    else
-                    {
-                        _clippedOemHwnds.Add(hwnd);
+                        if (SetWindowRgn(hwnd, emptyRgn, true) == 0)
+                        {
+                            DeleteObject(emptyRgn);
+                        }
+                        else
+                        {
+                            TrackClippedOemHwnd(hwnd);
+                        }
                     }
                 }
                 SetWindowPos(hwnd, IntPtr.Zero, -32000, -32000, 0, 0, SWP_NOZORDER | SWP_NOACTIVATE | SWP_HIDEWINDOW);
@@ -570,11 +623,14 @@ namespace ModernFlyouts.Core
             {
                 if (!hide)
                 {
-                    foreach (IntPtr h in _clippedOemHwnds)
+                    IntPtr[] toRestore = DrainClippedOemHwnds();
+                    foreach (IntPtr h in toRestore)
                     {
-                        try { SetWindowRgn(h, IntPtr.Zero, true); } catch { }
+                        if (h != IntPtr.Zero && IsWindow(h))
+                        {
+                            try { SetWindowRgn(h, IntPtr.Zero, true); } catch { }
+                        }
                     }
-                    _clippedOemHwnds.Clear();
                     return;
                 }
 
@@ -715,14 +771,17 @@ namespace ModernFlyouts.Core
         private static string ResolveProcessNameCached(uint pid)
         {
             if (pid == 0) return string.Empty;
-            if ((DateTime.UtcNow - _pidCacheResetUtc).TotalSeconds > 45)
+            lock (PidCacheGate)
             {
-                PidNameCache.Clear();
-                _pidCacheResetUtc = DateTime.UtcNow;
-            }
+                if ((DateTime.UtcNow - _pidCacheResetUtc).TotalSeconds > 45)
+                {
+                    PidNameCache.Clear();
+                    _pidCacheResetUtc = DateTime.UtcNow;
+                }
 
-            string cached;
-            if (PidNameCache.TryGetValue(pid, out cached)) return cached;
+                string cached;
+                if (PidNameCache.TryGetValue(pid, out cached)) return cached;
+            }
 
             string resolved = string.Empty;
             try
@@ -734,7 +793,10 @@ namespace ModernFlyouts.Core
             }
             catch { }
 
-            PidNameCache[pid] = resolved;
+            lock (PidCacheGate)
+            {
+                PidNameCache[pid] = resolved;
+            }
             return resolved;
         }
 

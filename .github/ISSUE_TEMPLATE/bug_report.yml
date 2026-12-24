@@ -1,0 +1,74 @@
+name: Bug Report
+description: Report a crash, visual glitch, or unexpected behavior in SwiftFlyouts
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy & Security Notice:**
+        - **Never** post passwords, Google OAuth tokens, client secrets, or personal data.
+        - **Do not** report security vulnerabilities here — use [SECURITY.md](../../SECURITY.md) / GitHub Security Advisories instead.
+
+  - type: input
+    id: app_version
+    attributes:
+      label: SwiftFlyouts Version
+      placeholder: "e.g. v1.7.6"
+    validations:
+      required: true
+
+  - type: input
+    id: windows_version
+    attributes:
+      label: Windows Version & Build
+      description: Run `winver` to check your exact Windows build.
+      placeholder: "e.g. Windows 11 24H2 (Build 26100)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install_method
+    attributes:
+      label: Installation Method
+      options:
+        - Setup Installer (SwiftFlyouts_Setup.exe)
+        - Portable (SwiftFlyouts.exe)
+        - Microsoft Store (MSIX)
+        - Built from source
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description
+      description: A clear and concise description of what happened.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open ...
+        2. Press / click ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What you expected to happen instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Diagnostic Log Excerpt (Optional)
+      description: From Settings → About → Open error log. Review carefully to ensure no personal data is included.
+      render: text

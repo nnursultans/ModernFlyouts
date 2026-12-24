@@ -26,6 +26,7 @@ namespace ModernFlyouts.UI
         private readonly LockKeysModule _lockKeys;
         private readonly EyeCareModule _eyeCare;
         private CancellationTokenSource _googleAuthCts;
+        private CancellationTokenSource _updateDownloadCts;
 
         private bool _loadingUi;
         private bool _allowClose;
@@ -156,6 +157,7 @@ namespace ModernFlyouts.UI
             GoogleAccountSync.SyncStateChanged -= OnGoogleSyncStateChanged;
             _display.DisplayChanged -= OnHardwareDisplayChanged;
             if (_googleAuthCts != null) { try { _googleAuthCts.Cancel(); } catch { } }
+            if (_updateDownloadCts != null) { try { _updateDownloadCts.Cancel(); } catch { } }
             base.OnClosed(e);
         }
 
@@ -483,6 +485,7 @@ namespace ModernFlyouts.UI
                 HideDefaultOsdToggle.IsChecked = s.HideDefaultWindowsOSD;
                 StartupToggle.IsChecked = s.RunAtStartup;
                 PauseFlyoutsToggle.IsChecked = s.FlyoutsPaused;
+                AutoUpdatesToggle.IsChecked = s.AutoCheckUpdatesEnabled;
 
                 BrightnessSupportLabel.Text = _brightness.IsHardwareSupported
                     ? LocalizationManager.Get("BrightWmiActive")
@@ -769,7 +772,7 @@ namespace ModernFlyouts.UI
             int parsed;
             if (int.TryParse((TimeoutMsBox.Text ?? string.Empty).Trim(), out parsed))
             {
-                int clamped = Math.Max(650, Math.Min(15000, parsed));
+                int clamped = Math.Max(10, Math.Min(10000, parsed));
                 AppSettings.Current.HideTimeoutMs = clamped;
                 _loadingUi = true;
                 try
@@ -856,6 +859,7 @@ namespace ModernFlyouts.UI
             s.HideDefaultWindowsOSD = HideDefaultOsdToggle.IsChecked == true;
             s.RunAtStartup = StartupToggle.IsChecked == true;
             s.FlyoutsPaused = PauseFlyoutsToggle.IsChecked == true;
+            s.AutoCheckUpdatesEnabled = AutoUpdatesToggle.IsChecked == true;
 
             NativeMethods.SuppressLegacyNativeOsd(s.HideDefaultWindowsOSD);
             NativeMethods.SuppressOemOsdWindows(s.HideDefaultWindowsOSD && !s.FlyoutsPaused);
@@ -965,7 +969,7 @@ namespace ModernFlyouts.UI
 
             try
             {
-                var update = await UpdateChecker.CheckForUpdateAsync();
+                var update = await UpdateChecker.CheckForUpdateAsync(isAutomatic: false);
                 if (update == null)
                 {
                     _availableUpdate = null;
@@ -1002,6 +1006,9 @@ namespace ModernFlyouts.UI
             UpdateStatusSubText.Text = string.Format(LocalizationManager.Get("UpdateDownloadingPctFmt"), 0);
             UpdateStatusSubText.Visibility = Visibility.Visible;
 
+            if (_updateDownloadCts != null) { try { _updateDownloadCts.Cancel(); } catch { } }
+            _updateDownloadCts = new CancellationTokenSource();
+
             try
             {
                 string setupPath = await UpdateChecker.DownloadFullInstallerAsync(_availableUpdate, pct =>
@@ -1011,12 +1018,14 @@ namespace ModernFlyouts.UI
                         UpdateDownloadProgress.Value = pct;
                         UpdateStatusSubText.Text = string.Format(LocalizationManager.Get("UpdateDownloadingPctFmt"), pct);
                     }));
-                });
+                }, _updateDownloadCts.Token);
 
                 if (string.IsNullOrEmpty(setupPath))
                 {
                     UpdateStatusIcon.Text = "\uE7BA";
-                    UpdateStatusSubText.Text = LocalizationManager.Get("UpdateFailed");
+                    UpdateStatusSubText.Text = string.IsNullOrWhiteSpace(UpdateChecker.LastVerificationError)
+                        ? LocalizationManager.Get("UpdateFailed")
+                        : LocalizationManager.Get("UpdateFailed") + " (" + UpdateChecker.LastVerificationError + ")";
                     UpdateDownloadProgress.Visibility = Visibility.Collapsed;
                     BtnCheckUpdates.IsEnabled = true;
                     BtnDownloadInstallUpdate.IsEnabled = true;
@@ -1043,8 +1052,9 @@ namespace ModernFlyouts.UI
                     h(this, EventArgs.Empty);
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                Logger.Error("SettingsWindow.DownloadInstallUpdate", ex);
                 UpdateStatusIcon.Text = "\uE7BA";
                 UpdateStatusSubText.Text = LocalizationManager.Get("UpdateFailed");
                 UpdateDownloadProgress.Visibility = Visibility.Collapsed;
@@ -1071,11 +1081,11 @@ namespace ModernFlyouts.UI
             try
             {
                 string logPath = Logger.LogPath;
-                string dir = Path.GetDirectoryName(logPath);
+                string dir = Logger.LogDirectory;
                 if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 if (!File.Exists(logPath))
                 {
-                    File.WriteAllText(logPath, "# ModernFlyouts log (no errors recorded yet)\r\n");
+                    File.WriteAllText(logPath, "# SwiftFlyouts diagnostic log (no errors recorded yet)\r\n");
                 }
                 Process.Start(new ProcessStartInfo(logPath) { UseShellExecute = true });
             }
@@ -1291,8 +1301,13 @@ namespace ModernFlyouts.UI
                 RefreshGoogleSyncUi();
                 ShowGoogleNotice(LocalizationManager.Get("GoogleSyncedOk"));
             }
+            catch (OperationCanceledException)
+            {
+                RefreshGoogleSyncUi();
+            }
             catch (Exception ex)
             {
+                Logger.Warning("SettingsWindow.GoogleSignIn failed (" + ex.GetType().Name + ")");
                 RefreshGoogleSyncUi();
                 ShowGoogleNotice(ex.Message);
             }

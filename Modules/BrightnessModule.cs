@@ -74,25 +74,48 @@ namespace ModernFlyouts.Modules
             }
         }
 
+        private readonly object _watcherGate = new object();
+        private int _disposedInt;
+
         private void StartHardwareWatcher()
         {
-            if (!_hardwareSupported) return;
+            if (!_hardwareSupported || _disposed) return;
+            ManagementEventWatcher created = null;
             try
             {
                 var scope = new ManagementScope(@"root\WMI");
                 var eventQuery = new WqlEventQuery("SELECT * FROM WmiMonitorBrightnessEvent");
-                _watcher = new ManagementEventWatcher(scope, eventQuery);
-                _watcher.EventArrived += OnWmiBrightnessEvent;
-                _watcher.Start();
+                created = new ManagementEventWatcher(scope, eventQuery);
+                created.EventArrived += OnWmiBrightnessEvent;
+                created.Start();
+
+                lock (_watcherGate)
+                {
+                    if (_disposed)
+                    {
+                        try { created.Stop(); } catch { }
+                        try { created.EventArrived -= OnWmiBrightnessEvent; } catch { }
+                        try { created.Dispose(); } catch { }
+                        return;
+                    }
+                    _watcher = created;
+                    created = null;
+                }
             }
-            catch
+            catch (Exception ex)
             {
-                _watcher = null;
+                ModernFlyouts.Core.Logger.Warning("Starting WMI brightness watcher failed", ex);
+                if (created != null)
+                {
+                    try { created.Stop(); } catch { }
+                    try { created.Dispose(); } catch { }
+                }
             }
         }
 
         private void OnWmiBrightnessEvent(object sender, EventArrivedEventArgs e)
         {
+            if (_disposed) return;
             try
             {
                 if (e.NewEvent == null || e.NewEvent.Properties["Brightness"] == null) return;
@@ -112,6 +135,7 @@ namespace ModernFlyouts.Modules
 
         public void SetBrightness(int percent, bool triggerFlyout = false)
         {
+            if (_disposed) return;
             int clamped = Math.Max(0, Math.Min(100, percent));
             _currentPercent = clamped;
 
@@ -148,10 +172,12 @@ namespace ModernFlyouts.Modules
 
         private void NotifyOnUi(int percent, bool trigger)
         {
+            if (_disposed) return;
             if (Application.Current != null)
             {
                 Application.Current.Dispatcher.BeginInvoke(new Action(() =>
                 {
+                    if (_disposed) return;
                     var handler = BrightnessChanged;
                     if (handler != null)
                     {
@@ -168,18 +194,28 @@ namespace ModernFlyouts.Modules
 
         public void Dispose()
         {
-            _disposed = true;
-            if (_watcher != null)
+            if (System.Threading.Interlocked.Exchange(ref _disposedInt, 1) != 0)
+            {
+                return;
+            }
+            ManagementEventWatcher toDispose;
+            lock (_watcherGate)
+            {
+                _disposed = true;
+                toDispose = _watcher;
+                _watcher = null;
+            }
+            if (toDispose != null)
             {
                 try
                 {
-                    _watcher.Stop();
-                    _watcher.EventArrived -= OnWmiBrightnessEvent;
-                    _watcher.Dispose();
+                    toDispose.Stop();
+                    toDispose.EventArrived -= OnWmiBrightnessEvent;
+                    toDispose.Dispose();
                 }
                 catch { }
-                _watcher = null;
             }
+            BrightnessChanged = null;
         }
     }
 }

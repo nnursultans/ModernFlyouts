@@ -550,14 +550,23 @@ namespace ModernFlyouts.UI
             PresentFlyout();
         }
 
+        private DateTime _lastPresentUtc = DateTime.MinValue;
+        private bool _isRapidAdjusting;
+
         private void PresentFlyout()
         {
             int gen = ++_dismissGeneration;
+            DateTime nowUtc = DateTime.UtcNow;
+            double msSinceLast = (nowUtc - _lastPresentUtc).TotalMilliseconds;
+            _isRapidAdjusting = (msSinceLast >= 0 && msSinceLast <= 650);
+            _lastPresentUtc = nowUtc;
+
             UpdateLayout();
             ApplyPositionFromSettings();
 
             bool wasHidden = !IsVisible;
-            bool animate = AppSettings.Current.EnableAnimations;
+            int configuredTimeout = Math.Max(10, Math.Min(10000, AppSettings.Current.HideTimeoutMs));
+            bool animate = AppSettings.Current.EnableAnimations && configuredTimeout >= 200;
             bool win11Backdrop = NativeMethods.SupportsSystemBackdrop;
 
             OuterSurface.BeginAnimation(OpacityProperty, null);
@@ -631,7 +640,13 @@ namespace ModernFlyouts.UI
             _hideTimer.Stop();
             if (IsMouseOver || _isDragging || _isUserSeeking) return;
 
-            int timeoutMs = Math.Max(650, AppSettings.Current.HideTimeoutMs);
+            int timeoutMs = Math.Max(10, Math.Min(10000, AppSettings.Current.HideTimeoutMs));
+            // During rapid consecutive key presses (e.g. holding or tapping Volume Up/Down),
+            // keep the flyout open across key-repeat gaps so it does not close and reopen repeatedly.
+            if (_isRapidAdjusting && timeoutMs < 600)
+            {
+                timeoutMs = 600;
+            }
             _hideTimer.Interval = TimeSpan.FromMilliseconds(timeoutMs);
             _hideTimer.Start();
         }
@@ -645,10 +660,12 @@ namespace ModernFlyouts.UI
                 || (NativeMethods.GetAsyncKeyState(NativeMethods.VK_VOLUME_DOWN) & 0x8000) != 0;
             if (volumeKeyHeld)
             {
+                _isRapidAdjusting = true;
                 RestartHideTimer();
                 return;
             }
 
+            _isRapidAdjusting = false;
             DismissWithAnimation();
         }
 
@@ -669,7 +686,8 @@ namespace ModernFlyouts.UI
             if (!IsVisible) return;
 
             int gen = ++_dismissGeneration;
-            if (!AppSettings.Current.EnableAnimations)
+            int configuredTimeout = Math.Max(10, Math.Min(10000, AppSettings.Current.HideTimeoutMs));
+            if (!AppSettings.Current.EnableAnimations || configuredTimeout < 200)
             {
                 HideAndStopTimers();
                 return;
