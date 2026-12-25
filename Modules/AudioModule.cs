@@ -450,12 +450,16 @@ namespace ModernFlyouts.Modules
 
         public void StepVolume(int deltaPercent)
         {
-            int pct;
-            bool muted;
-            if (ReadHardwareState(out pct, out muted))
+            // Avoid redundant COM GetMasterVolumeLevelScalar/GetMute reads during rapid key holds
+            if (_lastPercent < 0 || DateTime.UtcNow > _suppressExternalUntil)
             {
-                _lastPercent = pct;
-                _lastMuted = muted;
+                int pct;
+                bool muted;
+                if (ReadHardwareState(out pct, out muted))
+                {
+                    _lastPercent = pct;
+                    _lastMuted = muted;
+                }
             }
 
             int next = Math.Max(0, Math.Min(100, CurrentVolumePercent + deltaPercent));

@@ -317,11 +317,6 @@ namespace ModernFlyouts.UI
                 return;
             }
 
-            if (settings.HideDefaultWindowsOSD)
-            {
-                NativeMethods.SuppressLegacyNativeOsd(true);
-            }
-
             CollapseAllSections();
 
             if (includeVolume)

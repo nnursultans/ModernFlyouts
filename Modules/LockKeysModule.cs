@@ -60,6 +60,8 @@ namespace ModernFlyouts.Modules
         private bool _insertOvertypeActive;
         private bool _insertKeyHeld;
         private bool _muteKeyHeld;
+        private int _pendingVolumeDelta;
+        private int _volumeDispatchQueued;
         private static volatile bool _volumeKeyHeld;
         private static long _lastVolumeKeyDownUtcTicks;
 
@@ -236,13 +238,13 @@ namespace ModernFlyouts.Modules
                                 {
                                     _volumeKeyHeld = true;
                                     System.Threading.Interlocked.Exchange(ref _lastVolumeKeyDownUtcTicks, DateTime.UtcNow.Ticks);
-                                    DispatchAction(() => RaiseVolumeIntercept(AppSettings.Current.VolumeKeyStep, false));
+                                    QueueCoalescedVolumeDelta(AppSettings.Current.VolumeKeyStep);
                                 }
                                 else if (vk == NativeMethods.VK_VOLUME_DOWN)
                                 {
                                     _volumeKeyHeld = true;
                                     System.Threading.Interlocked.Exchange(ref _lastVolumeKeyDownUtcTicks, DateTime.UtcNow.Ticks);
-                                    DispatchAction(() => RaiseVolumeIntercept(-AppSettings.Current.VolumeKeyStep, false));
+                                    QueueCoalescedVolumeDelta(-AppSettings.Current.VolumeKeyStep);
                                 }
                                 else if (vk == NativeMethods.VK_VOLUME_MUTE && !_muteKeyHeld)
                                 {
@@ -509,6 +511,25 @@ namespace ModernFlyouts.Modules
         {
             _insertOvertypeActive = !_insertOvertypeActive;
             return _insertOvertypeActive;
+        }
+
+        private void QueueCoalescedVolumeDelta(int delta)
+        {
+            System.Threading.Interlocked.Add(ref _pendingVolumeDelta, delta);
+            if (System.Threading.Interlocked.CompareExchange(ref _volumeDispatchQueued, 1, 0) != 0)
+            {
+                return;
+            }
+
+            DispatchAction(() =>
+            {
+                System.Threading.Interlocked.Exchange(ref _volumeDispatchQueued, 0);
+                int totalDelta = System.Threading.Interlocked.Exchange(ref _pendingVolumeDelta, 0);
+                if (totalDelta != 0)
+                {
+                    RaiseVolumeIntercept(totalDelta, false);
+                }
+            });
         }
 
         public void Dispose()
