@@ -665,6 +665,12 @@ namespace ModernFlyouts.UI
             _hideTimer.Stop();
             if (IsMouseOver || _isDragging || _isUserSeeking) return;
 
+            if (LockKeysModule.IsVolumeKeyHeld)
+            {
+                RestartHideTimer();
+                return;
+            }
+
             _isRapidAdjusting = false;
             DismissWithAnimation();
         }

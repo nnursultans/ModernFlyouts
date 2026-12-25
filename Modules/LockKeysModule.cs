@@ -60,6 +60,24 @@ namespace ModernFlyouts.Modules
         private bool _insertOvertypeActive;
         private bool _insertKeyHeld;
         private bool _muteKeyHeld;
+        private static volatile bool _volumeKeyHeld;
+        private static long _lastVolumeKeyDownUtcTicks;
+
+        public static bool IsVolumeKeyHeld
+        {
+            get
+            {
+                if (!_volumeKeyHeld) return false;
+                long ticks = System.Threading.Interlocked.Read(ref _lastVolumeKeyDownUtcTicks);
+                double elapsedMs = (DateTime.UtcNow.Ticks - ticks) / (double)TimeSpan.TicksPerMillisecond;
+                if (elapsedMs > 600.0)
+                {
+                    _volumeKeyHeld = false;
+                    return false;
+                }
+                return true;
+            }
+        }
         private bool _micKeyHeld;
         private bool _mediaKeyHeld;
         private bool _lwinHeld;
@@ -174,6 +192,10 @@ namespace ModernFlyouts.Modules
                         {
                             _muteKeyHeld = false;
                         }
+                        else if (vk == NativeMethods.VK_VOLUME_UP || vk == NativeMethods.VK_VOLUME_DOWN)
+                        {
+                            _volumeKeyHeld = false;
+                        }
                         else if (vk == VK_F20)
                         {
                             _micKeyHeld = false;
@@ -212,10 +234,14 @@ namespace ModernFlyouts.Modules
                             {
                                 if (vk == NativeMethods.VK_VOLUME_UP)
                                 {
+                                    _volumeKeyHeld = true;
+                                    System.Threading.Interlocked.Exchange(ref _lastVolumeKeyDownUtcTicks, DateTime.UtcNow.Ticks);
                                     DispatchAction(() => RaiseVolumeIntercept(AppSettings.Current.VolumeKeyStep, false));
                                 }
                                 else if (vk == NativeMethods.VK_VOLUME_DOWN)
                                 {
+                                    _volumeKeyHeld = true;
+                                    System.Threading.Interlocked.Exchange(ref _lastVolumeKeyDownUtcTicks, DateTime.UtcNow.Ticks);
                                     DispatchAction(() => RaiseVolumeIntercept(-AppSettings.Current.VolumeKeyStep, false));
                                 }
                                 else if (vk == NativeMethods.VK_VOLUME_MUTE && !_muteKeyHeld)
@@ -487,6 +513,7 @@ namespace ModernFlyouts.Modules
 
         public void Dispose()
         {
+            _volumeKeyHeld = false;
             if (_hookHandle != IntPtr.Zero)
             {
                 try { NativeMethods.UnhookWindowsHookEx(_hookHandle); } catch { }
