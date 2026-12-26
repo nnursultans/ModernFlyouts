@@ -186,7 +186,7 @@ namespace ModernFlyouts.UI
                     QuickControlsSection.Visibility = AppSettings.Current.ShowQuickControlsInFlyout ? Visibility.Visible : Visibility.Collapsed;
                 }
                 RefreshQuickControlsState();
-                if (AppSettings.Current.FlyoutsPaused && IsVisible)
+                if (AppSettings.Current.FlyoutsPaused && _isFlyoutVisible)
                 {
                     HideAndStopTimers();
                 }
@@ -296,7 +296,7 @@ namespace ModernFlyouts.UI
 
             // Fast-path: if Audio flyout is already visible on screen, update volume in-place
             // without collapsing/rebuilding sections or triggering layout flicker on rapid key presses.
-            if (IsVisible && includeVolume && AudioSection.Visibility == Visibility.Visible)
+            if (_isFlyoutVisible && includeVolume && AudioSection.Visibility == Visibility.Visible)
             {
                 _dismissGeneration++;
                 DateTime nowUtc = DateTime.UtcNow;
@@ -350,7 +350,7 @@ namespace ModernFlyouts.UI
         public void UpdateLiveMediaIfVisible(MediaSessionSnapshot snap)
         {
             ApplyMediaSnapshot(snap);
-            if (!IsVisible || AudioSection.Visibility != Visibility.Visible) return;
+            if (!_isFlyoutVisible || AudioSection.Visibility != Visibility.Visible) return;
 
             bool showMedia = AppSettings.Current.ShowMediaInAudioFlyout && snap.HasActiveSession;
             MediaSection.Visibility = showMedia ? Visibility.Visible : Visibility.Collapsed;
@@ -449,7 +449,7 @@ namespace ModernFlyouts.UI
             if (AppSettings.Current.FlyoutsPaused || !AppSettings.Current.DisplayModuleEnabled) return;
 
             // If Display Projection card is already visible and 2+ monitors are connected, cycle modes like Win+P
-            if (IsVisible && DisplaySection.Visibility == Visibility.Visible && _display.MonitorCount >= 2)
+            if (_isFlyoutVisible && DisplaySection.Visibility == Visibility.Visible && _display.MonitorCount >= 2)
             {
                 DisplayProjectionMode cur = _display.CurrentProjectionMode;
                 DisplayProjectionMode next = DisplayProjectionMode.Internal;
@@ -556,6 +556,12 @@ namespace ModernFlyouts.UI
 
         private DateTime _lastPresentUtc = DateTime.MinValue;
         private bool _isRapidAdjusting;
+        private bool _isFlyoutVisible;
+
+        public bool IsFlyoutVisible
+        {
+            get { return _isFlyoutVisible; }
+        }
 
         private void PresentFlyout()
         {
@@ -568,7 +574,8 @@ namespace ModernFlyouts.UI
             UpdateLayout();
             ApplyPositionFromSettings();
 
-            bool wasHidden = !IsVisible;
+            bool wasHidden = !_isFlyoutVisible;
+            _isFlyoutVisible = true;
             int configuredTimeout = Math.Max(100, Math.Min(10000, AppSettings.Current.HideTimeoutMs));
             bool animate = AppSettings.Current.EnableAnimations && configuredTimeout >= 200;
             bool win11Backdrop = NativeMethods.SupportsSystemBackdrop;
@@ -582,21 +589,19 @@ namespace ModernFlyouts.UI
                 OuterSurface.Opacity = win11Backdrop ? 1.0 : (animate ? 0.0 : 1.0);
                 SlideTransform.Y = animate ? (fromBottom ? 8.0 : -8.0) : 0.0;
 
-                // Cloak HWND before Show() so DWM never flashes an empty gray Acrylic rectangle
-                // while WPF allocates its D3D render surface and paints the first frame.
                 if (win11Backdrop && _hwnd != IntPtr.Zero)
                 {
                     NativeMethods.SetWindowCloaked(_hwnd, true);
-                }
-
-                Show();
-                ApplyPositionFromSettings();
-
-                if (win11Backdrop && _hwnd != IntPtr.Zero)
-                {
-                    Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() =>
+                    if (!base.IsVisible)
                     {
-                        if (gen != _dismissGeneration || !IsVisible) return;
+                        Show();
+                    }
+                    ApplyPositionFromSettings();
+                    UpdateLayout();
+
+                    Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+                    {
+                        if (gen != _dismissGeneration || !_isFlyoutVisible) return;
                         NativeMethods.SetWindowCloaked(_hwnd, false);
                         if (animate)
                         {
@@ -612,18 +617,23 @@ namespace ModernFlyouts.UI
                         }
                     }));
                 }
-                else if (animate)
+                else
                 {
-                    var fadeIn = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(140))
+                    Show();
+                    ApplyPositionFromSettings();
+                    if (animate)
                     {
-                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                    };
-                    var slideIn = new DoubleAnimation(fromBottom ? 8.0 : -8.0, 0.0, TimeSpan.FromMilliseconds(140))
-                    {
-                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                    };
-                    OuterSurface.BeginAnimation(OpacityProperty, fadeIn);
-                    SlideTransform.BeginAnimation(TranslateTransform.YProperty, slideIn);
+                        var fadeIn = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(140))
+                        {
+                            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                        };
+                        var slideIn = new DoubleAnimation(fromBottom ? 8.0 : -8.0, 0.0, TimeSpan.FromMilliseconds(140))
+                        {
+                            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                        };
+                        OuterSurface.BeginAnimation(OpacityProperty, fadeIn);
+                        SlideTransform.BeginAnimation(TranslateTransform.YProperty, slideIn);
+                    }
                 }
             }
             else
@@ -672,11 +682,17 @@ namespace ModernFlyouts.UI
 
         private void HideAndStopTimers()
         {
+            _isFlyoutVisible = false;
             _hideTimer.Stop();
             _timelineTickTimer.Stop();
             if (NativeMethods.SupportsSystemBackdrop && _hwnd != IntPtr.Zero)
             {
+                // Keep the WPF D3D surface alive (cloaked & parked off-screen) instead of calling Hide(),
+                // so Windows 11 DWM Acrylic NEVER flashes an empty gray box on rapid reopen!
                 NativeMethods.SetWindowCloaked(_hwnd, true);
+                Left = -32000;
+                Top = -32000;
+                return;
             }
             Hide();
         }
@@ -684,7 +700,7 @@ namespace ModernFlyouts.UI
         public void DismissWithAnimation()
         {
             _hideTimer.Stop();
-            if (!IsVisible) return;
+            if (!_isFlyoutVisible) return;
 
             int gen = ++_dismissGeneration;
             int configuredTimeout = Math.Max(100, Math.Min(10000, AppSettings.Current.HideTimeoutMs));
@@ -862,7 +878,7 @@ namespace ModernFlyouts.UI
 
         private void OnTimelineTick(object sender, EventArgs e)
         {
-            if (!IsVisible || MediaSection.Visibility != Visibility.Visible || _isUserSeeking) return;
+            if (!_isFlyoutVisible || MediaSection.Visibility != Visibility.Visible || _isUserSeeking) return;
             var snap = _media.LatestSnapshot;
             if (snap != null && snap.HasActiveSession && snap.DurationSeconds > 1.0)
             {

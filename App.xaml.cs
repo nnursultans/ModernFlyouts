@@ -421,7 +421,7 @@ namespace ModernFlyouts
                 {
                     _flyoutWindow.ShowAudioAndMediaFlyout(args.VolumePercent, args.IsMuted);
                 }
-                else if (_flyoutWindow.IsVisible)
+                else if (_flyoutWindow.IsFlyoutVisible)
                 {
                     _flyoutWindow.UpdateAudioControls(args.VolumePercent, args.IsMuted);
                 }
@@ -474,7 +474,7 @@ namespace ModernFlyouts
                 {
                     _flyoutWindow.ShowMicrophoneFlyout(args.VolumePercent, args.IsMuted);
                 }
-                else if (_flyoutWindow.IsVisible)
+                else if (_flyoutWindow.IsFlyoutVisible)
                 {
                     _flyoutWindow.UpdateMicControls(args.VolumePercent, args.IsMuted);
                     _flyoutWindow.RefreshQuickControlsState();
@@ -488,7 +488,7 @@ namespace ModernFlyouts
                 {
                     _flyoutWindow.ShowTouchpadFlyout(args.IsEnabled);
                 }
-                else if (_flyoutWindow.IsVisible)
+                else if (_flyoutWindow.IsFlyoutVisible)
                 {
                     _flyoutWindow.RefreshQuickControlsState();
                 }
@@ -502,7 +502,7 @@ namespace ModernFlyouts
                 {
                     _flyoutWindow.ShowDisplayFlyout(args);
                 }
-                else if (_flyoutWindow.IsVisible)
+                else if (_flyoutWindow.IsFlyoutVisible)
                 {
                     _flyoutWindow.RefreshQuickControlsState();
                 }
