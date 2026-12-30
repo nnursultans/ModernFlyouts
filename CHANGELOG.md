@@ -2,6 +2,18 @@
 
 All notable changes to **SwiftFlyouts** are documented in this file.
 
+## [1.8.3]
+
+### New Features & UI Improvements
+- **Windows Taskbar JumpList & CLI Commands (`Core/JumpListHelper.cs`, `App.xaml.cs`):** Added Taskbar JumpList shortcuts for Show Flyout (`/show`), Settings (`/settings`), Reset Position (`/restore`), and Safe Exit (`/exit-safe`) routed through single-instance IPC.
+- **Visual Multi-Monitor Picker (`Core/DisplayMonitorLayoutCalculator.cs`, `UI/SettingsWindow.xaml`, `UI/SettingsWindow.xaml.cs`):** Added an interactive proportional monitor map under Position & Display allowing one-click target monitor selection synchronized with `Target Display`.
+- **Multi-Session Media Switcher & Stop Button (`Modules/MediaModule.cs`, `UI/FlyoutWindow.xaml`, `UI/FlyoutWindow.xaml.cs`):** Added `SessionNames`, `CanStop`, and `SelectSessionAsync` to `MediaModule`, clickable multi-session switcher pills (`SessionPillsPanel`) when 2+ media players are active, and a `Stop` transport button when supported by the active player.
+- **No-Audio-Device Indicator (`UI/FlyoutWindow.xaml.cs`):** Gracefully disables the volume slider and mute button and displays `No audio device` (`--`) when no audio endpoint is available.
+
+### Testing & Attribution
+- **Unit Tests (`Tests/SwiftFlyouts.Tests/ModernFlyoutsFeaturesTests.cs`):** Added 12 xUnit tests covering `JumpListHelper`, `DisplayMonitorLayoutCalculator`, and `MediaSessionSnapshot` (95 tests total).
+- **Third-Party Attribution (`NOTICE.md`):** Added MIT License attribution for ModernFlyouts design concepts.
+
 ## [1.8.2]
 
 ### Reliability & Bug Fixes

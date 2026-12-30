@@ -753,15 +753,18 @@ namespace ModernFlyouts.UI
             _updatingAudioUi = true;
             try
             {
-                string devName = _audio.CurrentDeviceName;
+                bool avail = _audio != null && _audio.IsAvailable;
+                string devName = avail ? _audio.CurrentDeviceName : "No audio device";
                 AudioDeviceNameText.Text = devName;
-                AudioDeviceGlyphText.Text = ResolveDeviceGlyph(devName);
-                VolumeSlider.Value = percent;
-                VolumeSlider.Opacity = isMuted ? 0.45 : 1.0;
-                VolumeValueText.Text = isMuted ? LocalizationManager.Get("MutedLabel") : percent.ToString();
-                VolumeValueText.FontSize = isMuted ? 11.5 : 14;
-                VolumeGlyphText.Text = ResolveVolumeGlyph(percent, isMuted);
-                VolumeGlyphText.Foreground = isMuted
+                AudioDeviceGlyphText.Text = avail ? ResolveDeviceGlyph(devName) : "\uE74F";
+                VolumeSlider.IsEnabled = avail;
+                MuteBtn.IsEnabled = avail;
+                VolumeSlider.Value = avail ? percent : 0;
+                VolumeSlider.Opacity = (!avail || isMuted) ? 0.45 : 1.0;
+                VolumeValueText.Text = !avail ? "--" : (isMuted ? LocalizationManager.Get("MutedLabel") : percent.ToString());
+                VolumeValueText.FontSize = (avail && isMuted) ? 11.5 : 14;
+                VolumeGlyphText.Text = ResolveVolumeGlyph(avail ? percent : 0, !avail || isMuted);
+                VolumeGlyphText.Foreground = (!avail || isMuted)
                     ? (Brush)Application.Current.Resources["MutedTextBrush"]
                     : (Brush)Application.Current.Resources["PrimaryTextBrush"];
             }
@@ -803,6 +806,12 @@ namespace ModernFlyouts.UI
             {
                 MediaSourceBadge.Text = LocalizationManager.Get("MediaPlayer");
                 SessionSwitcherPanel.Visibility = Visibility.Collapsed;
+                if (SessionPillsPanel != null)
+                {
+                    SessionPillsPanel.Children.Clear();
+                    SessionPillsPanel.Visibility = Visibility.Collapsed;
+                }
+                if (StopTrackBtn != null) StopTrackBtn.Visibility = Visibility.Collapsed;
                 MediaTitleText.Text = LocalizationManager.Get("NoActiveMedia");
                 MediaArtistText.Text = LocalizationManager.Get("NoActiveMediaSub");
                 AlbumArtBorder.Visibility = Visibility.Collapsed;
@@ -817,10 +826,16 @@ namespace ModernFlyouts.UI
             {
                 SessionIndexText.Text = (snap.ActiveSessionIndex + 1) + "/" + snap.SessionCount;
                 SessionSwitcherPanel.Visibility = Visibility.Visible;
+                RebuildSessionPills(snap);
             }
             else
             {
                 SessionSwitcherPanel.Visibility = Visibility.Collapsed;
+                if (SessionPillsPanel != null)
+                {
+                    SessionPillsPanel.Children.Clear();
+                    SessionPillsPanel.Visibility = Visibility.Collapsed;
+                }
             }
 
             MediaTitleText.Text = snap.Title;
@@ -841,6 +856,11 @@ namespace ModernFlyouts.UI
             PlayPauseGlyph.Text = snap.IsPlaying ? "\uE769" : "\uE768";
             AlbumArtBorder.Opacity = snap.IsPlaying ? 1.0 : 0.55;
             PlayPauseBtn.IsEnabled = snap.CanPlayPause;
+            if (StopTrackBtn != null)
+            {
+                StopTrackBtn.Visibility = snap.CanStop ? Visibility.Visible : Visibility.Collapsed;
+                StopTrackBtn.IsEnabled = snap.CanStop;
+            }
             PrevTrackBtn.IsEnabled = snap.CanSkipPrevious;
             NextTrackBtn.IsEnabled = snap.CanSkipNext;
 
@@ -1332,6 +1352,61 @@ namespace ModernFlyouts.UI
         private async void OnPlayPauseClick(object sender, RoutedEventArgs e)
         {
             await _media.TogglePlayPauseAsync();
+        }
+
+        private async void OnStopTrackClick(object sender, RoutedEventArgs e)
+        {
+            await _media.StopAsync();
+        }
+
+        private void RebuildSessionPills(MediaSessionSnapshot snap)
+        {
+            if (SessionPillsPanel == null) return;
+            SessionPillsPanel.Children.Clear();
+            if (snap == null || snap.SessionNames == null || snap.SessionNames.Length <= 1)
+            {
+                SessionPillsPanel.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            Brush accent = (Brush)Application.Current.Resources["AccentBrush"];
+            Brush accentSubtle = (Brush)Application.Current.Resources["AccentSubtleBrush"];
+            Brush cardBg = (Brush)Application.Current.Resources["CardSurfaceBrush"];
+            Brush cardBorder = (Brush)Application.Current.Resources["CardBorderBrush"];
+            Brush primaryFg = (Brush)Application.Current.Resources["PrimaryTextBrush"];
+            Brush secondaryFg = (Brush)Application.Current.Resources["SecondaryTextBrush"];
+
+            int maxPills = Math.Min(snap.SessionNames.Length, 5);
+            for (int i = 0; i < maxPills; i++)
+            {
+                bool active = i == snap.ActiveSessionIndex;
+                int capturedIdx = i;
+                string label = string.IsNullOrWhiteSpace(snap.SessionNames[i]) ? ("#" + (i + 1)) : snap.SessionNames[i];
+                if (label.Length > 14) label = label.Substring(0, 13) + "\u2026";
+
+                var pillBtn = new System.Windows.Controls.Button
+                {
+                    Content = label,
+                    FontSize = 10,
+                    FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal,
+                    Padding = new Thickness(7, 2, 7, 2),
+                    Margin = new Thickness(0, 0, 4, 3),
+                    Background = active ? accentSubtle : cardBg,
+                    BorderBrush = active ? accent : cardBorder,
+                    BorderThickness = new Thickness(1),
+                    Foreground = active ? primaryFg : secondaryFg,
+                    Cursor = Cursors.Hand,
+                    Focusable = false
+                };
+                pillBtn.Click += async (s, args) =>
+                {
+                    try { await _media.SelectSessionAsync(capturedIdx); }
+                    catch { }
+                };
+                SessionPillsPanel.Children.Add(pillBtn);
+            }
+
+            SessionPillsPanel.Visibility = Visibility.Visible;
         }
 
         private async void OnPrevTrackClick(object sender, RoutedEventArgs e)

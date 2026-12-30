@@ -165,6 +165,7 @@ namespace ModernFlyouts
             WireModuleEvents();
             StartIpcServer();
             NativeMethods.StartOsdWatcher();
+            JumpListHelper.CreateJumpList();
 
             // Defer non-critical shell registration & temp cleanup to a background thread so boot stays instant
             Task.Run(() =>
@@ -297,6 +298,32 @@ namespace ModernFlyouts
         private void HandleIncomingPayload(string payload)
         {
             if (string.IsNullOrWhiteSpace(payload)) return;
+
+            string jumpCmd = JumpListHelper.NormalizeCommandArgument(payload);
+            if (jumpCmd == JumpListHelper.ArgSettings)
+            {
+                ShowSettingsWindow();
+                return;
+            }
+            if (jumpCmd == JumpListHelper.ArgShow)
+            {
+                _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted);
+                return;
+            }
+            if (jumpCmd == JumpListHelper.ArgRestore)
+            {
+                AppSettings.Current.AlignmentPreset = "TopLeft";
+                AppSettings.Current.TargetMonitor = "Primary";
+                AppSettings.Current.Save(notify: true);
+                _flyoutWindow.ApplyPositionFromSettings();
+                _flyoutWindow.ShowAudioAndMediaFlyout(_audioModule.CurrentVolumePercent, _audioModule.IsMuted);
+                return;
+            }
+            if (jumpCmd == JumpListHelper.ArgExit)
+            {
+                ExitApplication();
+                return;
+            }
 
             if (string.Equals(payload, "OPEN_SETTINGS", StringComparison.OrdinalIgnoreCase))
             {

@@ -20,6 +20,7 @@ namespace ModernFlyouts.Modules
             Artist = string.Empty;
             SourceApp = string.Empty;
             RepeatMode = "None";
+            SessionNames = new string[0];
             TimelineCapturedUtc = DateTime.UtcNow;
         }
 
@@ -29,8 +30,10 @@ namespace ModernFlyouts.Modules
         public string SourceApp { get; set; }
         public int SessionCount { get; set; }
         public int ActiveSessionIndex { get; set; }
+        public string[] SessionNames { get; set; }
         public bool IsPlaying { get; set; }
         public bool CanPlayPause { get; set; }
+        public bool CanStop { get; set; }
         public bool CanSkipNext { get; set; }
         public bool CanSkipPrevious { get; set; }
         public bool CanSeek { get; set; }
@@ -231,6 +234,28 @@ namespace ModernFlyouts.Modules
             catch { }
         }
 
+        public async Task SelectSessionAsync(int index)
+        {
+            if (_disposed) return;
+            try
+            {
+                var sessions = GetAllSessionsSafe();
+                int count = sessions != null ? sessions.Count : 0;
+                if (count <= 0 || index < 0 || index >= count) return;
+
+                lock (_sessionGate)
+                {
+                    if (_disposed) return;
+                    _selectedIndex = index;
+                    _selectedAppId = sessions[index].SourceAppUserModelId;
+                }
+
+                AttachTargetSession(followSystemCurrent: false);
+                await RefreshSnapshotAsync().ConfigureAwait(false);
+            }
+            catch { }
+        }
+
         private void DetachSessionLocked()
         {
             if (_activeSession != null)
@@ -319,10 +344,24 @@ namespace ModernFlyouts.Modules
 
                 bool isPlaying = playback != null && playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
                 bool canPlayPause = (playback == null || playback.Controls == null) ? true : playback.Controls.IsPlayPauseToggleEnabled;
+                bool canStop = (playback == null || playback.Controls == null) ? false : playback.Controls.IsStopEnabled;
                 bool canNext = (playback == null || playback.Controls == null) ? true : playback.Controls.IsNextEnabled;
                 bool canPrev = (playback == null || playback.Controls == null) ? true : playback.Controls.IsPreviousEnabled;
                 bool canSeek = (playback == null || playback.Controls == null) ? true : playback.Controls.IsPlaybackPositionEnabled;
                 bool shuffle = playback != null && playback.IsShuffleActive.HasValue && playback.IsShuffleActive.Value;
+
+                string[] sessionNames = new string[Math.Max(1, count)];
+                if (sessions != null && count > 0)
+                {
+                    for (int i = 0; i < count; i++)
+                    {
+                        sessionNames[i] = FormatSourceAppName(sessions[i] != null ? sessions[i].SourceAppUserModelId : string.Empty);
+                    }
+                }
+                else
+                {
+                    sessionNames[0] = cleanSource;
+                }
 
                 double startSec = timeline != null ? timeline.StartTime.TotalSeconds : 0;
                 double endSec = timeline != null ? timeline.EndTime.TotalSeconds : 0;
@@ -337,8 +376,10 @@ namespace ModernFlyouts.Modules
                     SourceApp = cleanSource,
                     SessionCount = Math.Max(1, count),
                     ActiveSessionIndex = _selectedIndex >= 0 && _selectedIndex < Math.Max(1, count) ? _selectedIndex : 0,
+                    SessionNames = sessionNames,
                     IsPlaying = isPlaying,
                     CanPlayPause = canPlayPause,
+                    CanStop = canStop,
                     CanSkipNext = canNext,
                     CanSkipPrevious = canPrev,
                     CanSeek = canSeek && durationSec > 1.0,

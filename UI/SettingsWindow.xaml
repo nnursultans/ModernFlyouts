@@ -631,19 +631,36 @@
                     <TextBlock x:Name="SecPlacementText" Style="{StaticResource SectionLabelStyle}" Text="Placement" Margin="4,2,0,8" />
 
                     <Border Style="{StaticResource SettingCardStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE7F4;" /></Border>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
-                                <TextBlock x:Name="MonitorTitleText" Style="{StaticResource CardTitleStyle}" Text="Target Display" />
-                                <TextBlock x:Name="MonitorDescText" Style="{StaticResource CardDescStyle}" Text="Which monitor shows the flyout" />
-                            </StackPanel>
-                            <ComboBox x:Name="MonitorCombo" Grid.Column="2" Width="220" Style="{StaticResource FluentComboBoxStyle}" SelectionChanged="OnMonitorComboChanged" />
-                        </Grid>
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource CardIconBadgeStyle}"><TextBlock Style="{StaticResource CardIconGlyphStyle}" Text="&#xE7F4;" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock x:Name="MonitorTitleText" Style="{StaticResource CardTitleStyle}" Text="Target Display" />
+                                    <TextBlock x:Name="MonitorDescText" Style="{StaticResource CardDescStyle}" Text="Which monitor shows the flyout" />
+                                </StackPanel>
+                                <ComboBox x:Name="MonitorCombo" Grid.Column="2" Width="220" Style="{StaticResource FluentComboBoxStyle}" SelectionChanged="OnMonitorComboChanged" />
+                            </Grid>
+
+                            <!-- Visual Interactive Multi-Monitor Picker (inspired by ModernFlyouts DisplayMonitorPicker) -->
+                            <Border Margin="48,14,0,2"
+                                    Height="132"
+                                    CornerRadius="9"
+                                    Background="{DynamicResource SettingsBgBrush}"
+                                    BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                                    BorderThickness="1.5"
+                                    Padding="8">
+                                <Canvas x:Name="MonitorPickerCanvas"
+                                        Width="360"
+                                        Height="114"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center" />
+                            </Border>
+                        </StackPanel>
                     </Border>
 
                     <Border Style="{StaticResource SettingCardStyle}">

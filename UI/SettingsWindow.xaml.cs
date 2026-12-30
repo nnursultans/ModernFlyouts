@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -8,6 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using Microsoft.Win32;
 using ModernFlyouts.Core;
 using ModernFlyouts.Modules;
@@ -175,6 +177,7 @@ namespace ModernFlyouts.UI
                 {
                     RebuildLocalizedDropdowns();
                     SelectComboByTag(MonitorCombo, AppSettings.Current.TargetMonitor);
+                    RebuildVisualMonitorPicker();
                 }
                 finally
                 {
@@ -449,6 +452,7 @@ namespace ModernFlyouts.UI
                 AnimationsToggle.IsChecked = s.EnableAnimations;
 
                 SelectComboByTag(MonitorCombo, s.TargetMonitor);
+                RebuildVisualMonitorPicker();
                 SelectComboByTag(AlignmentCombo, s.AlignmentPreset);
                 HighlightActiveAlignmentZone(s.AlignmentPreset);
                 TimeoutSlider.Value = s.HideTimeoutMs;
@@ -666,7 +670,123 @@ namespace ModernFlyouts.UI
                     AppSettings.Current.AlignmentPreset = "TopLeft";
                 }
                 AppSettings.Current.Save(notify: true);
+                RebuildVisualMonitorPicker();
                 _flyout.ShowAudioAndMediaFlyout(_audio.CurrentVolumePercent, _audio.IsMuted);
+            }
+        }
+
+        private void RebuildVisualMonitorPicker()
+        {
+            if (MonitorPickerCanvas == null) return;
+            MonitorPickerCanvas.Children.Clear();
+
+            var screens = System.Windows.Forms.Screen.AllScreens;
+            if (screens == null || screens.Length == 0) return;
+
+            var raw = new List<RawMonitorBounds>(screens.Length);
+            int primaryIdx = 0;
+            for (int i = 0; i < screens.Length; i++)
+            {
+                if (screens[i].Primary) primaryIdx = i;
+                raw.Add(new RawMonitorBounds
+                {
+                    Left = screens[i].Bounds.Left,
+                    Top = screens[i].Bounds.Top,
+                    Width = screens[i].Bounds.Width,
+                    Height = screens[i].Bounds.Height,
+                    IsPrimary = screens[i].Primary
+                });
+            }
+
+            string target = AppSettings.Current.TargetMonitor ?? "Primary";
+            int selectedIdx = -1;
+            if (string.Equals(target, "Primary", StringComparison.OrdinalIgnoreCase))
+            {
+                selectedIdx = primaryIdx;
+            }
+            else if (target.StartsWith("Screen:", StringComparison.OrdinalIgnoreCase))
+            {
+                int parsed;
+                if (int.TryParse(target.Substring(7), out parsed) && parsed >= 0 && parsed < screens.Length)
+                {
+                    selectedIdx = parsed;
+                }
+            }
+
+            var tiles = DisplayMonitorLayoutCalculator.ComputeTiles(raw, MonitorPickerCanvas.Width, MonitorPickerCanvas.Height, 6.0);
+            Brush accentBrush = (Brush)Application.Current.Resources["AccentBrush"];
+            Brush accentSubtle = (Brush)Application.Current.Resources["AccentSubtleBrush"];
+            Brush cardBg = (Brush)Application.Current.Resources["CardSurfaceBrush"];
+            Brush cardBorder = (Brush)Application.Current.Resources["CardBorderBrush"];
+            Brush primaryText = (Brush)Application.Current.Resources["PrimaryTextBrush"];
+            Brush secondaryText = (Brush)Application.Current.Resources["SecondaryTextBrush"];
+
+            foreach (var tile in tiles)
+            {
+                bool isSelected = tile.Index == selectedIdx;
+                int capturedIndex = tile.Index;
+                bool capturedIsPrimary = tile.IsPrimary;
+
+                var stack = new StackPanel
+                {
+                    VerticalAlignment = VerticalAlignment.Center,
+                    HorizontalAlignment = HorizontalAlignment.Center
+                };
+                stack.Children.Add(new TextBlock
+                {
+                    Text = tile.DisplayNumber,
+                    FontSize = 16,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = isSelected ? accentBrush : primaryText,
+                    HorizontalAlignment = HorizontalAlignment.Center
+                });
+                stack.Children.Add(new TextBlock
+                {
+                    Text = tile.ResolutionText,
+                    FontSize = 10,
+                    Foreground = secondaryText,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Margin = new Thickness(0, 1, 0, 0)
+                });
+
+                var btn = new Button
+                {
+                    Width = tile.Width,
+                    Height = tile.Height,
+                    Content = stack,
+                    Background = isSelected ? accentSubtle : cardBg,
+                    BorderBrush = isSelected ? accentBrush : cardBorder,
+                    BorderThickness = new Thickness(isSelected ? 2 : 1),
+                    Cursor = Cursors.Hand,
+                    Focusable = false,
+                    Padding = new Thickness(2),
+                    ToolTip = string.Format("Display {0} ({1}){2}", tile.DisplayNumber, tile.ResolutionText, tile.IsPrimary ? " — Primary" : string.Empty)
+                };
+                btn.Click += (s, args) =>
+                {
+                    string newTarget = (screens.Length == 1 && capturedIsPrimary) ? "Primary" : ("Screen:" + capturedIndex);
+                    AppSettings.Current.TargetMonitor = newTarget;
+                    if (AppSettings.Current.AlignmentPreset == "Custom")
+                    {
+                        AppSettings.Current.AlignmentPreset = "TopLeft";
+                    }
+                    AppSettings.Current.Save(notify: true);
+                    _loadingUi = true;
+                    try
+                    {
+                        SelectComboByTag(MonitorCombo, newTarget);
+                    }
+                    finally
+                    {
+                        _loadingUi = false;
+                    }
+                    RebuildVisualMonitorPicker();
+                    _flyout.ShowAudioAndMediaFlyout(_audio.CurrentVolumePercent, _audio.IsMuted);
+                };
+
+                Canvas.SetLeft(btn, tile.Left);
+                Canvas.SetTop(btn, tile.Top);
+                MonitorPickerCanvas.Children.Add(btn);
             }
         }
 
