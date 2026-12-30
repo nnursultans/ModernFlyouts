@@ -88,6 +88,7 @@ namespace ModernFlyouts.Modules
         private string _currentDeviceId = string.Empty;
         private string _currentDeviceName = string.Empty;
         private int _deviceProbeCounter;
+        private bool _cacheStale;
         private DateTime _suppressExternalUntil = DateTime.MinValue;
 
         public int CurrentVolumePercent
@@ -132,6 +133,8 @@ namespace ModernFlyouts.Modules
 
         private void ReconnectEndpoint()
         {
+            // Cached volume/mute belong to the previous endpoint until they are read again
+            _cacheStale = true;
             ClearEndpointDelegates();
             ReleaseCom(ref _endpointVolPtr);
 
@@ -321,6 +324,7 @@ namespace ModernFlyouts.Modules
 
                 percent = Math.Max(0, Math.Min(100, (int)Math.Round(scalar * 100.0f)));
                 muted = isMuted;
+                _cacheStale = false;
                 return true;
             }
             catch
@@ -451,7 +455,10 @@ namespace ModernFlyouts.Modules
         public void StepVolume(int deltaPercent)
         {
             // Avoid redundant COM GetMasterVolumeLevelScalar/GetMute reads during rapid key holds
-            if (_lastPercent < 0 || DateTime.UtcNow > _suppressExternalUntil)
+            bool newKeySequence = DateTime.UtcNow > _suppressExternalUntil;
+            if (newKeySequence) CheckDefaultDeviceChanged();
+
+            if (_cacheStale || _lastPercent < 0 || newKeySequence)
             {
                 int pct;
                 bool muted;

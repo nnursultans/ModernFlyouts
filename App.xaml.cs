@@ -24,6 +24,8 @@ namespace ModernFlyouts
         private NamedPipeServerStream _activeIpcServer;
         private readonly CancellationTokenSource _appShutdownCts = new CancellationTokenSource();
         private int _cleanedUp;
+        private bool _isPrimaryInstance;
+        private bool _oemOsdSuppressed;
         private EventHandler _appSettingsChangedHandler;
         private EventHandler _oemHotkeyOsdHandler;
         private AudioModule _audioModule;
@@ -110,6 +112,7 @@ namespace ModernFlyouts
                 return;
             }
 
+            _isPrimaryInstance = true;
             AppSettings.Load();
             LocalizationManager.ApplyLanguage(AppSettings.Current.Language);
             ThemeManager.Initialize();
@@ -393,9 +396,13 @@ namespace ModernFlyouts
                 try
                 {
                     if (_mediaModule == null) return;
-                    if (args.VirtualKey == NativeMethods.VK_MEDIA_PLAY_PAUSE || args.VirtualKey == NativeMethods.VK_MEDIA_STOP)
+                    if (args.VirtualKey == NativeMethods.VK_MEDIA_PLAY_PAUSE)
                     {
                         await _mediaModule.TogglePlayPauseAsync();
+                    }
+                    else if (args.VirtualKey == NativeMethods.VK_MEDIA_STOP)
+                    {
+                        await _mediaModule.StopAsync();
                     }
                     else if (args.VirtualKey == NativeMethods.VK_MEDIA_NEXT_TRACK)
                     {
@@ -516,8 +523,16 @@ namespace ModernFlyouts
                 }
             };
 
+            _oemOsdSuppressed = ShouldSuppressOemOsd();
             _appSettingsChangedHandler = (s, args) =>
             {
+                bool suppressOsd = ShouldSuppressOemOsd();
+                if (suppressOsd != _oemOsdSuppressed)
+                {
+                    _oemOsdSuppressed = suppressOsd;
+                    NativeMethods.SuppressOemOsdWindows(suppressOsd);
+                }
+
                 if (_eyeCareOverlay != null && _eyeCareModule != null)
                 {
                     _eyeCareOverlay.UpdateTintBrush();
@@ -596,6 +611,11 @@ namespace ModernFlyouts
                 }
                 catch (Exception ex) { Logger.Warning("QuickSummonTriggered", ex); }
             };
+        }
+
+        private static bool ShouldSuppressOemOsd()
+        {
+            return AppSettings.Current.HideDefaultWindowsOSD && !AppSettings.Current.FlyoutsPaused;
         }
 
         public static bool IsFatalException(Exception ex)
@@ -742,6 +762,18 @@ namespace ModernFlyouts
             // Idempotent guard: safe to invoke multiple times (ExitApplication, OnExit, OnSessionEnding)
             if (Interlocked.Exchange(ref _cleanedUp, 1) != 0)
             {
+                return;
+            }
+
+            // A second launch only forwards its message; the running instance owns the OSD state
+            if (!_isPrimaryInstance)
+            {
+                if (_singleInstanceMutex != null)
+                {
+                    _singleInstanceMutex.Dispose();
+                    _singleInstanceMutex = null;
+                }
+                try { _appShutdownCts.Dispose(); } catch { }
                 return;
             }
 

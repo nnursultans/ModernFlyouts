@@ -2,6 +2,18 @@
 
 All notable changes to **SwiftFlyouts** are documented in this file.
 
+## [1.8.2]
+
+### Reliability & Bug Fixes
+- **Windows 11 Flyout & Volume Key Handling (`UI/FlyoutWindow.xaml.cs`, `Modules/LockKeysModule.cs`, `Modules/AudioModule.cs`):** Kept the Windows 11 DWM Acrylic surface alive via `DWMWA_CLOAK` to eliminate blank gray flashes on reopen; coalesced rapid volume key deltas in `WH_KEYBOARD_LL` and removed redundant COM/`FindWindowEx` calls; added `IsVolumeInputActive` (600 ms tap grace / 1100 ms hold timeout, tracked even when volume keys pass through to Windows) and cleared `_lastVolumeKeyDownUtcTicks` on `Dispose()`; invalidated cached volume/mute (`_cacheStale`) on `ReconnectEndpoint()` and checked default audio device changes at the start of a new `StepVolume` sequence.
+- **Media Controls & Session Tracking (`Modules/MediaModule.cs`, `App.xaml.cs`):** Added `StopAsync()` and wired `VK_MEDIA_STOP` to stop playback instead of toggling play/pause; preserved the selected media session across refreshes by `SourceAppUserModelId`.
+- **Single-Instance & OEM OSD Suppression (`App.xaml.cs`):** Guarded `CleanupResources()` with `_isPrimaryInstance` so secondary launches do not disturb the running instance's OSD state; synchronized `SuppressOemOsdWindows` when `HideDefaultWindowsOSD` or `FlyoutsPaused` changes.
+- **Installer & Uninstaller (`Installer/Setup.Engine.cs`, `Installer/UninstallerProgram.cs`, `Installer/installer.manifest`, `Properties/AssemblyInfo.cs`):** Removed `%LOCALAPPDATA%\SwiftFlyoutsSync` during full uninstall when deleting settings; updated assembly and installer metadata versions.
+
+### Testing & CI/CD
+- **Volume Key Timing Tests (`Tests/SwiftFlyouts.Tests/VolumeKeyTimingTests.cs`):** Added unit tests covering `LockKeysModule.IsVolumeInputActive` tap-grace and key-hold timing windows.
+- **iOS CI Runner (`.github/workflows/`):** Switched iOS build jobs from deprecated `macos-15-intel` to `macos-15`.
+
 ## [Unreleased]
 
 ### Security Hardening

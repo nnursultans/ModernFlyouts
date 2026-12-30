@@ -56,6 +56,7 @@ namespace ModernFlyouts.Modules
         private GlobalSystemMediaTransportControlsSessionManager _manager;
         private GlobalSystemMediaTransportControlsSession _activeSession;
         private int _selectedIndex = -1;
+        private string _selectedAppId;
         private int _disposedInt;
         private volatile bool _disposed;
         private long _refreshGeneration;
@@ -156,7 +157,18 @@ namespace ModernFlyouts.Modules
                         return;
                     }
 
-                    if (followSystemCurrent || _selectedIndex < 0 || _selectedIndex >= count)
+                    int keptIndex = -1;
+                    if (!followSystemCurrent && _selectedAppId != null)
+                    {
+                        for (int i = 0; i < count; i++)
+                        {
+                            if (!string.Equals(sessions[i].SourceAppUserModelId, _selectedAppId, StringComparison.OrdinalIgnoreCase)) continue;
+                            keptIndex = i;
+                            if (i == _selectedIndex) break;
+                        }
+                    }
+
+                    if (keptIndex < 0)
                     {
                         var sysCur = _manager.GetCurrentSession();
                         _selectedIndex = 0;
@@ -175,8 +187,11 @@ namespace ModernFlyouts.Modules
                     }
                     else
                     {
-                        _activeSession = sessions[_selectedIndex];
+                        _selectedIndex = keptIndex;
+                        _activeSession = sessions[keptIndex];
                     }
+
+                    _selectedAppId = _activeSession != null ? _activeSession.SourceAppUserModelId : null;
 
                     if (_activeSession != null && !_disposed)
                     {
@@ -207,6 +222,7 @@ namespace ModernFlyouts.Modules
                     if (_selectedIndex < 0) _selectedIndex = 0;
                     _selectedIndex = (_selectedIndex + delta) % count;
                     if (_selectedIndex < 0) _selectedIndex += count;
+                    _selectedAppId = sessions[_selectedIndex].SourceAppUserModelId;
                 }
 
                 AttachTargetSession(followSystemCurrent: false);
@@ -432,6 +448,18 @@ namespace ModernFlyouts.Modules
             {
                 var s = ResolveSession();
                 if (s != null) await WinRtBridge.ToTask(s.TryTogglePlayPauseAsync()).ConfigureAwait(false);
+                await RefreshSnapshotAsync().ConfigureAwait(false);
+            }
+            catch { }
+        }
+
+        public async Task StopAsync()
+        {
+            if (_disposed) return;
+            try
+            {
+                var s = ResolveSession();
+                if (s != null) await WinRtBridge.ToTask(s.TryStopAsync()).ConfigureAwait(false);
                 await RefreshSnapshotAsync().ConfigureAwait(false);
             }
             catch { }

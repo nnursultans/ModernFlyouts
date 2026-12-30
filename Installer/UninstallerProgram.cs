@@ -19,8 +19,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("SwiftFlyouts Uninstaller")]
 [assembly: AssemblyProduct("SwiftFlyouts")]
 [assembly: AssemblyCompany("Nurik228")]
-[assembly: AssemblyVersion("1.7.6.0")]
-[assembly: AssemblyFileVersion("1.7.6.0")]
+[assembly: AssemblyVersion("1.8.1.0")]
+[assembly: AssemblyFileVersion("1.8.1.0")]
 
 namespace ModernFlyouts.Uninstaller
 {
@@ -557,6 +557,16 @@ namespace ModernFlyouts.Uninstaller
                         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                         "ModernFlyoutsClone");
                     if (Directory.Exists(settingsDir)) Directory.Delete(settingsDir, true);
+                }
+                catch { }
+
+                // Google token, cloud settings mirror and staged updates live here
+                try
+                {
+                    string syncDir = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "SwiftFlyoutsSync");
+                    if (Directory.Exists(syncDir)) Directory.Delete(syncDir, true);
                 }
                 catch { }
             }

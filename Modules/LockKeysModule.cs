@@ -65,19 +65,24 @@ namespace ModernFlyouts.Modules
         private static volatile bool _volumeKeyHeld;
         private static long _lastVolumeKeyDownUtcTicks;
 
+        // Minimum time the flyout stays up after any volume press, so quick taps reuse the open window
+        private const double VolumeTapGraceMs = 600.0;
+        // Windows "repeat delay" goes up to 1 s; a held key stays silent that long before auto-repeat starts
+        private const double VolumeHoldTimeoutMs = 1100.0;
+
+        public static bool IsVolumeInputActive(bool keyHeld, long lastKeyDownUtcTicks, long nowUtcTicks)
+        {
+            double elapsedMs = (nowUtcTicks - lastKeyDownUtcTicks) / (double)TimeSpan.TicksPerMillisecond;
+            if (elapsedMs < 0) return false;
+            return elapsedMs <= (keyHeld ? VolumeHoldTimeoutMs : VolumeTapGraceMs);
+        }
+
         public static bool IsVolumeKeyHeld
         {
             get
             {
-                if (!_volumeKeyHeld) return false;
                 long ticks = System.Threading.Interlocked.Read(ref _lastVolumeKeyDownUtcTicks);
-                double elapsedMs = (DateTime.UtcNow.Ticks - ticks) / (double)TimeSpan.TicksPerMillisecond;
-                if (elapsedMs > 600.0)
-                {
-                    _volumeKeyHeld = false;
-                    return false;
-                }
-                return true;
+                return IsVolumeInputActive(_volumeKeyHeld, ticks, DateTime.UtcNow.Ticks);
             }
         }
         private bool _micKeyHeld;
@@ -230,20 +235,23 @@ namespace ModernFlyouts.Modules
                     // 1. Hardware Volume Keys: intercept directly so Windows 11 & OEM bottom volume bars never trigger
                     if (vk == NativeMethods.VK_VOLUME_UP || vk == NativeMethods.VK_VOLUME_DOWN || vk == NativeMethods.VK_VOLUME_MUTE)
                     {
+                        // Tracked even when the key is passed through to Windows
+                        if (isKeyDown && vk != NativeMethods.VK_VOLUME_MUTE)
+                        {
+                            _volumeKeyHeld = true;
+                            System.Threading.Interlocked.Exchange(ref _lastVolumeKeyDownUtcTicks, DateTime.UtcNow.Ticks);
+                        }
+
                         if (ShouldSwallowVolumeKeys())
                         {
                             if (isKeyDown)
                             {
                                 if (vk == NativeMethods.VK_VOLUME_UP)
                                 {
-                                    _volumeKeyHeld = true;
-                                    System.Threading.Interlocked.Exchange(ref _lastVolumeKeyDownUtcTicks, DateTime.UtcNow.Ticks);
                                     QueueCoalescedVolumeDelta(AppSettings.Current.VolumeKeyStep);
                                 }
                                 else if (vk == NativeMethods.VK_VOLUME_DOWN)
                                 {
-                                    _volumeKeyHeld = true;
-                                    System.Threading.Interlocked.Exchange(ref _lastVolumeKeyDownUtcTicks, DateTime.UtcNow.Ticks);
                                     QueueCoalescedVolumeDelta(-AppSettings.Current.VolumeKeyStep);
                                 }
                                 else if (vk == NativeMethods.VK_VOLUME_MUTE && !_muteKeyHeld)
@@ -535,6 +543,7 @@ namespace ModernFlyouts.Modules
         public void Dispose()
         {
             _volumeKeyHeld = false;
+            System.Threading.Interlocked.Exchange(ref _lastVolumeKeyDownUtcTicks, 0);
             if (_hookHandle != IntPtr.Zero)
             {
                 try { NativeMethods.UnhookWindowsHookEx(_hookHandle); } catch { }
